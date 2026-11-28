@@ -56,7 +56,7 @@ function startGauntlet(heroIdx = 0, level = 'normal', mutator = 'normal') {
   debugHitbox = false;
   refocusGame();
   netDropWaiting();
-  M.mode = 'gauntlet';
+  beginLocalMode('gauntlet');
   M.teamSize = 0;
   M.level = level || 'normal';
   M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';

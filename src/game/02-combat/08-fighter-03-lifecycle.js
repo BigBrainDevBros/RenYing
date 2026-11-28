@@ -13,13 +13,21 @@ function randomPair() { const a = Math.random() * CHARS.length | 0; let b = Math
 // 还在等人进房间或在排队时开始单人模式：先关掉房间，免得有人进来把你拉去选人
 function netDropWaiting() { if (!NET.open && p2pActive()) { netLeave(); $id('roomCode').textContent = ''; netStatus(''); } }
 // 统一清理单局作用域状态，防止上局模式参数泄漏到下一局
-function resetMatchState(keep = {}) {
+function resetModeOptions() {
   M.subMode = null;
   M.cujuFour = false; M.cujuPvp = false; M.cujuTarget = 3; M.cujuChaos = false;
   M.kothFour = false; M.kothPvp = false;
   M.party = null; M.partyPvp = false;
   M.bastionPvp = false;
   M.raidSquadSize = 0;
+  M.tournament = null;
+}
+function beginLocalMode(mode) {
+  resetModeOptions();
+  M.mode = mode;
+}
+function resetMatchState(keep = {}) {
+  resetModeOptions();
   M.worldKey = null;
   M.hasBuffs = false; M.competitiveScrolls = null;
   M.stage = null;

@@ -60,7 +60,7 @@ This note lists every local and online mode, the shared systems each one uses to
 These are the gaps found while building the matrix and the mode switch audit. Each one is small enough for a single issue.
 
 1. **Quit targets.** Training returns to its training tab, Raid reopens setup, and Stages returns to the story hall. The online edition routes shelved Stages to Chronicles. Quitting the tutorial returns home. 退出时训练、肉鸽和守关分别回到训练页、组队窗口和剧情大厅。
-2. **One place that owns match-scoped state.** `toMenu` now clears the terrain map and run scrolls, but `M.subMode`, `M.cujuFour`, `M.kothFour`, `M.party` and `M.raidSquadSize` still survive into later matches. They are gated by `M.mode` today, so nothing breaks, but a single `resetMatchState()` that every mode start calls would stop the next leak before it happens.
+2. **Match state.** Local match starts and the menu clear mode options through the shared reset. Entering a synchronized tournament bout keeps its bracket identity. The browser audit compares the options after quitting with their values on a fresh page. 本地对局切换清理模式状态，联机赛事开局保留当前赛程。
 3. **Online parity.** Ink Ball and Altar offer 1v1 and 2v2 friend rooms. The host and guest each control an opposing team. 墨球蹴鞠与灵坛争锋的好友房支持 1v1 和 2v2。
 4. **Mayhem coverage.** Quad Clash and Gauntlet accept the hall rule and keep it on rematch. Fixed-rule modes hide the selector. 四象争锋和无尽试炼支持在大厅选择战场规则，再战时保留选择。
 5. **Local leaderboards.** Gauntlet stores each hero’s best wave and Quad Clash stores their best placement on the current device. 无尽试炼记录各侠客最高波次，四象争锋记录最佳名次。

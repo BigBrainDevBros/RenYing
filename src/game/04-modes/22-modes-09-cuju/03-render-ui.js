@@ -5,7 +5,7 @@ function startCuju(p1, p2, lv, opts = {}) {
   paused = false;
   const four = !!opts.four || (Array.isArray(p1) && Array.isArray(p2));
   const pvp = !!opts.pvp, watch = !!opts.isWatch && !pvp;
-  M.mode = 'cuju';
+  beginLocalMode('cuju');
   M.level = lv || pickLevel || 'normal';
   M.round = 1; M.wins = [0, 0]; M.carry = null; M.stage = null; M.duo = null; M.map = null; M.quick = false;
   M.watchAi = watch; M.cujuPvp = pvp; M.cujuFour = four;

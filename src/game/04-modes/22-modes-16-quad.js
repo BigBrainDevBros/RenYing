@@ -144,7 +144,7 @@ function startQuad(teamSize = 4, heroIdx = 0, level = 'normal', mutator = 'norma
   debugHitbox = false;
   refocusGame();
   netDropWaiting();
-  M.mode = 'quad';
+  beginLocalMode('quad');
   M.teamSize = sz;
   M.level = level || 'normal';
   M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';

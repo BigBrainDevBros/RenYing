@@ -113,7 +113,7 @@ function startCtf(teamSize = 4, heroIdx = 0, level = 'normal', drafted = null, m
   debugHitbox = false;
   refocusGame();
   netDropWaiting();
-  M.mode = 'ctf';
+  beginLocalMode('ctf');
   M.teamSize = sz;
   M.level = level || 'normal';
   M.teamMutator = mut === 'mayhem' ? 'mayhem' : 'normal';

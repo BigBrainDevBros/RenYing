@@ -82,7 +82,7 @@ function startMelee(teamSize = 5, heroIdx = 0, level = 'normal', mut = 'normal',
   debugHitbox = false;
   refocusGame();
   netDropWaiting();
-  M.mode = 'melee';
+  beginLocalMode('melee');
   M.teamSize = sz;
   M.level = level || 'normal';
   M.teamMutator = mut === 'mayhem' ? 'mayhem' : 'normal';

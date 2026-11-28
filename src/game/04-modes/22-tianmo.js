@@ -124,7 +124,7 @@ async function gbossGo() {
   GB.ticket = { id: st.ticket, gen: st.boss.gen, hero: st.boss.hero, maxHp: st.boss.maxHp };
   GB.dmg = 0; GB.phase = 1; GB.picks = []; GB.result = null; GB.res = null; GB.saveT = 0;
   gbSavePending({ id: st.ticket, uid: gbUid(), gen: st.boss.gen, dmg: 0, at: Date.now() });
-  M.mode = 'boss'; M.round = 1; M.wins = [0, 0]; M.level = 'hard'; M.stage = null; M.watchAi = false; M.duo = null; M.carry = null; M.quick = false;
+  beginLocalMode('boss'); M.round = 1; M.wins = [0, 0]; M.level = 'hard'; M.stage = null; M.watchAi = false; M.duo = null; M.carry = null; M.quick = false;
   M.towerPerks = []; M.foeScrolls = gbAffix(st); M.scRun = {};
   setChars(menuHeroId, gbHeroIdx(st.boss.hero));
   A.ctrl = human[0]; B.ctrl = new AICtrl('hard');

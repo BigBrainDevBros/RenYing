@@ -179,7 +179,7 @@ function sagaPlay(h, i) {
   SG.hero = h; SG.node = i; SG.replay = i < r.s;
   SG.spec = sagaVar(nd.fight, r.f);
   paused = false;
-  M.mode = 'saga'; M.round = 1; M.wins = [0, 0]; M.stage = null; M.watchAi = false; M.duo = null; M.carry = null; M.quick = false;
+  beginLocalMode('saga'); M.round = 1; M.wins = [0, 0]; M.stage = null; M.watchAi = false; M.duo = null; M.carry = null; M.quick = false;
   M.level = SG.spec.lv || 'normal'; M.towerPerks = []; M.foeScrolls = []; M.scRun = {};
   setChars(CHAR_IDX[h], CHAR_IDX[SG.spec.foe]);
   A.ctrl = human[0]; B.ctrl = new AICtrl(M.level);

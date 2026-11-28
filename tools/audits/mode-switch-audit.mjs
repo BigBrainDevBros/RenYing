@@ -107,6 +107,10 @@ const visibleOverlays = `(() => {
     const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('.hidden,[hidden]'); };
   return ${JSON.stringify(MATCH_OVERLAYS)}.filter(id => vis(document.getElementById(id)));
 })()`;
+// Compare match-only options against a clean page after each transition.
+const readOptions = `[M.subMode ?? null, !!M.cujuFour, !!M.kothFour, M.party ?? null,
+  M.raidSquadSize || 0, M.tournament ?? null]`;
+const initialOptions = await ev(readOptions);
 const fails = [];
 const check = (name, ok, msg) => { if (!ok) fails.push(`${name}: ${msg}`); };
 
@@ -116,6 +120,7 @@ for (const [name, start, wantScr, wantTab] of CASES) {
   await sleep(1200);
   // seed leftovers the old code forgot to clear, so the audit also fails if the cleanup regresses
   await ev(`M.towerPerks = (M.towerPerks && M.towerPerks.length) ? M.towerPerks : [Object.keys(SC_BY)[0]]`);
+  await ev(`M.tournament = { round: 1, match: 2 }`);
   await ev(`clearAllHumanInputs(); paused = true; showScreen('pause')`); await sleep(200);
   await ev(`document.getElementById('quitBtn').click()`); await sleep(700);
   const s = await ev(`({ scr: currentScreen, tab: currentSingleTab, mode: M.mode, map: M.map, perks: (M.towerPerks || []).length, foe: (M.foeScrolls || []).length, subMode: M.subMode, cujuFour: !!M.cujuFour, kothFour: !!M.kothFour, party: M.party, raidSz: M.raidSquadSize || 0, leaks: ${visibleOverlays} })`);
@@ -123,6 +128,7 @@ for (const [name, start, wantScr, wantTab] of CASES) {
   const raidDialogOpen = await ev(`!!document.querySelector('#modalRouge:not(.hidden)')`);
   check(name, raidDialogOpen === (name === 'raid'), `unexpected raid setup visibility: ${raidDialogOpen}`);
   if (wantTab) check(name, s.tab === wantTab, `quit opened the ${s.tab} tab, expected ${wantTab}`);
+  check(name, JSON.stringify(await ev(readOptions)) === JSON.stringify(initialOptions), 'mode options differ from a fresh page');
   check(name, s.mode === 'demo', `M.mode is still ${s.mode}`);
   check(name, !s.map, `terrain map ${s.map} carried over`);
   check(name, !s.perks && !s.foe, `${s.perks + s.foe} scroll(s) carried over`);

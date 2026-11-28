@@ -28,7 +28,7 @@ function startMapsMode(p1, p2, lv, isWatch = false, mapId) {
   paused = false;
   mapsP1 = p1 !== undefined ? p1 : mapsP1;
   mapsP2 = p2 !== undefined ? p2 : mapsP2;
-  M.mode = 'maps';
+  beginLocalMode('maps');
   M.level = lv || pickLevel;
   M.round = 1;
   M.wins = [0, 0];

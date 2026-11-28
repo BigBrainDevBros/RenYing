@@ -120,7 +120,7 @@ function startBastion(p1, p2, lv, opts = {}) {
   initAudio();
   paused = false;
   const pvp = !!opts.pvp;
-  M.mode = 'bastion';
+  beginLocalMode('bastion');
   M.level = lv || pickLevel || 'normal';
   M.round = 1; M.wins = [0, 0]; M.carry = null; M.stage = null; M.duo = null; M.map = null; M.quick = false;
   M.watchAi = false; M.bastionPvp = pvp;

@@ -4,7 +4,7 @@
 function start2v2LocalCoop(p1 = 0, p2 = 2, foe1 = 1, foe2 = 3, level = 'normal', ally = false) {
   if (p2pActive()) netDropWaiting();
   initAudio(); refocusGame(); paused = false; human[0].rec = null; REC.on = false;
-  M.mode = '2v2'; M.teamMutator = teamMutator;
+  beginLocalMode('2v2'); M.teamMutator = teamMutator;
   M.subMode = ally ? 'p_cc' : 'pp_cc';
   M.watchAi = false;
   M.level = level;
@@ -31,7 +31,7 @@ function start2v2LocalCoop(p1 = 0, p2 = 2, foe1 = 1, foe2 = 3, level = 'normal',
 function start2v2LocalVs(p1 = 0, p2 = 2, p3 = 1, p4 = 3) {
   if (p2pActive()) netDropWaiting();
   initAudio(); refocusGame(); paused = false; human[0].rec = null; REC.on = false;
-  M.mode = '2v2'; M.teamMutator = teamMutator;
+  beginLocalMode('2v2'); M.teamMutator = teamMutator;
   M.subMode = 'pp_pp';
   M.watchAi = false;
   M.level = 'god';

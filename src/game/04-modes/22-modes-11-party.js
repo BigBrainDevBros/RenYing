@@ -145,7 +145,7 @@ function startParty(p1, p2, lv, opts = {}) {
   initAudio();
   paused = false;
   const pvp = !!opts.pvp, watch = !!opts.isWatch && !pvp;
-  M.mode = 'party';
+  beginLocalMode('party');
   M.level = lv || pickLevel || 'normal';
   M.round = 1; M.wins = [0, 0]; M.carry = null; M.stage = null; M.duo = null; M.map = null; M.quick = false;
   M.watchAi = watch; M.partyPvp = pvp;

@@ -53,7 +53,7 @@ function startTower(heroIdx, isWatch = false) {
   initAudio();
   paused = false;
   towerHero = heroIdx !== undefined ? heroIdx : towerHero;
-  M.mode = 'tower';
+  beginLocalMode('tower');
   M.towerFloor = 1;
   M.towerPerks = []; M.foeScrolls = []; M.scRun = {};
   M.towerHero = towerHero;
@@ -83,7 +83,7 @@ function resumeTower() {
   initAudio();
   paused = false;
   towerHero = run.hero !== undefined ? run.hero : towerHero;
-  M.mode = 'tower';
+  beginLocalMode('tower');
   M.towerFloor = run.floor || 1;
   M.towerPerks = (run.perks || []).filter(id => SC_BY[id]); M.foeScrolls = []; M.scRun = run.run && typeof run.run === 'object' ? { ...run.run } : {};
   M.towerHero = towerHero;

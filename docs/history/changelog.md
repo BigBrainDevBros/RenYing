@@ -24,6 +24,8 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Fixed
 
+- Clear tournament and mode-specific options when switching local matches, including a direct rematch. 切换本地对局或直接再战时清除上一局的赛事和模式参数。
+
 - Quad Clash and Gauntlet now apply the selected battlefield rule on start and rematch. 四象争锋和无尽试炼在开局和再战时使用所选战场规则。
 
 - Quitting a local raid reopens its setup. Quitting a stage wave or boss returns to the story hall. 退出同袍肉鸽回到组队窗口，退出守关波次或首领战回到剧情大厅。

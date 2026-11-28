@@ -487,6 +487,10 @@ function netTick(dt) {
 const r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 function setupNetMatch(teamSizeOverride) {
   const def = roomDef();
+  // The host announces a tournament bout before the synchronized match starts.
+  const bout = M.tournament?.online ? M.tournament : null;
+  resetModeOptions();
+  M.tournament = bout;
   if (def.rule === 'cuju') {
     M.cuju = null;
     M.cujuTarget = CUJU.target;

@@ -2,15 +2,21 @@ export default [
   {
     name: 'v1.4.0: resetMatchState clears match-scoped flags and saga/train handlers exist',
     fn: `(() => {
+      M.tournament = { round: 1, match: 2 };
       M.subMode = 'pp_cc';
       M.cujuFour = true; M.kothFour = true;
       M.party = { kind: 'sumo' };
       M.raidSquadSize = 3;
       M.inkZones = [{ x: 400, y: 0, r: 90, t: 10, max: 12, rgb: '10,10,10' }];
       resetMatchState();
-      const cleared = !M.subMode && !M.cujuFour && !M.kothFour && !M.party && !M.raidSquadSize && M.inkZones.length === 0;
+      const cleared = !M.tournament && !M.subMode && !M.cujuFour && !M.kothFour && !M.party && !M.raidSquadSize && M.inkZones.length === 0;
       const hasSagaRematch = !!(MODE_HANDLERS.saga && typeof MODE_HANDLERS.saga.rematch === 'function');
       const hasTrainMenu = !!(MODE_HANDLERS.train && typeof MODE_HANDLERS.train.toMenuScreen === 'function');
+      M.tournament = { round: 0, match: 0, online: true };
+      setupNetMatch();
+      if (!M.tournament?.online) return { pass: false, error: 'A synchronized tournament lost its active bout' };
+      startGauntlet();
+      if (M.tournament) return { pass: false, error: 'A direct local match inherited the tournament' };
       if (!cleared) return { pass: false, error: 'resetMatchState did not clear all match-scoped flags' };
       if (!hasSagaRematch) return { pass: false, error: 'MODE_HANDLERS.saga.rematch missing' };
       if (!hasTrainMenu) return { pass: false, error: 'MODE_HANDLERS.train.toMenuScreen missing' };

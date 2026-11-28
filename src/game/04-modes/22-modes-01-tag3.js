@@ -172,7 +172,7 @@ function startTag3Match(pTeam, eTeam, lv, isWatch = false) {
   human[0].rec = null;
   REC.on = false;
 
-  M.mode = 'tag3'; M.teamMutator = teamMutator;
+  beginLocalMode('tag3'); M.teamMutator = teamMutator;
   M.level = lv || pickLevel || 'normal';
   M.teams = [[...pTeam], [...eTeam]];
   M.teamIdx = [0, 0];

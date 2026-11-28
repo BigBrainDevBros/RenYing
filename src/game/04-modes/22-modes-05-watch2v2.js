@@ -190,7 +190,7 @@ function startWatch2v2(draft, buffsReady = false) {
   REC.on = false;
   if (Array.isArray(draft) && draft.length === 6) watch2v2Draft = [...draft];
   const [ban0, ban1, t1a, t2a, t2b, t1b] = watch2v2Draft;
-  M.mode = 'watch2v2'; M.teamMutator = teamMutator;
+  beginLocalMode('watch2v2'); M.teamMutator = teamMutator;
   M.watchAi = true;
   M.level = 'god';
   M.bans = [ban0, ban1];

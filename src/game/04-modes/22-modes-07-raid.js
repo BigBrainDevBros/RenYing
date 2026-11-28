@@ -206,7 +206,7 @@ function startRaidMatch(squadPicks, squadSize = 3, opts = null) {
   const validCh = chIdx >= 0 ? chIdx : (rougeStoryChapter || 0);
   const chObj = CHAPTERS[validCh] || CHAPTERS[0];
   const story = HERO_FOREST_STORIES[chObj.hero] || HERO_FOREST_STORIES[CHARS[picks[0]].id] || HERO_FOREST_STORIES.qingfeng;
-  M.mode = 'raid';
+  beginLocalMode('raid');
   M.raidSquadSize = sq;
   M.raidWave = 1;
   M.raidInkEarned = 0;

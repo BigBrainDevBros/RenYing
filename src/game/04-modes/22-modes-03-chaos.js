@@ -187,7 +187,7 @@ function startChaos(p1, p2, lv, isWatch = false) {
   paused = false;
   chaosP1 = p1 !== undefined ? p1 : chaosP1;
   chaosP2 = p2 !== undefined ? p2 : chaosP2;
-  M.mode = 'chaos';
+  beginLocalMode('chaos');
   M.teamMutator = 'normal';
   M.level = lv || pickLevel;   // 这局用的境界；不改玩家选好的那一条
   M.round = 1;
@@ -233,7 +233,7 @@ function startMayhem(p1, p2, lv, isWatch = false) {
   paused = false;
   mayhemP1 = p1 !== undefined ? p1 : mayhemP1;
   mayhemP2 = p2 !== undefined ? p2 : mayhemP2;
-  M.mode = 'mayhem';
+  beginLocalMode('mayhem');
   M.level = lv || pickLevel;
   M.round = 1;
   M.wins = [0, 0];

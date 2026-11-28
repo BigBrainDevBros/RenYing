@@ -8,6 +8,8 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Added
 
+- Added 2v2 Ink Ball and Altar to the friend-room picker, with two controllable fighters per side. 墨球蹴鞠与灵坛争锋的好友房可选 2v2，双方各可控制两名侠客。
+
 - Added `tools/audits/mode-switch-audit.mjs` to CI: it quits every local mode and fails if an overlay or match-scoped state leaks into the next screen.
 - Added `docs/design/mode-feature-matrix.md`, corrected stale source paths in comments and docs, and renumbered `src/data/30-ui-copy-23-training-watch.js`, `src/data/30-ui-copy-24-heirloom-and-modes.js`, `src/game/05-ui/24-account-02-legacy-lb.js` and `src/game/05-ui/24-account-03-lobby.js` so no two files share a number.
 

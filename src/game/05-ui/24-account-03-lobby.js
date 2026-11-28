@@ -84,7 +84,7 @@ const ROOM_TEAM_SIZES = {
   ctf: [2, 3, 5, 8, 10],
   quad: [2, 4, 5, 8],
 };
-const ROOM_RULE_NAMES = { normal: '3v3 车轮战', pp_cc: '2v2 · 两人打两电脑', pp_pp: '2v2 · 两人对两人', raid: '联机打魔首', chaos: '常规标准', mayhem: '通天神决', maps: '山河异境', cuju: '墨球蹴鞠', koth: '灵坛争锋', party: '江湖百戏', bastion: '天枢守境', melee: '群雄会战', ctf: '夺旗争锋', quad: '四象争锋', tournament: '联机武林大会' };
+const ROOM_RULE_NAMES = { normal: '3v3 车轮战', pp_cc: '2v2 · 两人打两电脑', pp_pp: '2v2 · 两人对两人', raid: '联机打魔首', chaos: '常规标准', mayhem: '通天神决', maps: '山河异境', cuju: '墨球蹴鞠', cuju2v2: '墨球蹴鞠 (2v2)', koth: '灵坛争锋', koth2v2: '灵坛争锋 (2v2)', party: '江湖百戏', bastion: '天枢守境', melee: '群雄会战', ctf: '夺旗争锋', quad: '四象争锋', tournament: '联机武林大会' };
 function roomRuleLabel(rule, sz) {
   const base = ROOM_RULE_NAMES[rule] || ROOM_RULE_NAMES.normal;
   const opts = ROOM_TEAM_SIZES[rule];

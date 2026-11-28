@@ -108,7 +108,11 @@ function runCase(mode, chars, seed, frames, lag, duo, mv, map) {
         const h = G[i].human[0].held;
         if (d() < 0.15) { h.left = d() < 0.4; h.right = !h.left && d() < 0.5; h.down = d() < 0.1; h.atk = d() < 0.3; h.jump = d() < 0.1; }
         if (d() < 0.12) G[i].human[0].press(PRESS[(d() * PRESS.length) | 0]);
-      } else G[i].human[0].clear();
+        if (mode === 'cuju2v2' || mode === 'koth2v2') {
+          G[i].human[1].held.right = (t % 80) < 40;
+          if (t % 25 === 0) G[i].human[1].press('jump');
+        }
+      } else { G[i].human[0].clear(); G[i].human[1].clear(); }
       try {
         if (vm.runInContext('ROLL.F', w) < frames + 300) G[i].rollTick(1 / 60);
         else vm.runInContext('if (ROLL.pend < ROLL.F) rollResim(); rollSend();', w);
@@ -136,6 +140,11 @@ function runCase(mode, chars, seed, frames, lag, duo, mv, map) {
   // 中途校验对不上也算失败：游戏会让房主发存档纠正，玩家看到的是角色突然一闪
   if (info[0].desyncs || info[1].desyncs) diff.push(`对局中校验对不上 ${info[0].desyncs}/${info[1].desyncs} 次`);
   if (rp) diff.push('回放和原局不一样：' + rp);
+  if (mode === 'cuju2v2' || mode === 'koth2v2') {
+    const active = mode === 'cuju2v2' ? 'cujuOn() && M.cuju' : 'kothOn() && M.koth';
+    const setup = `is2v2() && !!(${active}) && JSON.stringify(ROLL.slots) === '[[0,2],[1,3]]'`;
+    if (info.some(peer => peer.n !== 4) || P.some(peer => !vm.runInContext(setup, peer))) diff.push('Incorrect four-player room setup');
+  }
   if (['melee', 'ctf'].includes(mode)) {
     if (info.some(peer => peer.n !== 16) || !h?.M?.battlePerks?.length) diff.push('8v8 roster or arena perks missing');
   }
@@ -333,6 +342,7 @@ const CASES = [
   ['maps', [3, 8], null, ['cliff', null]], ['maps', [9, 2], null, ['ice', 'ice']], ['maps', [6, 1], null, ['cliff', 'ice']],   // 山河异境：两边的票随开局发
   ['maps', [13, 14], null, null, 'bamboo'], ['maps', [14, 5], null, null, 'thunder'], ['maps', [13, 1], null, null, 'pagoda'], ['maps', [10, 6], null, null, 'wine'],   // 点将台上选好的图：平台、风、天雷、酒雾，离影和磁仙在平台上
   ['pp_cc', [0, 3, 5, 9]], ['pp_cc', [13, 3, 5, 13]], ['pp_pp', [2, 7, 4, 6]],
+  ['cuju2v2', [0, 2, 3, 5]], ['koth2v2', [2, 7, 4, 6]],
   ['melee', [16, 19]], ['ctf', [17, 18]],
   ['raid', [1, 1, 4, 8]], ['raid', [11, 11, 6, 2]],   // 同袍肉鸽：房主 A、好友 C、电脑同袍 D 打魔首 B（魔首和秘卷两边按种子抽）
 ];

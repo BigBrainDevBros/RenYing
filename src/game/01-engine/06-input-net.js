@@ -487,6 +487,11 @@ function netTick(dt) {
 const r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 function setupNetMatch(teamSizeOverride) {
   const def = roomDef();
+  if (def.rule === 'cuju') {
+    M.cuju = null;
+    M.cujuTarget = CUJU.target;
+    M.cujuChaos = false;
+  }
   const tc = def.rule === 'quad' ? 4 : 2;
   M.mode = 'net'; M.wins = tc > 2 ? [0, 0, 0, 0] : [0, 0]; M.round = 1; M.carry = null; M.duo = null; M.map = null; A.meter = B.meter = 0; NET.solo = false;
   const maxPerTeam = tc > 2 ? 8 : 16;
@@ -526,7 +531,7 @@ function setupNetMatch(teamSizeOverride) {
     D.ctrl = new AICtrl('god');
     if (!B.ch) B.setChar(1);
     if (!D.ch) D.setChar(3);
-  } else if (netRoomMode === 'pp_pp') {
+  } else if (def.four && def.slots[1].includes(1)) {
     M.subMode = 'pp_pp';
     M.watchAi = false;
     if (NET.role === 'host') {

@@ -292,42 +292,54 @@ export default [
   {
     name: 'Computer commanders watch the other teams (focus / spread / huddle) and pick the counter tactic, better at higher levels',
     fn: `(() => {
-      const fail = error => ({ pass: false, error });
-      startQuad(4, 0, 'god'); M.phase = 'fight';
-      const C = M.cmd;
-      if (!C || C.team.length !== 4) return fail('Quad needs four commanders');
-      if (new Set(C.team.map(T => T.cmdr)).size !== 4) return fail('Commanders are not four different fighters');
-      const aiTeam = 1;
-      const set = (t, o) => { Object.assign(C.team[t].obs, o); };
-      let right = 0;
-      const trials = 200;
-      for (const [guessObs, beaten] of [[{ focus: 0.8, spread: 200, n: 4 }, 'spear'], [{ focus: 0.1, spread: 900, n: 4 }, 'raid'], [{ focus: 0.1, spread: 80, n: 4 }, 'wall']]) {
-        for (let i = 0; i < trials; i++) {
-          for (const t of [0, 2, 3]) set(t, { n: 0, cx: 99999 });
-          set(0, { ...guessObs, n: 4, cx: C.team[aiTeam].obs.cx + 100 });
-          C.team[aiTeam].obs.n = 4; C.team[aiTeam].dealt = 0; C.team[aiTeam].taken = 1;
-          C.team[aiTeam].tactic = null;
-          cmdAiEval(aiTeam);
-          if (cmdTacticOf(aiTeam) === CMD_BEATEN_BY[beaten]) right++;
+      const random = Math.random;
+      const previousSeed = GRNG.s;
+      let seed;
+      const resetFixture = () => { seed = 1; GRNG.s = 1; };
+      Math.random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+      try {
+        resetFixture();
+        const fail = error => ({ pass: false, error });
+        startQuad(4, 0, 'god'); M.phase = 'fight';
+        const C = M.cmd;
+        if (!C || C.team.length !== 4) return fail('Quad needs four commanders');
+        if (new Set(C.team.map(T => T.cmdr)).size !== 4) return fail('Commanders are not four different fighters');
+        const aiTeam = 1;
+        const set = (t, o) => { Object.assign(C.team[t].obs, o); };
+        let right = 0;
+        const trials = 200;
+        for (const [guessObs, beaten] of [[{ focus: 0.8, spread: 200, n: 4 }, 'spear'], [{ focus: 0.1, spread: 900, n: 4 }, 'raid'], [{ focus: 0.1, spread: 80, n: 4 }, 'wall']]) {
+          for (let i = 0; i < trials; i++) {
+            for (const t of [0, 2, 3]) set(t, { n: 0, cx: 99999 });
+            set(0, { ...guessObs, n: 4, cx: C.team[aiTeam].obs.cx + 100 });
+            C.team[aiTeam].obs.n = 4; C.team[aiTeam].dealt = 0; C.team[aiTeam].taken = 1;
+            C.team[aiTeam].tactic = null;
+            cmdAiEval(aiTeam);
+            if (cmdTacticOf(aiTeam) === CMD_BEATEN_BY[beaten]) right++;
+          }
         }
-      }
-      const acc = right / (trials * 3);
-      if (acc < 0.6) return fail('A god-level commander should counter correctly most of the time: ' + acc.toFixed(2));
-      startQuad(4, 0, 'easy');
-      let right2 = 0;
-      for (const [guessObs, beaten] of [[{ focus: 0.8, spread: 200, n: 4 }, 'spear'], [{ focus: 0.1, spread: 900, n: 4 }, 'raid'], [{ focus: 0.1, spread: 80, n: 4 }, 'wall']]) {
-        for (let i = 0; i < trials; i++) {
-          const D = M.cmd;
-          for (const t of [0, 2, 3]) Object.assign(D.team[t].obs, { n: 0, cx: 99999 });
-          Object.assign(D.team[0].obs, { ...guessObs, n: 4, cx: D.team[aiTeam].obs.cx + 100 });
-          D.team[aiTeam].obs.n = 4; D.team[aiTeam].dealt = 0; D.team[aiTeam].taken = 1; D.team[aiTeam].tactic = null;
-          cmdAiEval(aiTeam);
-          if (cmdTacticOf(aiTeam) === CMD_BEATEN_BY[beaten]) right2++;
+        const acc = right / (trials * 3);
+        if (acc < 0.6) return fail('A god-level commander should counter correctly most of the time: ' + acc.toFixed(2));
+        resetFixture();
+        startQuad(4, 0, 'easy');
+        let right2 = 0;
+        for (const [guessObs, beaten] of [[{ focus: 0.8, spread: 200, n: 4 }, 'spear'], [{ focus: 0.1, spread: 900, n: 4 }, 'raid'], [{ focus: 0.1, spread: 80, n: 4 }, 'wall']]) {
+          for (let i = 0; i < trials; i++) {
+            const D = M.cmd;
+            for (const t of [0, 2, 3]) Object.assign(D.team[t].obs, { n: 0, cx: 99999 });
+            Object.assign(D.team[0].obs, { ...guessObs, n: 4, cx: D.team[aiTeam].obs.cx + 100 });
+            D.team[aiTeam].obs.n = 4; D.team[aiTeam].dealt = 0; D.team[aiTeam].taken = 1; D.team[aiTeam].tactic = null;
+            cmdAiEval(aiTeam);
+            if (cmdTacticOf(aiTeam) === CMD_BEATEN_BY[beaten]) right2++;
+          }
         }
+        if (!(right2 / (trials * 3) < acc)) return fail('A lower level should read the enemy worse');
+        return { pass: true };
+      } finally {
+        Math.random = random;
+        GRNG.s = previousSeed;
+        toMenu();
       }
-      if (!(right2 / (trials * 3) < acc)) return fail('A lower level should read the enemy worse');
-      toMenu();
-      return { pass: true };
     })()`
   },
   {

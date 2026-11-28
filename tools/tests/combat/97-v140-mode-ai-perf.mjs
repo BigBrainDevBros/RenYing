@@ -25,10 +25,12 @@ export default [
       if (!M.tournament?.online) return { pass: false, error: 'A synchronized tournament lost its active bout' };
       startGauntlet();
       if (M.tournament) return { pass: false, error: 'A direct local match inherited the tournament' };
+      const hasRaidMenu = !!(MODE_HANDLERS.raid && typeof MODE_HANDLERS.raid.toMenuScreen === 'function');
+      const hasStageMenu = !!(MODE_HANDLERS.stage && typeof MODE_HANDLERS.stage.toMenuScreen === 'function');
       if (!cleared) return { pass: false, error: 'resetMatchState did not clear all match-scoped flags' };
       if (!kothCleared || !raidCleared) return { pass: false, error: 'direct mode-to-mode transition leaked prior flags' };
       if (!hasSagaRematch) return { pass: false, error: 'MODE_HANDLERS.saga.rematch missing' };
-      if (!hasTrainMenu) return { pass: false, error: 'MODE_HANDLERS.train.toMenuScreen missing' };
+      if (!hasTrainMenu || !hasRaidMenu || !hasStageMenu) return { pass: false, error: 'train/raid/stage toMenuScreen handler missing' };
       return { pass: true };
     })()`
   },

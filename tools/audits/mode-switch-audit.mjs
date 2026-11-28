@@ -102,7 +102,8 @@ const offline = await ev(`OFFLINE_BUILD`);
 const stageTab = offline ? 'stage' : 'saga';
 const CASES = [
   ['cpu', `startMatch('cpu', 'normal', [0, 2])`, 'menu'],
-  ['train', `startTraining('dummy')`, 'single'],
+  ['train-fr', `xiwuTrainingTab('free'); startTraining('dummy')`, 'single', 'train-free'],
+  ['train-tr', `xiwuTrainingTab('trials'); startTraining('dummy')`, 'single', 'train-trials'],
   ['tag3', `startTag3Match([0, 1, 2], [3, 4, 5], 'normal')`, 'single', 'tag3'],
   ['chaos', `startChaos(0, 2, 'normal')`, 'single', 'chaos'],
   ['mayhem', `startMayhem(0, 2, 'normal')`, 'single', 'mayhem'],
@@ -185,13 +186,18 @@ check('chronicles-retry', retry?.mode === 'saga' && retry.fighting &&
   retry.foe === chapter.foe && retry.progress === chapter.node,
   `retry failed for ${chapter.hero} chapter ${chapter.node + 1}: ${JSON.stringify(retry)}`);
 
-// The tutorial borrows the training dummy; training-only tools must not show over it.
+// The tutorial borrows the training dummy; training-only tools must not show over it, and quitting returns to menu.
 await ev(`toMenu(true)`); await sleep(400);
 await ev(`showScreen(null); startTutorial()`); await sleep(1200);
 const tut = await ev(visibleOverlays);
 const tutLeaks = tut.filter(id => id !== 'tutBox');
 check('tutorial', !tutLeaks.length, `training tools visible over the tutorial: ${tutLeaks.join(', ')}`);
-console.log(`  ${tutLeaks.length ? 'FAIL' : 'ok  '} tutorial  -> overlays [${tut.join(', ')}]`);
+await ev(`clearAllHumanInputs(); paused = true; showScreen('pause')`); await sleep(200);
+await ev(`document.getElementById('quitBtn').click()`); await sleep(600);
+const tutExit = await ev(`({ scr: currentScreen, leaks: ${visibleOverlays} })`);
+check('tutorial-exit', tutExit.scr === 'menu', `tutorial quit went to #${tutExit.scr}, expected #menu`);
+check('tutorial-exit', !tutExit.leaks.length, `tutorial overlays leaked after quit: ${tutExit.leaks.join(', ')}`);
+console.log(`  ${tutLeaks.length || tutExit.scr !== 'menu' ? 'FAIL' : 'ok  '} tutorial  -> overlays [${tut.join(', ')}], quit -> #${tutExit.scr}`);
 
 // A terrain map picked in one mode must not decide the arena of the next relay / 2v2 match.
 await ev(`toMenu(true)`); await sleep(300);

@@ -138,6 +138,7 @@ function startStage(c, l, isWatch = false, heroIdx = trainChar) {
   startDummyTraining();
   // 闯关斩妖与同袍肉鸽合流：开启秘卷增益与 2~3 人同袍协战
   beginLocalMode('raid');
+  M.stage = S;
   M.raidSquadSize = 3;
   M.raidWave = l + 1;
   M.raidStoryHero = CHAP.hero;

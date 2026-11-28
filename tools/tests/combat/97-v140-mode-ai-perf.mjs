@@ -7,9 +7,17 @@ export default [
       M.cujuFour = true; M.kothFour = true;
       M.party = { kind: 'sumo' };
       M.raidSquadSize = 3;
+      M.tournament = { round: 1, match: 0 };
       M.inkZones = [{ x: 400, y: 0, r: 90, t: 10, max: 12, rgb: '10,10,10' }];
       resetMatchState();
       const cleared = !M.tournament && !M.subMode && !M.cujuFour && !M.kothFour && !M.party && !M.raidSquadSize && M.inkZones.length === 0;
+      // Direct mode-to-mode transitions without toMenu() must also clear prior mode flags
+      startKoth(0, 2, 'normal', { four: true });
+      startCuju(0, 2, 'normal', { four: false });
+      const kothCleared = !M.kothFour && !M.koth && M.mode === 'cuju';
+      startRaidMatch([0, 2, 3], 3);
+      startTag3Match([0, 1, 2], [3, 4, 5], 'normal');
+      const raidCleared = !M.raidSquadSize && !M.raidBoss && !M.cuju && M.mode === 'tag3';
       const hasSagaRematch = !!(MODE_HANDLERS.saga && typeof MODE_HANDLERS.saga.rematch === 'function');
       const hasTrainMenu = !!(MODE_HANDLERS.train && typeof MODE_HANDLERS.train.toMenuScreen === 'function');
       M.tournament = { round: 0, match: 0, online: true };
@@ -18,6 +26,7 @@ export default [
       startGauntlet();
       if (M.tournament) return { pass: false, error: 'A direct local match inherited the tournament' };
       if (!cleared) return { pass: false, error: 'resetMatchState did not clear all match-scoped flags' };
+      if (!kothCleared || !raidCleared) return { pass: false, error: 'direct mode-to-mode transition leaked prior flags' };
       if (!hasSagaRematch) return { pass: false, error: 'MODE_HANDLERS.saga.rematch missing' };
       if (!hasTrainMenu) return { pass: false, error: 'MODE_HANDLERS.train.toMenuScreen missing' };
       return { pass: true };

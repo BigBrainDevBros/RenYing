@@ -77,6 +77,26 @@ await ev(`localStorage.setItem('renying-tut-seen','1'); localStorage.setItem('re
   localStorage.setItem('renying-settings', JSON.stringify({bloom:1,fps:0,shake:1,quality:'auto',blur:true,vig:1,music:0,sfx:0,aim:true}));`);
 await load();
 
+const MATCH_STATE_KEYS = [
+  'mode', 'map', 'subMode', 'cuju', 'cujuFour', 'cujuPvp', 'cujuTarget', 'cujuChaos',
+  'koth', 'kothFour', 'kothPvp', 'party', 'partyPvp', 'bastion', 'bastionPvp',
+  'melee', 'ctf', 'quad', 'gauntlet', 'chaos',
+  'raidSquadSize', 'raidWave', 'raidBoss', 'raidInkEarned', 'raidLastReward', 'raidConsoled', 'raidPaid',
+  'teams', 'teamSize', 'teamMutator', 'duo', 'quick', 'watchAi', 'carry', 'ot',
+  'worldKey', 'hasBuffs', 'competitiveScrolls', 'stage',
+  'towerFloor', 'towerDone', 'towerPerks', 'foeScrolls', 'scRun',
+  'tag3Assist', 'tag3BenchHp', 'inkZones', 'synergyCount', 'tournament', 'cmd', 'mapEnv'
+];
+const snapMatchState = `(() => {
+  const out = {};
+  for (const k of ${JSON.stringify(MATCH_STATE_KEYS)}) {
+    const v = M[k];
+    out[k] = v === undefined ? null : v;
+  }
+  return out;
+})()`;
+const FRESH_M = await ev(snapMatchState);
+
 // [name, start expression, expected screen after Pause -> Quit, expected hall tab (single only)]
 const offline = await ev(`OFFLINE_BUILD`);
 const stageTab = offline ? 'stage' : 'saga';
@@ -119,20 +139,22 @@ for (const [name, start, wantScr, wantTab] of CASES) {
   await ev(`showScreen(null); ${start}`);
   await sleep(1200);
   // seed leftovers the old code forgot to clear, so the audit also fails if the cleanup regresses
-  await ev(`M.towerPerks = (M.towerPerks && M.towerPerks.length) ? M.towerPerks : [Object.keys(SC_BY)[0]]`);
-  await ev(`M.tournament = { round: 1, match: 2 }`);
+  await ev(`M.towerPerks = (M.towerPerks && M.towerPerks.length) ? M.towerPerks : [Object.keys(SC_BY)[0]]; M.tournament = { round: 1, match: 2 };`);
   await ev(`clearAllHumanInputs(); paused = true; showScreen('pause')`); await sleep(200);
   await ev(`document.getElementById('quitBtn').click()`); await sleep(700);
-  const s = await ev(`({ scr: currentScreen, tab: currentSingleTab, mode: M.mode, map: M.map, perks: (M.towerPerks || []).length, foe: (M.foeScrolls || []).length, subMode: M.subMode, cujuFour: !!M.cujuFour, kothFour: !!M.kothFour, party: M.party, raidSz: M.raidSquadSize || 0, leaks: ${visibleOverlays} })`);
+  const s = await ev(`({ scr: currentScreen, tab: currentSingleTab, state: ${snapMatchState}, leaks: ${visibleOverlays} })`);
   check(name, s.scr === wantScr, `quit went to #${s.scr}, expected #${wantScr}`);
   const raidDialogOpen = await ev(`!!document.querySelector('#modalRouge:not(.hidden)')`);
   check(name, raidDialogOpen === (name === 'raid'), `unexpected raid setup visibility: ${raidDialogOpen}`);
   if (wantTab) check(name, s.tab === wantTab, `quit opened the ${s.tab} tab, expected ${wantTab}`);
   check(name, JSON.stringify(await ev(readOptions)) === JSON.stringify(initialOptions), 'mode options differ from a fresh page');
-  check(name, s.mode === 'demo', `M.mode is still ${s.mode}`);
-  check(name, !s.map, `terrain map ${s.map} carried over`);
-  check(name, !s.perks && !s.foe, `${s.perks + s.foe} scroll(s) carried over`);
-  check(name, !s.subMode && !s.cujuFour && !s.kothFour && !s.party && !s.raidSz, `match-scoped flags leaked: subMode=${s.subMode} cuju4=${s.cujuFour} koth4=${s.kothFour} party=${s.party} raid=${s.raidSz}`);
+  const diffs = [];
+  for (const k of MATCH_STATE_KEYS) {
+    if (JSON.stringify(s.state[k]) !== JSON.stringify(FRESH_M[k])) {
+      diffs.push(`${k}=${JSON.stringify(s.state[k])} (fresh=${JSON.stringify(FRESH_M[k])})`);
+    }
+  }
+  check(name, !diffs.length, `match state differed from fresh page: ${diffs.join(', ')}`);
   check(name, !s.leaks.length, `overlays still visible: ${s.leaks.join(', ')}`);
   console.log(`  ${fails.some(f => f.startsWith(name + ':')) ? 'FAIL' : 'ok  '} ${name.padEnd(9)} -> #${s.scr}${s.scr === 'single' ? ' / ' + s.tab : ''}`);
 }

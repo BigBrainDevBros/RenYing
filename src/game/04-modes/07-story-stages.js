@@ -109,6 +109,7 @@ $id('stGrid').addEventListener('click', e => {
   }
 });
 function startStage(c, l, isWatch = false, heroIdx = trainChar) {
+  if (typeof resetMatchState === 'function') resetMatchState();
   const CHAP = CHAPTERS[c] || CHAPTERS[0];
   if (typeof heroIdx !== 'number' || heroIdx < 0 || heroIdx >= CHARS.length) {
     heroIdx = CHAR_IDX[CHAP.hero] !== undefined ? CHAR_IDX[CHAP.hero] : 0;

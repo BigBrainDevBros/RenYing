@@ -27665,6 +27665,7 @@ startStage(stageCh, l, false, hIdx);
 }
 });
 function startStage(c, l, isWatch = false, heroIdx = trainChar) {
+if (typeof resetMatchState === 'function') resetMatchState();
 const CHAP = CHAPTERS[c] || CHAPTERS[0];
 if (typeof heroIdx !== 'number' || heroIdx < 0 || heroIdx >= CHARS.length) {
 heroIdx = CHAR_IDX[CHAP.hero] !== undefined ? CHAR_IDX[CHAP.hero] : 0;
@@ -28957,26 +28958,35 @@ announceQueue.push(item);
 }
 function randomPair() { const a = Math.random() * CHARS.length | 0; let b = Math.random() * (CHARS.length - 1) | 0; if (b >= a) b++; return [a, b]; }
 function netDropWaiting() { if (!NET.open && p2pActive()) { netLeave(); $id('roomCode').textContent = ''; netStatus(''); } }
-function resetModeOptions() {
+function resetModeOptions(keep = {}) {
 M.subMode = null;
-M.cujuFour = false; M.cujuPvp = false; M.cujuTarget = 3; M.cujuChaos = false;
-M.kothFour = false; M.kothPvp = false;
+M.cuju = null; M.cujuFour = false; M.cujuPvp = false; M.cujuTarget = 3; M.cujuChaos = false;
+M.koth = null; M.kothFour = false; M.kothPvp = false;
 M.party = null; M.partyPvp = false;
-M.bastionPvp = false;
-M.raidSquadSize = 0;
-M.tournament = null;
+M.bastion = null; M.bastionPvp = false;
+M.melee = null; M.ctf = null; M.quad = null; M.gauntlet = null;
+M.chaos = null;
+M.raidSquadSize = 0; M.raidWave = 0; M.raidBoss = null; M.raidInkEarned = 0; M.raidLastReward = 0;
+M.raidConsoled = false; M.raidPaid = false; M.raidStoryHero = null; M.raidStoryChapter = 0; M.raidStory = null;
+M.raidRevive = null; M.raidStagger = 0; M.raidStaggerBreak = 0; M.raidPillars = null; M.raidPillarT = undefined;
+M.teams = null; M.teamIdx = [0, 0]; M.teamSize = 0; M.teamMutator = 'normal';
+M.duo = null; M.quick = false; M.watchAi = false; M.carry = null; M.pre = null; M.ot = false;
+if (!keep.tournament) M.tournament = null;
 }
 function beginLocalMode(mode) {
 resetModeOptions();
 M.mode = mode;
 }
 function resetMatchState(keep = {}) {
-resetModeOptions();
+resetModeOptions(keep);
 M.worldKey = null;
-M.hasBuffs = false; M.competitiveScrolls = null;
 M.stage = null;
+M.towerFloor = 0; M.towerHero = 0; M.towerDone = false; M.towerNext = null; M.towerStage = null;
 M.tag3Assist = null; M.tag3BenchHp = null;
 M.inkZones = []; M.synergyCount = 0;
+M.cmd = null; M.mapEnv = null; M.reviewReady = false;
+if (!keep.buffs) { M.hasBuffs = false; M.competitiveScrolls = null; }
+if (!keep.tournament) M.tournament = null;
 if (!keep.map) M.map = null;
 if (!keep.scrolls) { M.towerPerks = []; M.foeScrolls = []; M.scRun = {}; }
 }
@@ -28991,8 +29001,13 @@ const duo = Array.isArray(chars[0]) ? chars : null;
 if (duo) chars = [duo[0][0], duo[1][0]];
 setChars(chars[0], chars[1]);
 if (mode === 'net') { setupNetMatch(); send({ mstart: 1 }); startRound(); return; }
-const keepMap = M.map;
-resetMatchState({ map: true, scrolls: mode === 'tower' || mode === 'raid' || mode === 'saga' });
+const keepMap = mode !== 'demo' ? M.map : null;
+resetMatchState({
+map: mode !== 'demo',
+scrolls: mode === 'tower' || mode === 'raid' || mode === 'saga',
+buffs: mode !== 'demo' && !!M.hasBuffs,
+tournament: mode !== 'demo' && !!M.tournament
+});
 M.mode = mode; M.level = level; M.wins = [0, 0]; M.round = 1; M.carry = null; M.stage = null; M.duo = duo; M.quick = false; M.map = keepMap || null; M.teamSize = 0;
 M.teamMutator = (['cpu', 'pvp', 'maps'].includes(mode) && typeof teamMutator !== 'undefined' && teamMutator === 'mayhem') ? 'mayhem' : 'normal';
 M.watchAi = !!isWatch;

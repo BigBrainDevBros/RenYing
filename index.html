@@ -6655,7 +6655,7 @@ window.RYBoot = (function () {
   <div id="lb" class="scr">
     <div class="panel">
       <div class="lb-head-row"><h2>排行榜</h2><span class="season-tag" id="lbSeasonTag"></span><select id="lbSeasonSel" class="lb-season-sel" aria-label="选择赛季"></select></div>
-      <div class="seg lb-tabs" id="lbTabs"><button data-k="rank" class="sel">段位榜</button><button data-k="wins">战绩榜</button><button data-k="tag3">3v3 车轮</button><button data-k="duo">2v2 双打</button><button data-k="gboss">天魔榜</button><button data-k="mastery">专精试炼</button></div>
+      <div class="seg lb-tabs" id="lbTabs"><button data-k="rank" class="sel">段位榜</button><button data-k="wins">战绩榜</button><button data-k="tag3">3v3 车轮</button><button data-k="duo">2v2 双打</button><button data-k="gboss">天魔榜</button><button data-k="mastery">专精试炼</button><button data-k="gauntlet">无尽试炼</button><button data-k="quad">四象争锋</button></div>
       <p class="sub" id="lbSub"></p>
       <div class="lbwrap"><div id="lbState"></div><table class="lbt" id="lbTable"></table></div>
       <div class="row"><button class="ghost" id="lbBack">返回</button></div>
@@ -14594,6 +14594,11 @@ Object.assign(UI_COPY_EN, {
 "2v2 · 两人对两人 (4人)": "2v2 · 2 Players vs 2 Players (4)",
 "联机打魔首 (3v1)": "Co-op Raid Boss (3v1)",
 "通天神决 (1v1)": "Mayhem (1v1)",
+"最佳名次": "Best placement",
+"最高波次": "Best wave",
+"本机最高波次": "Device best wave",
+"本机侠客纪录": "Hero records on this device",
+"完成一场对局即可记录侠客成绩": "Finish a match to record a hero result",
 "墨球蹴鞠 (1v1)": "Cuju (1v1)",
 "墨球蹴鞠 (2v2)": "Cuju (2v2)",
 "灵坛争锋 (1v1)": "King of the Hill (1v1)",
@@ -52310,6 +52315,7 @@ function gauntletMatch() {
 const G = M.gauntlet;
 if (!G) return;
 if (A.hp <= 0) {
+if (!RESIM && !M.watchAi) recordModeBest('gauntlet', A.ch.id, G.wave);
 if (G.wave > gauntletBest()) try { localStorage.setItem(GAUNTLET_BEST_KEY, String(G.wave)); } catch (e) {}
 M.phase = 'ko'; M.t = 0; M.koWinner = 1;
 sayNet(`止步第 ${G.wave} 波 · 击破 ${G.kills} 敌`, 1.6, 'big', 'gong');
@@ -52544,6 +52550,8 @@ ctx.restore();
 function quadShowEnd(w) {
 const S = M.quad || { tickets: [0, 0, 0, 0], out: [false, false, false, false], rank: [0, 1, 2, 3] };
 const rank = S.rank || quadRanking();
+const place = rank.indexOf(localTeam()) + 1;
+if (M.mode === 'quad' && !M.watchAi && place > 0) recordModeBest('quad', A.ch.id, place);
 const win = w === localTeam();
 playSting(win ? 'victory' : 'defeat');
 inkTitle(w >= 0 ? cvT(QUAD_TEAMS[w].n) : cvT('平手'), !win && w >= 0);
@@ -58436,6 +58444,30 @@ reader.readAsText(file);
 });
 }
 let lbKind = 'rank', lbSeason = '', lbTok = 0;
+function localModeBests(mode) {
+try {
+const saved = JSON.parse(localStorage.getItem('renying-bests-' + mode) || '{}');
+return Object.fromEntries(CHARS.flatMap(hero => {
+const score = saved?.[hero.id];
+return Number.isSafeInteger(score) && score > 0 && (mode !== 'quad' || score <= 4) ? [[hero.id, score]] : [];
+}));
+} catch { return {}; }
+}
+function recordModeBest(mode, hero, score) {
+const bests = localModeBests(mode);
+if (bests[hero] && (mode === 'quad' ? bests[hero] <= score : bests[hero] >= score)) return;
+bests[hero] = score;
+try { localStorage.setItem('renying-bests-' + mode, JSON.stringify(bests)); } catch {}
+}
+function showLocalModeBests(mode) {
+const quad = mode === 'quad';
+const rows = Object.entries(localModeBests(mode)).sort((a, b) => quad ? a[1] - b[1] : b[1] - a[1]);
+const label = quad ? '最佳名次' : '最高波次';
+const note = !quad && gauntletBest() > 0 ? cvT('本机最高波次') + ' · ' + gauntletBest() : cvT('本机侠客纪录');
+if (!rows.length) { lbShow(note, uiState('empty', cvT('完成一场对局即可记录侠客成绩')), ''); return; }
+lbShow(note, '', '<tr><th>' + cvT('侠客') + '</th><th>' + cvT(label) + '</th></tr>' +
+rows.map(([hero, score]) => '<tr><td>' + escapeHTML(cvT(CHARS[CHAR_IDX[hero]].name)) + '</td><td class="n">' + score + '</td></tr>').join(''));
+}
 function lbSeasonLabel(id) {
 if (typeof SEASONS !== 'undefined' && Array.isArray(SEASONS)) {
 const found = SEASONS.find(s => s.id === id);
@@ -58480,6 +58512,7 @@ sTag.textContent = kind === 'rank' && activeSeason !== curSeason.id
 ? `${lbSeasonLabel(activeSeason)} · 历史归档`
 : `${curSeason.name}${typeof SEASON !== 'undefined' && SEASON.span ? ' · ' + SEASON.span : ''}`;
 }
+if (kind === 'gauntlet' || kind === 'quad') { showLocalModeBests(kind); return; }
 if (kind === 'mastery') {
 if (typeof masterySummary !== 'function') { lbShow('', uiState('empty', '专精数据尚未加载'), ''); return; }
 const sum = masterySummary();

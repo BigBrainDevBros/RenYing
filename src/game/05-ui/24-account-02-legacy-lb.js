@@ -248,6 +248,31 @@ if ($id('importFileInput')) {
 }
 
 let lbKind = 'rank', lbSeason = '', lbTok = 0;
+// Scores stay on this device. Keep one personal best per hero for each mode.
+function localModeBests(mode) {
+  try {
+    const saved = JSON.parse(localStorage.getItem('renying-bests-' + mode) || '{}');
+    return Object.fromEntries(CHARS.flatMap(hero => {
+      const score = saved?.[hero.id];
+      return Number.isSafeInteger(score) && score > 0 && (mode !== 'quad' || score <= 4) ? [[hero.id, score]] : [];
+    }));
+  } catch { return {}; }
+}
+function recordModeBest(mode, hero, score) {
+  const bests = localModeBests(mode);
+  if (bests[hero] && (mode === 'quad' ? bests[hero] <= score : bests[hero] >= score)) return;
+  bests[hero] = score;
+  try { localStorage.setItem('renying-bests-' + mode, JSON.stringify(bests)); } catch {}
+}
+function showLocalModeBests(mode) {
+  const quad = mode === 'quad';
+  const rows = Object.entries(localModeBests(mode)).sort((a, b) => quad ? a[1] - b[1] : b[1] - a[1]);
+  const label = quad ? '最佳名次' : '最高波次';
+  const note = !quad && gauntletBest() > 0 ? cvT('本机最高波次') + ' · ' + gauntletBest() : cvT('本机侠客纪录');
+  if (!rows.length) { lbShow(note, uiState('empty', cvT('完成一场对局即可记录侠客成绩')), ''); return; }
+  lbShow(note, '', '<tr><th>' + cvT('侠客') + '</th><th>' + cvT(label) + '</th></tr>' +
+    rows.map(([hero, score]) => '<tr><td>' + escapeHTML(cvT(CHARS[CHAR_IDX[hero]].name)) + '</td><td class="n">' + score + '</td></tr>').join(''));
+}
 function lbSeasonLabel(id) {
   if (typeof SEASONS !== 'undefined' && Array.isArray(SEASONS)) {
     const found = SEASONS.find(s => s.id === id);
@@ -293,6 +318,7 @@ async function openLeaderboard() {
       ? `${lbSeasonLabel(activeSeason)} · 历史归档`
       : `${curSeason.name}${typeof SEASON !== 'undefined' && SEASON.span ? ' · ' + SEASON.span : ''}`;
   }
+  if (kind === 'gauntlet' || kind === 'quad') { showLocalModeBests(kind); return; }
   if (kind === 'mastery') {
     if (typeof masterySummary !== 'function') { lbShow('', uiState('empty', '专精数据尚未加载'), ''); return; }
     const sum = masterySummary();

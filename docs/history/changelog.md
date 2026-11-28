@@ -8,6 +8,8 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Added
 
+- Added on-device hero leaderboards for Gauntlet waves and Quad Clash placements. 无尽试炼与四象争锋新增本机侠客成绩榜。
+
 - Added 2v2 Ink Ball and Altar to the friend-room picker, with two controllable fighters per side. 墨球蹴鞠与灵坛争锋的好友房可选 2v2，双方各可控制两名侠客。
 
 - Added `tools/audits/mode-switch-audit.mjs` to CI: it quits every local mode and fails if an overlay or match-scoped state leaks into the next screen.

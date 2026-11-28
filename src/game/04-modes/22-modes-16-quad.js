@@ -220,6 +220,8 @@ function drawHUDQuad(top, cx) {
 function quadShowEnd(w) {
   const S = M.quad || { tickets: [0, 0, 0, 0], out: [false, false, false, false], rank: [0, 1, 2, 3] };
   const rank = S.rank || quadRanking();
+  const place = rank.indexOf(localTeam()) + 1;
+  if (M.mode === 'quad' && !M.watchAi && place > 0) recordModeBest('quad', A.ch.id, place);
   const win = w === localTeam();
   playSting(win ? 'victory' : 'defeat');
   inkTitle(w >= 0 ? cvT(QUAD_TEAMS[w].n) : cvT('平手'), !win && w >= 0);

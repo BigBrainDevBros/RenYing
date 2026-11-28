@@ -33,6 +33,7 @@ function gauntletMatch() {
   const G = M.gauntlet;
   if (!G) return;
   if (A.hp <= 0) {
+    if (!RESIM && !M.watchAi) recordModeBest('gauntlet', A.ch.id, G.wave);
     if (G.wave > gauntletBest()) try { localStorage.setItem(GAUNTLET_BEST_KEY, String(G.wave)); } catch (e) {}
     M.phase = 'ko'; M.t = 0; M.koWinner = 1;
     sayNet(`止步第 ${G.wave} 波 · 击破 ${G.kills} 敌`, 1.6, 'big', 'gong');

@@ -39,8 +39,8 @@ This note lists every local and online mode, the shared systems each one uses to
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 群雄会战 Grand Melee (`melee`) | large3 to large16 | Battle map by size | Yes | Yes | `melee` | Hall tab (fixed in v1.5.0) |
 | 夺旗争锋 Capture The Flag (`ctf`) | large2 to large10 | Battle map by size | Yes | Yes | `ctf` | Hall tab (fixed in v1.5.0) |
-| 四象争锋 Quad Clash (`quad`) | solo | Battle map by size | No | Yes | `quad` | Hall tab (fixed in v1.5.0) |
-| 无尽试炼 Gauntlet (`gauntlet`) | solo | Flat | No | No | None | Hall tab (fixed in v1.5.0) |
+| 四象争锋 Quad Clash (`quad`) | solo | Battle map by size | Yes | Yes | `quad` | Hall tab (fixed in v1.5.0) |
+| 无尽试炼 Gauntlet (`gauntlet`) | solo | Flat | Yes | No | None | Hall tab (fixed in v1.5.0) |
 
 ## Story, Run And Training Modes
 
@@ -63,7 +63,7 @@ These are the gaps found while building the matrix and the mode switch audit. Ea
 2. **One place that owns match-scoped state.** `toMenu` now clears the terrain map and run scrolls, but `M.subMode`, `M.cujuFour`, `M.kothFour`, `M.party` and `M.raidSquadSize` still survive into later matches. They are gated by `M.mode` today, so nothing breaks, but a single `resetMatchState()` that every mode start calls would stop the next leak before it happens.
 3. **Online parity.** Ink Ball and Altar offer 1v1 and 2v2 friend rooms. The host and guest each control an opposing team. 墨球蹴鞠与灵坛争锋的好友房支持 1v1 和 2v2。
 4. **Mayhem coverage.** Quad Clash and Gauntlet accept the hall rule and keep it on rematch. Fixed-rule modes hide the selector. 四象争锋和无尽试炼支持在大厅选择战场规则，再战时保留选择。
-5. **Leaderboards.** Only Ranked, wins, Relay, 2v2, Global Boss and mastery have boards. Gauntlet (best wave) and Quad Clash (placements) produce scores players would compare.
+5. **Local leaderboards.** Gauntlet stores each hero’s best wave and Quad Clash stores their best placement on the current device. 无尽试炼记录各侠客最高波次，四象争锋记录最佳名次。
 6. **Chronicles retry coverage.** After a loss, the chapter dialogue offers Retry and Return. The browser audit checks that Retry starts the same fight and preserves chapter progress. 侠客列传战败后可重试当前章节或返回列传，重试保留原有进度。
 7. **Screen isolation gate.** `tools/audits/mode-switch-audit.mjs` now runs in CI. Any new mode should add a row to its `CASES` list so its quit target and leftover overlays are checked.
 

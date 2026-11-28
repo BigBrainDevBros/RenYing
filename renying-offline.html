@@ -41484,10 +41484,10 @@ if (isTrain && typeof xiwuTrainingTab === 'function') {
 const sub = active.startsWith('train-') ? active.slice(6) : 'trials';
 xiwuTrainingTab(sub, true);
 }
-const supportsMutator = ['cpu', 'chaos', 'mayhem', 'tag3', 'watch2v2', 'melee', 'ctf', 'maps'].includes(active);
+const supportsMutator = ['cpu', 'tag3', 'watch2v2', 'melee', 'ctf', 'maps', 'quad', 'gauntlet'].includes(active);
 const supportsTactic = ['watch2v2', 'melee', 'ctf', 'quad'].includes(active);
 if ($id('aiLvHome')) $id('aiLvHome').hidden = !(['cpu', 'chaos', 'mayhem', 'tag3', 'watch2v2', 'maps', 'cuju', 'koth', 'party', 'tournament', 'melee', 'ctf', 'quad', 'gauntlet', 'train-watch'].includes(active));
-if ($id('xiwuPresetBar')) $id('xiwuPresetBar').hidden = !supportsMutator;
+if ($id('xiwuPresetBar')) $id('xiwuPresetBar').hidden = !XIWU_PRESET_MODES.includes(active);
 const mutators = $id('mutatorPills');
 if (mutators && mutators.parentElement) mutators.parentElement.hidden = !supportsMutator;
 const tacRow = $id('xiwuTacticRow');
@@ -47443,8 +47443,8 @@ if (M.mode === 'melee') startMelee(M.teamSize, A.chIdx, M.level, M.teamMutator, 
 else startCtf(M.teamSize, A.chIdx, M.level, teams);
 return;
 }
-if (M.mode === 'quad') { startQuad(M.teamSize, A.chIdx, M.level); return; }
-if (M.mode === 'gauntlet') { startGauntlet(A.chIdx, M.level); return; }
+if (M.mode === 'quad') { startQuad(M.teamSize, A.chIdx, M.level, M.teamMutator); return; }
+if (M.mode === 'gauntlet') { startGauntlet(A.chIdx, M.level, M.teamMutator); return; }
 const handler = MODE_HANDLERS[M.mode];
 if (handler && handler.rematch) {
 handler.rematch();
@@ -52319,13 +52319,14 @@ if (G.nextT <= 0) gauntletNextWave();
 }
 }
 }
-function startGauntlet(heroIdx = 0, level = 'normal') {
+function startGauntlet(heroIdx = 0, level = 'normal', mutator = 'normal') {
 debugHitbox = false;
 refocusGame();
 netDropWaiting();
 M.mode = 'gauntlet';
 M.teamSize = 0;
 M.level = level || 'normal';
+M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';
 M.wins = [0, 0]; M.round = 1; M.watchAi = false;
 A.setChar(heroIdx | 0);
 B.setChar((heroIdx + 1) % CHARS.length);
@@ -52461,7 +52462,7 @@ S.rank = rank;
 sayNet(winner === localTeam() ? '四象称雄！' : (S.out[localTeam()] ? '全军覆没' : `${cvT(QUAD_TEAMS[winner].n)} ${cvT('夺魁')}`), 1.5, 'big', 'gong');
 }
 }
-function startQuad(teamSize = 4, heroIdx = 0, level = 'normal') {
+function startQuad(teamSize = 4, heroIdx = 0, level = 'normal', mutator = 'normal') {
 const sz = clamp(teamSize | 0, 2, 8);
 debugHitbox = false;
 refocusGame();
@@ -52469,7 +52470,7 @@ netDropWaiting();
 M.mode = 'quad';
 M.teamSize = sz;
 M.level = level || 'normal';
-M.teamMutator = 'normal';
+M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';
 M.wins = [0, 0, 0, 0]; M.round = 1; M.watchAi = false; M.bans = [];
 const total = sz * 4;
 const pool = [];
@@ -57316,13 +57317,13 @@ const sz = opts.teamSize || (Array.isArray(picks[0]) ? picks[0].length : 5);
 startMelee(sz, Array.isArray(picks[0]) ? picks[0][0] : picks[0], opts.level || pickLevel, opts.mut || (typeof teamMutator !== 'undefined' ? teamMutator : 'normal'), picks);
 M.bans = bans;
 } else if (mode === 'quad') {
-startQuad(opts.teamSize || 4, Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel);
+startQuad(opts.teamSize || 4, Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel, opts.mut || teamMutator);
 } else if (mode === 'ctf') {
 const sz = opts.teamSize || (Array.isArray(picks[0]) ? picks[0].length : 5);
 startCtf(sz, Array.isArray(picks[0]) ? picks[0][0] : picks[0], opts.level || pickLevel, picks, opts.mut || (typeof teamMutator !== 'undefined' ? teamMutator : 'normal'));
 M.bans = bans;
 } else if (mode === 'gauntlet') {
-startGauntlet(Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel);
+startGauntlet(Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel, opts.mut || teamMutator);
 } else if (mode === 'maps') {
 startMapsMode(picks[0], picks[1], opts.level || pickLevel, !!opts.isWatch, mapId);
 } else if (mode === 'tag3') {

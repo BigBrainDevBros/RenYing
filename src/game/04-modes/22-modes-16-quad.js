@@ -139,7 +139,7 @@ function quadMatch() {
   }
 }
 
-function startQuad(teamSize = 4, heroIdx = 0, level = 'normal') {
+function startQuad(teamSize = 4, heroIdx = 0, level = 'normal', mutator = 'normal') {
   const sz = clamp(teamSize | 0, 2, 8);
   debugHitbox = false;
   refocusGame();
@@ -147,7 +147,7 @@ function startQuad(teamSize = 4, heroIdx = 0, level = 'normal') {
   M.mode = 'quad';
   M.teamSize = sz;
   M.level = level || 'normal';
-  M.teamMutator = 'normal';
+  M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';
   M.wins = [0, 0, 0, 0]; M.round = 1; M.watchAi = false; M.bans = [];
   const total = sz * 4;
   // 电脑的侠客：从剩下的人里抽，尽量不重复

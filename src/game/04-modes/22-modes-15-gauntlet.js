@@ -51,13 +51,14 @@ function gauntletMatch() {
   }
 }
 
-function startGauntlet(heroIdx = 0, level = 'normal') {
+function startGauntlet(heroIdx = 0, level = 'normal', mutator = 'normal') {
   debugHitbox = false;
   refocusGame();
   netDropWaiting();
   M.mode = 'gauntlet';
   M.teamSize = 0;
   M.level = level || 'normal';
+  M.teamMutator = mutator === 'mayhem' ? 'mayhem' : 'normal';
   M.wins = [0, 0]; M.round = 1; M.watchAi = false;
   A.setChar(heroIdx | 0);
   B.setChar((heroIdx + 1) % CHARS.length);

@@ -162,10 +162,10 @@ function singleSec(sec) {
     const sub = active.startsWith('train-') ? active.slice(6) : 'trials';
     xiwuTrainingTab(sub, true);
   }
-  const supportsMutator = ['cpu', 'chaos', 'mayhem', 'tag3', 'watch2v2', 'melee', 'ctf', 'maps'].includes(active);
+  const supportsMutator = ['cpu', 'tag3', 'watch2v2', 'melee', 'ctf', 'maps', 'quad', 'gauntlet'].includes(active);
   const supportsTactic = ['watch2v2', 'melee', 'ctf', 'quad'].includes(active);
   if ($id('aiLvHome')) $id('aiLvHome').hidden = !(['cpu', 'chaos', 'mayhem', 'tag3', 'watch2v2', 'maps', 'cuju', 'koth', 'party', 'tournament', 'melee', 'ctf', 'quad', 'gauntlet', 'train-watch'].includes(active));
-  if ($id('xiwuPresetBar')) $id('xiwuPresetBar').hidden = !supportsMutator;
+  if ($id('xiwuPresetBar')) $id('xiwuPresetBar').hidden = !XIWU_PRESET_MODES.includes(active);
   const mutators = $id('mutatorPills');
   if (mutators && mutators.parentElement) mutators.parentElement.hidden = !supportsMutator;
   const tacRow = $id('xiwuTacticRow');

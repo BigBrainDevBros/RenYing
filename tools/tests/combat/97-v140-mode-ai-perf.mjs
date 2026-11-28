@@ -24,11 +24,11 @@ export default [
       const k2 = ROOM_MODES.koth2v2;
       if (!(c2 && c2.four && c2.rule === 'cuju')) return { pass: false, error: 'ROOM_MODES.cuju2v2 invalid' };
       if (!(k2 && k2.four && k2.rule === 'koth')) return { pass: false, error: 'ROOM_MODES.koth2v2 invalid' };
-      M.mode = 'quad'; M.teamMutator = 'mayhem';
+      launchBpMatch('quad', { teamSize: 4, mut: 'mayhem' }, [0], [], null, null);
       const quadMayhem = mayhemOn();
-      M.mode = 'gauntlet'; M.teamMutator = 'mayhem';
+      launchBpMatch('gauntlet', { mut: 'mayhem' }, [0], [], null, null);
       const gauntMayhem = mayhemOn();
-      M.teamMutator = 'normal';
+      startGauntlet();
       const gauntNormal = mayhemOn();
       if (!quadMayhem || !gauntMayhem || gauntNormal) return { pass: false, error: 'mayhemOn quad/gauntlet gating failed' };
       return { pass: true };

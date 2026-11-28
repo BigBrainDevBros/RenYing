@@ -242,13 +242,13 @@ function launchBpMatch(mode, opts, picks, bans, mapId, preMatch) {
     startMelee(sz, Array.isArray(picks[0]) ? picks[0][0] : picks[0], opts.level || pickLevel, opts.mut || (typeof teamMutator !== 'undefined' ? teamMutator : 'normal'), picks);
     M.bans = bans;
   } else if (mode === 'quad') {
-    startQuad(opts.teamSize || 4, Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel);
+    startQuad(opts.teamSize || 4, Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel, opts.mut || teamMutator);
   } else if (mode === 'ctf') {
     const sz = opts.teamSize || (Array.isArray(picks[0]) ? picks[0].length : 5);
     startCtf(sz, Array.isArray(picks[0]) ? picks[0][0] : picks[0], opts.level || pickLevel, picks, opts.mut || (typeof teamMutator !== 'undefined' ? teamMutator : 'normal'));
     M.bans = bans;
   } else if (mode === 'gauntlet') {
-    startGauntlet(Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel);
+    startGauntlet(Array.isArray(picks) ? picks[0] : picks, opts.level || pickLevel, opts.mut || teamMutator);
   } else if (mode === 'maps') {
     startMapsMode(picks[0], picks[1], opts.level || pickLevel, !!opts.isWatch, mapId);
   } else if (mode === 'tag3') {

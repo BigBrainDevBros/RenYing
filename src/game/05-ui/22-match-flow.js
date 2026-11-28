@@ -75,6 +75,12 @@ const MODE_HANDLERS = {
     rematch: () => bpStart('chaos', { level: pickLevel, isWatch: false }),
     toMenuScreen: () => { singleSec('chaos'); showScreen('single'); },
   },
+  raid: {
+    toMenuScreen: () => { singleSec('stage'); showScreen('single'); openRougeModal(); },
+  },
+  stage: {
+    toMenuScreen: () => { singleSec('stage'); showScreen('single'); },
+  },
   saga: {
     rematch: () => {
       if (typeof SG !== 'undefined' && SG.hero && SG.node >= 0 && typeof sagaPlay === 'function') sagaPlay(SG.hero, SG.node);
@@ -187,6 +193,7 @@ function toMenu(returnHome = false) {
   if (typeof replaysFrom !== 'undefined') replaysFrom = 'menu';
   ROLL.on = false; REC.on = false;
   if (REPLAY.on) { REPLAY.on = false; const rpb = $id('rpBar'); if (rpb) rpb.classList.add('hidden'); }
+  const wasStage = (M.mode === 'raid' || M.mode === 'cpu') && (M.stage || (FOREST.on && !FOREST.raidStory));
   if (FOREST.on) { FOREST.on = false; FOREST.mons = []; FOREST.shots = []; B.forestProxy = false; B.hidden = false; }
   if (WORLD.on) worldLeave();
   const wasTut = !!TUT;
@@ -195,7 +202,7 @@ function toMenu(returnHome = false) {
   const keepRoom = !!(NET.keepRoom && !NET.open && typeof P2P !== 'undefined' && P2P.friend && P2P.peer);
   paused = false; BP = null; watch2v2Bp = null; B.dummy = false; if (!keepRoom && (M.mode === 'net' || bpMode === 'net')) netLeave(); bpMode = 'cpu';
   const prevMode = M.mode;
-  const handler = MODE_HANDLERS[prevMode];
+  const handler = MODE_HANDLERS[wasStage ? 'stage' : prevMode];
   if (handler && handler.onLeave) handler.onLeave();
   // 统一清空上一局的地图、秘卷、子模式与 v1.3.0 战场状态
   if (typeof resetMatchState === 'function') resetMatchState();

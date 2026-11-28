@@ -47,11 +47,11 @@ This note lists every local and online mode, the shared systems each one uses to
 | Mode | Draft | Scrolls | Online | Quit returns to | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 侠客列传 Hero Chronicles (`saga`) | None | Per chapter | No | Hall tab | Retry restarts the same hero and chapter |
-| 守关挑战 Stages (`stage`) | solo | Fresh draw per run (fixed in v1.5.0) | No | Home | Shelved in the online edition; wave stages run on the `raid` rules |
+| 守关挑战 Stages (`stage`) | solo | Fresh draw per run (fixed in v1.5.0) | No | Stage list (Chronicles in the online edition) | Shelved in the online edition; wave stages run on the `raid` rules |
 | 问剑密卷 Sword Pagoda (`tower`) | solo | Run scrolls, saved on quit | No | Hall (Chronicles tab while shelved) | Shelved in both editions |
-| 同袍肉鸽 Raid (`raid`) | squad3 or squad2 | Run scrolls | `raid` | Home | Rematch reopens the scroll pick after a win |
+| 同袍肉鸽 Raid (`raid`) | squad3 or squad2 | Run scrolls | `raid` | Raid setup | Rematch reopens the scroll pick after a win |
 | 天魔讨伐 Global Boss (`boss`) | None | Boss affixes | Server | Boss page | Damage is submitted on quit |
-| 训练场 Training (`train`) | solo | No | No | Home | Frame inspector and status panel belong only to dummy training |
+| 训练场 Training (`train`) | solo | No | No | Training tab | Frame inspector and status panel belong only to dummy training |
 | 新手教学 Tutorial | None | No | No | Home | Uses the training dummy; training tools stay hidden (fixed in v1.5.0) |
 | 开放世界 Open World (`world`) | solo | World scrolls | Server | Home | Leaves through `worldLeave` |
 
@@ -59,7 +59,7 @@ This note lists every local and online mode, the shared systems each one uses to
 
 These are the gaps found while building the matrix and the mode switch audit. Each one is small enough for a single issue.
 
-1. **Quit target for every hall mode.** Training, Terrain Clash, Raid and Stages still return to the home page because they have no `toMenuScreen` handler. Training should return to the training tab it came from; Terrain Clash has no hall tab of its own, so the home page is acceptable until it gets one.
+1. **Quit targets.** Training returns to its training tab, Raid reopens setup, and Stages returns to the story hall. The online edition routes shelved Stages to Chronicles. Quitting the tutorial returns home. 退出时训练、肉鸽和守关分别回到训练页、组队窗口和剧情大厅。
 2. **One place that owns match-scoped state.** `toMenu` now clears the terrain map and run scrolls, but `M.subMode`, `M.cujuFour`, `M.kothFour`, `M.party` and `M.raidSquadSize` still survive into later matches. They are gated by `M.mode` today, so nothing breaks, but a single `resetMatchState()` that every mode start calls would stop the next leak before it happens.
 3. **Online parity.** Ink Ball and Altar support 2v2 locally but only 1v1 in friend rooms. Gauntlet and the tutorial have no online form, which is fine; Ink Ball and Altar 2v2 rooms are the useful additions.
 4. **Mayhem coverage.** The mayhem rule reaches the duel, terrain, relay, 2v2 and large team modes, but not Quad Clash or Gauntlet. Decide per mode whether the rule belongs there and show the toggle only where it works.

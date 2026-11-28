@@ -78,6 +78,8 @@ await ev(`localStorage.setItem('renying-tut-seen','1'); localStorage.setItem('re
 await load();
 
 // [name, start expression, expected screen after Pause -> Quit, expected hall tab (single only)]
+const offline = await ev(`OFFLINE_BUILD`);
+const stageTab = offline ? 'stage' : 'saga';
 const CASES = [
   ['cpu', `startMatch('cpu', 'normal', [0, 2])`, 'menu'],
   ['train', `startTraining('dummy')`, 'single'],
@@ -85,8 +87,8 @@ const CASES = [
   ['chaos', `startChaos(0, 2, 'normal')`, 'single', 'chaos'],
   ['mayhem', `startMayhem(0, 2, 'normal')`, 'single', 'mayhem'],
   ['maps', `startMapsMode(0, 2, 'normal', false, Object.keys(MAPS)[1])`, 'menu'],
-  ['local2v2', `start2v2LocalCoop(0, 2, 1, 3, 'normal')`, 'netp'],
-  ['raid', `startRaidMatch([0, 2, 3], 3)`, 'menu'],
+  ['local2v2', `start2v2LocalCoop(0, 2, 1, 3, 'normal')`, offline ? 'single' : 'netp'],
+  ['raid', `startRaidMatch([0, 2, 3], 3)`, 'single', stageTab],
   ['cuju', `startCuju(0, 2, 'normal', {})`, 'single', 'cuju'],
   ['koth', `startKoth(0, 2, 'normal', { four: true })`, 'single', 'koth'],
   ['party', `startParty(0, 2, 'normal', {})`, 'single', 'party'],
@@ -96,7 +98,8 @@ const CASES = [
   ['gauntlet', `startGauntlet(0, 'normal')`, 'single', 'gauntlet'],
   ['quad', `startQuad(4, 0, 'normal')`, 'single', 'quad'],
   ['tower', `startTower(0)`, 'single'],
-  ['stage', `startStage(0, 0)`, 'menu'],
+  ['stageBoss', `startStage(0, 4)`, 'single', stageTab],
+  ['stage', `startStage(0, 0)`, 'single', stageTab],
 ];
 const MATCH_OVERLAYS = ['dummyBarBtn', 'dummyBar', 'trainLab', 'trainInspect', 'trialHud', 'specHud', 'tutBox', 'teamCmdPanel', 'rpBar', 'sfxCaption'];
 const visibleOverlays = `(() => {
@@ -117,6 +120,8 @@ for (const [name, start, wantScr, wantTab] of CASES) {
   await ev(`document.getElementById('quitBtn').click()`); await sleep(700);
   const s = await ev(`({ scr: currentScreen, tab: currentSingleTab, mode: M.mode, map: M.map, perks: (M.towerPerks || []).length, foe: (M.foeScrolls || []).length, subMode: M.subMode, cujuFour: !!M.cujuFour, kothFour: !!M.kothFour, party: M.party, raidSz: M.raidSquadSize || 0, leaks: ${visibleOverlays} })`);
   check(name, s.scr === wantScr, `quit went to #${s.scr}, expected #${wantScr}`);
+  const raidDialogOpen = await ev(`!!document.querySelector('#modalRouge:not(.hidden)')`);
+  check(name, raidDialogOpen === (name === 'raid'), `unexpected raid setup visibility: ${raidDialogOpen}`);
   if (wantTab) check(name, s.tab === wantTab, `quit opened the ${s.tab} tab, expected ${wantTab}`);
   check(name, s.mode === 'demo', `M.mode is still ${s.mode}`);
   check(name, !s.map, `terrain map ${s.map} carried over`);

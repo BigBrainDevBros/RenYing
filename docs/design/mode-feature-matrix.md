@@ -46,7 +46,7 @@ This note lists every local and online mode, the shared systems each one uses to
 
 | Mode | Draft | Scrolls | Online | Quit returns to | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 侠客列传 Hero Chronicles (`saga`) | None | Per chapter | No | Hall tab | No rematch handler yet, see the gaps below |
+| 侠客列传 Hero Chronicles (`saga`) | None | Per chapter | No | Hall tab | Retry restarts the same hero and chapter |
 | 守关挑战 Stages (`stage`) | solo | Fresh draw per run (fixed in v1.5.0) | No | Home | Shelved in the online edition; wave stages run on the `raid` rules |
 | 问剑密卷 Sword Pagoda (`tower`) | solo | Run scrolls, saved on quit | No | Hall (Chronicles tab while shelved) | Shelved in both editions |
 | 同袍肉鸽 Raid (`raid`) | squad3 or squad2 | Run scrolls | `raid` | Home | Rematch reopens the scroll pick after a win |
@@ -64,7 +64,7 @@ These are the gaps found while building the matrix and the mode switch audit. Ea
 3. **Online parity.** Ink Ball and Altar support 2v2 locally but only 1v1 in friend rooms. Gauntlet and the tutorial have no online form, which is fine; Ink Ball and Altar 2v2 rooms are the useful additions.
 4. **Mayhem coverage.** The mayhem rule reaches the duel, terrain, relay, 2v2 and large team modes, but not Quad Clash or Gauntlet. Decide per mode whether the rule belongs there and show the toggle only where it works.
 5. **Leaderboards.** Only Ranked, wins, Relay, 2v2, Global Boss and mastery have boards. Gauntlet (best wave) and Quad Clash (placements) produce scores players would compare.
-6. **Rematch for Chronicles.** Chronicles has no rematch handler, so "again" after a lost chapter fight falls back to a plain duel draft. It should restart the same chapter fight.
+6. **Chronicles retry coverage.** After a loss, the chapter dialogue offers Retry and Return. The browser audit checks that Retry starts the same fight and preserves chapter progress. 侠客列传战败后可重试当前章节或返回列传，重试保留原有进度。
 7. **Screen isolation gate.** `tools/audits/mode-switch-audit.mjs` now runs in CI. Any new mode should add a row to its `CASES` list so its quit target and leftover overlays are checked.
 
 ## Sources

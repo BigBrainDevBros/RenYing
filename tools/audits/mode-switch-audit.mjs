@@ -77,12 +77,6 @@ await ev(`localStorage.setItem('renying-tut-seen','1'); localStorage.setItem('re
   localStorage.setItem('renying-settings', JSON.stringify({bloom:1,fps:0,shake:1,quality:'auto',blur:true,vig:1,music:0,sfx:0,aim:true}));`);
 await load();
 
-
-await load();
-await ev(`localStorage.setItem('renying-tut-seen','1'); localStorage.setItem('renying-tut-done','1');
-  localStorage.setItem('renying-settings', JSON.stringify({bloom:1,fps:0,shake:1,quality:'auto',blur:true,vig:1,music:0,sfx:0,aim:true}));`);
-await load();
-
 // [name, start expression, expected screen after Pause -> Quit, expected hall tab (single only)]
 const CASES = [
   ['cpu', `startMatch('cpu', 'normal', [0, 2])`, 'menu'],
@@ -131,6 +125,32 @@ for (const [name, start, wantScr, wantTab] of CASES) {
   check(name, !s.leaks.length, `overlays still visible: ${s.leaks.join(', ')}`);
   console.log(`  ${fails.some(f => f.startsWith(name + ':')) ? 'FAIL' : 'ok  '} ${name.padEnd(9)} -> #${s.scr}${s.scr === 'single' ? ' / ' + s.tab : ''}`);
 }
+
+// Retry from the actual loss dialogue, then advance the introduction into combat.
+await ev(`toMenu(true)`);
+const chapter = await ev(`(() => {
+  const hero = Object.keys(SAGA).find(sagaCanPlay);
+  const node = 1;
+  PROF.saga = { ...PROF.saga, [hero]: { s: node } };
+  sagaPlay(hero, node);
+  sagaNext(true);
+  M.koWinner = 1;
+  endRound();
+  return { hero, node, foe: B.chIdx, progress: sagaRec(hero).s };
+})()`);
+const retry = await ev(`(() => {
+  const button = document.querySelector('#stOpts button[data-o="0"]');
+  if (currentScreen !== 'sagaTalk' || !button?.getClientRects().length) return null;
+  button.click();
+  if (currentScreen !== 'sagaTalk') return null;
+  sagaNext(true);
+  return { hero: SG.hero, node: SG.node, foe: B.chIdx, mode: M.mode,
+    fighting: !currentScreen && !paused, progress: sagaRec(SG.hero).s };
+})()`);
+check('chronicles-retry', retry?.mode === 'saga' && retry.fighting &&
+  retry.hero === chapter.hero && retry.node === chapter.node &&
+  retry.foe === chapter.foe && retry.progress === chapter.node,
+  `retry failed for ${chapter.hero} chapter ${chapter.node + 1}: ${JSON.stringify(retry)}`);
 
 // The tutorial borrows the training dummy; training-only tools must not show over it.
 await ev(`toMenu(true)`); await sleep(400);

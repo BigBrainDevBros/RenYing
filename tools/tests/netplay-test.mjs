@@ -11,6 +11,7 @@
 //
 // 找 bug 提示：报"不一致"时会给出第一处不同的字段路径；先用 --seed 固定种子，再缩短 --frames 二分到出错的那一帧。
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 import { gameSource } from '../ai/ai-code.mjs';
 
@@ -58,14 +59,15 @@ function replayDiff(m, checks) {
   const w = makePeer([]);
   w.Math.random = rng(99);   // 放录像的这台随机数和对局时都不一样
   vm.runInContext(`netRoomMode = 'normal'; startReplay(${JSON.stringify(m)});`, w);
-  const strip = j => { const o = JSON.parse(j); delete o.M.mode; return JSON.stringify(o); };
+  const strip = j => { const o = JSON.parse(j); delete o.M.mode; return o; };
   let k = 0;
   for (const [f, want] of checks) {
     if (f > m.frames) break;
     while (k < f) { vm.runInContext('replayFrame()', w); k++; }
     const got = vm.runInContext('JSON.stringify(capState())', w);
-    if (strip(STJSON(JSON.parse(got))) !== strip(want)) {
-      const a = JSON.parse(strip(want)), b = JSON.parse(strip(STJSON(JSON.parse(got)))), out = [];
+    const a = strip(want), b = strip(STJSON(JSON.parse(got)));
+    if (!isDeepStrictEqual(a, b)) {
+      const out = [];
       const walk = (x, y, p) => { if (out.length > 2) return; if (x && y && typeof x === 'object' && typeof y === 'object') { for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[key], y[key], p + '.' + key); } else if (JSON.stringify(x) !== JSON.stringify(y)) out.push(`${p} 原局=${JSON.stringify(x)} 回放=${JSON.stringify(y)}`); };
       walk(a, b, '');
       return `第 ${f} 帧：${out.join('；')}`;

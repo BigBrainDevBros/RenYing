@@ -26,6 +26,8 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Fixed
 
+- Replay checks compare saved state by field value, including array order, across live matches and fresh replay sessions. 联机录像校验按字段值比对状态，并保留数组顺序。
+
 - Preserved `M.stage = S` after `beginLocalMode('raid')` in `startStage()` (`src/game/04-modes/07-story-stages.js`) so quitting a story stage routes back to the story hall.
 - Clear tournament and mode-specific options when switching local matches, including a direct rematch. 切换本地对局或直接再战时清除上一局的赛事和模式参数。
 

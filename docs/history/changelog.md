@@ -8,6 +8,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Added
 
+- Expanded `tools/audits/mode-switch-audit.mjs` and `tools/tests/combat/97-v140-mode-ai-perf.mjs` to verify `train-free`/`train-trials` tab routing, tutorial quit return to `#menu`, and `MODE_HANDLERS` return handlers for `raid` and `stage`.
 - Added on-device hero leaderboards for Gauntlet waves and Quad Clash placements. 无尽试炼与四象争锋新增本机侠客成绩榜。
 
 - Added 2v2 Ink Ball and Altar to the friend-room picker, with two controllable fighters per side. 墨球蹴鞠与灵坛争锋的好友房可选 2v2，双方各可控制两名侠客。
@@ -17,6 +18,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Changed
 
+- Unified `resetModeOptions()` and `resetMatchState()` in `src/game/02-combat/08-fighter-03-lifecycle.js` to clear all mode-scoped flags (`cuju`, `koth`, `bastion`, `melee`, `ctf`, `quad`, `gauntlet`, `chaos`, `raid*`, `teams`, `tower*`, `cmd`, `mapEnv`, `reviewReady`) across match transitions while selectively keeping `buffs` and `tournament` when requested.
 - **Complete Admin Panel Overhaul, Removal Of `经济数值 - 在线可调` & Modularisation (`cloudflare/admin/`, `cloudflare/worker/40-admin-routes.js`, `tools/build.py`)**: split `cloudflare/admin.html` into 8 focused modules (`00-shell.html`, `01-styles.css`, `10-core-and-api.js` – `60-events-and-boot.js`); removed the `经济数值 - 在线可调` tab, tile, forms, and live-config UI while preserving backend endpoints for compatibility; fixed 3 admin defects (`psort` column sorting, `unlockall`, and `bannerreset`); extended `/api/admin/stats` with 24h error counts, D1 table row totals, top modes, version, and AI benchmark summary; and redesigned the Admin Home dashboard into a compact 1380px high-density console. Needs a Worker redeploy.
 - **Armory Core Modularisation (`src/armory-core/`, `tools/build.py`)**: decomposed `src/armory-core.js` (1,851 lines) into 4 modules (`01-catalog-and-config.js`, `02-helpers-and-pricing.js`, `03-state-and-inventory.js`, `04-actions-engine.js`) assembled cleanly into `index.html`, `renying-offline.html`, and `cloudflare/worker.bundle.js`.
 - **Combat Loop Optimization, AI Determinism/Routes & Training Ergonomics (`src/game/02-combat/11-loop-*.js`, `src/ai/*.js`, `src/game/05-ui/21-buttons-02-training.js`, `tools/ai/ai-train.mjs`, `tools/tests/combat/95-overhaul-audit.mjs`)**: eliminated hot-path pose, trail, ghost, and camera allocations (16.8% faster multi-fighter simulation); routed `AIBrain.prototype.rand()` through `grnd()` during `netSim()`; added `qingfengRoute`, `yuxiaoRoute`, and ally-peel rescue in `aiTeamTactics()`; added `--report` JSON export to `tools/ai/ai-train.mjs`; added mode-isolated Training Lab hotkeys (`Backspace` reset, `F2` full meter), rolling Peak 5s DPS, and color-coded Frame Advantage; and expanded `tools/tests/combat/95-overhaul-audit.mjs` (125/125 combat checks passing). No Worker change.
@@ -24,6 +26,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Fixed
 
+- Preserved `M.stage = S` after `beginLocalMode('raid')` in `startStage()` (`src/game/04-modes/07-story-stages.js`) so quitting a story stage routes back to the story hall.
 - Clear tournament and mode-specific options when switching local matches, including a direct rematch. 切换本地对局或直接再战时清除上一局的赛事和模式参数。
 
 - Quad Clash and Gauntlet now apply the selected battlefield rule on start and rematch. 四象争锋和无尽试炼在开局和再战时使用所选战场规则。

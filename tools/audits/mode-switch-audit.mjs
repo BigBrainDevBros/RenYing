@@ -85,7 +85,7 @@ const MATCH_STATE_KEYS = [
   'teams', 'teamSize', 'teamMutator', 'duo', 'quick', 'watchAi', 'carry', 'ot',
   'worldKey', 'hasBuffs', 'competitiveScrolls', 'stage',
   'towerFloor', 'towerDone', 'towerPerks', 'foeScrolls', 'scRun',
-  'tag3Assist', 'tag3BenchHp', 'inkZones', 'synergyCount', 'tournament', 'cmd', 'mapEnv'
+  'tag3Assist', 'tag3BenchHp', 'inkZones', 'synergyCount', 'tournament', 'cmd', 'aiTeam', 'mapEnv'
 ];
 const snapMatchState = `(() => {
   const out = {};

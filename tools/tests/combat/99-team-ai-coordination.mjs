@@ -174,4 +174,46 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Overhaul Audit: 20/20 hero synergy coverage, O(1) role lookups, Liying clone route, and i18n copy completeness',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      // 1. 20/20 全侠客覆盖 CROSS_HERO_SYNERGIES
+      const covered = new Set();
+      for (const s of CROSS_HERO_SYNERGIES) {
+        for (const id of s.a) covered.add(id);
+        for (const id of s.b) covered.add(id);
+      }
+      for (const ch of CHARS) {
+        if (!covered.has(ch.id)) return fail('Hero missing from CROSS_HERO_SYNERGIES: ' + ch.id);
+      }
+      if (!hasCrossHeroSynergyPair('qingfeng', 'zuixian')) return fail('gale_sword_brew synergy missing');
+      if (!hasCrossHeroSynergyPair('xuanji', 'qingfeng')) return fail('astral_vortex synergy missing');
+      // 2. O(1) 职责查表完整性
+      for (let i = 0; i < CMD_ROLES.length; i++) {
+        const r = CMD_ROLES[i];
+        if (!CMD_ROLE_BY_ID || CMD_ROLE_BY_ID[r.id] !== r) return fail('CMD_ROLE_BY_ID mismatch for ' + r.id);
+        if (!CMD_ROLE_INDEX || CMD_ROLE_INDEX[r.id] !== i) return fail('CMD_ROLE_INDEX mismatch for ' + r.id);
+      }
+      // 3. 离影主动布阵路线可正常触发留影
+      startMatch('cpu', 'god', [CHAR_IDX.liying, CHAR_IDX.qingfeng]);
+      M.phase = 'fight';
+      A.ctrl = new AICtrl('god');
+      A.x = 600; B.x = 840; A.y = 0; B.y = 0; A.skillCD = 0; A.clones = [];
+      A.ctrl.brain.seen = true;
+      A.ctrl.brain.chance = () => true;
+      A.ctrl.brain.debug = [];
+      const lyAct = A.ctrl.brain.liyingRoute(A, B, 240, 1);
+      if (!lyAct || !A.ctrl.brain.debug.some(e => e[2] === 'liying_clone')) {
+        return fail('Liying route did not proactively place clone at mid-range');
+      }
+      // 4. 英文词条覆盖校验
+      const reqKeys = ['保护', '支援', '收割', '动态', '态势自适应', '醉风剑鸣', '星枢剑阵'];
+      for (const k of reqKeys) {
+        if (typeof UI_COPY_EN === 'object' && !UI_COPY_EN[k]) return fail('Missing UI_COPY_EN translation for ' + k);
+      }
+      toMenu();
+      return { pass: true };
+    })()`
+  },
 ];

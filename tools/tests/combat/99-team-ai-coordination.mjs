@@ -216,4 +216,37 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Tactics Side Panel: 智策 auto-assigns roles and displays live status, while disabling 智策 preserves manual role controls',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      startMelee(5, 0, 'hard', 'normal');
+      M.phase = 'fight';
+      const mates = sideFighters(0).filter(f => f !== A);
+      toggleTeamCmdPanel(true);
+      if (!teamCmdOpen()) return fail('Tactics side panel did not open');
+      // 1. 切换至锋矢（非智策）并手动指定队友职责，应保留手动职责并渲染手动按钮
+      teamCmdSetTactic('spear');
+      teamCmdSetRole(mates[0].idx, 4); // 手动指定保护
+      if (M.cmd.role[mates[0].idx] !== 4 || teamRoleOf(mates[0]) !== 'guard') return fail('Manual guard role was not preserved under spear');
+      const manualHtml = $id('tcpBody').innerHTML;
+      if (!manualHtml.includes('data-tcp-role="4"') || !manualHtml.includes('tcp-role-pill')) {
+        return fail('Manual role buttons or role pill missing when 智策 is disabled');
+      }
+      // 2. 切换回智策（auto），应自动释放手动锁定并立即动态分配角色，同时侧边栏展示动态职责与状态
+      teamCmdSetTactic('auto');
+      if (M.cmd.role[mates[0].idx] !== 0) return fail('Switching to 智策 did not release stale manual role lock');
+      const autoHtml = $id('tcpBody').innerHTML;
+      if (!autoHtml.includes('tcp-auto-pill') || !autoHtml.includes('tcp-mate-status') || !autoHtml.includes('tcp-role-pill')) {
+        return fail('智策 side panel missing auto-role pill or live tactical status');
+      }
+      if (autoHtml.includes('data-tcp-role="1"')) return fail('Manual role buttons should be hidden while 智策 auto-assigns roles');
+      // 3. 验证 teamMateStatus 输出准确状态
+      const st = teamMateStatus(mates[0], teamAiBoard(0), 0);
+      if (!st || !st.roleId || !st.status) return fail('teamMateStatus returned invalid status object');
+      toggleTeamCmdPanel(false);
+      toMenu();
+      return { pass: true };
+    })()`
+  },
 ];

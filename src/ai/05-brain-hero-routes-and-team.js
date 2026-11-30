@@ -227,9 +227,9 @@ Object.assign(AIBrain.prototype, {
       else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.x);
     }
   },
-  // 多人团战紧急响应（在立回节拍之前触发，受 0.35s 节流与视野/见识约束）：救驾破连、残血治疗、共鸣引爆与控场追击
+  // 多人团战紧急响应（在立回节拍之前触发，受 0.35s 节流与见识约束）：救驾破连、残血治疗、共鸣引爆与控场追击
   aiTeamUrgent(me, foe, d, to) {
-    if (typeof isMulti !== 'function' || !isMulti() || !this.seen || this.L.read < 0.30) return false;
+    if (typeof isMulti !== 'function' || !isMulti() || this.L.read < 0.30) return false;
     if (!me.onGround() || !AI_FREE.includes(me.state) || this.queue.length || clock < (this.teamActNext || 0)) return false;
     const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
     const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;

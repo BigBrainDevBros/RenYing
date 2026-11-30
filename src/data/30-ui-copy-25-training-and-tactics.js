@@ -53,4 +53,17 @@ Object.assign(UI_COPY_EN, {
   "二式": "Stance II",
   // 社区（src/social.js）
   "分享最近一局战绩与回放码": "Share your latest match result and replay code",
+  // 六大动态职责、态势自适应与全侠客共鸣
+  "保护": "Guard",
+  "支援": "Support",
+  "收割": "Execute",
+  "破": "Brk",
+  "护": "Grd",
+  "动态": "Auto",
+  "态势自适应": "Adaptive Posture",
+  "局势不利·收拢重整": "Trailing · Regrouping",
+  "战术受阻·转切破局": "Stalled · Counter-Pivoting",
+  "攻势占优·乘胜收割": "Leading · Pressing Advantage",
+  "醉风剑鸣": "Gale & Brew",
+  "星枢剑阵": "Astral Vortex",
 });

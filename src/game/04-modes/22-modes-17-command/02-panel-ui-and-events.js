@@ -133,7 +133,7 @@ function renderTeamCmdPanel() {
     const pct = Math.max(0, Math.round((m.hp / Math.max(1, m.maxHp)) * 100));
     const archTag = CMD_ARCH_LABELS[heroTacticProfile(m).arch] || '游斗';
     const dynId = (!curR && typeof teamRoleOf === 'function') ? teamRoleOf(m) : '';
-    const dynObj = dynId ? CMD_ROLES.find(r => r.id === dynId) : null;
+    const dynObj = dynId && typeof CMD_ROLE_BY_ID !== 'undefined' ? CMD_ROLE_BY_ID[dynId] : null;
     const dynTag = dynObj ? ` · ${cvT('动态')}:${cvT(dynObj.n)}` : '';
     return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}${dynTag}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
   }).join('') : `<div class="tcp-mate-hp">${cvT('当前队伍暂无 AI 队友')}</div>`;

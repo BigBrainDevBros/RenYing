@@ -10537,7 +10537,7 @@ else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.
 }
 },
 aiTeamUrgent(me, foe, d, to) {
-if (typeof isMulti !== 'function' || !isMulti() || !this.seen || this.L.read < 0.30) return false;
+if (typeof isMulti !== 'function' || !isMulti() || this.L.read < 0.30) return false;
 if (!me.onGround() || !AI_FREE.includes(me.state) || this.queue.length || clock < (this.teamActNext || 0)) return false;
 const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
 const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;
@@ -14837,6 +14837,18 @@ Object.assign(UI_COPY_EN, {
 "游袭包抄": "Raiders Flank",
 "二式": "Stance II",
 "分享最近一局战绩与回放码": "Share your latest match result and replay code",
+"保护": "Guard",
+"支援": "Support",
+"收割": "Execute",
+"破": "Brk",
+"护": "Grd",
+"动态": "Auto",
+"态势自适应": "Adaptive Posture",
+"局势不利·收拢重整": "Trailing · Regrouping",
+"战术受阻·转切破局": "Stalled · Counter-Pivoting",
+"攻势占优·乘胜收割": "Leading · Pressing Advantage",
+"醉风剑鸣": "Gale & Brew",
+"星枢剑阵": "Astral Vortex",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -40393,8 +40405,8 @@ ctx.fillRect(cx0, ry - 2, colW, rowH - 2);
 ctx.font = `${isMe ? 'bold ' : ''}${fs}px ${BODY_FONT}`;
 ctx.fillStyle = f.hp <= 0 ? 'rgba(180,140,140,0.55)' : isMe ? '#34e79b' : '#efe8d8';
 const manualG = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] && CMD_ROLES[M.cmd.role[f.idx]] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
-const dynG = (!manualG && mine && !isMe && typeof teamRoleOf === 'function') ? ((CMD_ROLES.find(r => r.id === teamRoleOf(f)) || {}).g || '') : '';
-const role = manualG || dynG;
+const dynObj = (!manualG && mine && !isMe && typeof teamRoleOf === 'function' && typeof CMD_ROLE_BY_ID !== 'undefined') ? CMD_ROLE_BY_ID[teamRoleOf(f)] : null;
+const role = manualG || (dynObj ? dynObj.g : '');
 ctx.textAlign = 'left';
 ctx.fillText(`${isMe ? '★ ' : ''}${cmdIs(f) ? cvT('帅') + ' ' : ''}${role ? '[' + cvT(role) + '] ' : ''}${cvT(f.look.name)}`, cx0 + 5, ry + 1);
 ctx.textAlign = 'right';
@@ -52765,6 +52777,8 @@ const CMD_ROLES = [
 { id: 'execute', n: '收割', g: '斩' },
 ];
 const CMD_ROLE_IDS = ['main', 'lure', 'peel', 'guard', 'support', 'execute'];
+const CMD_ROLE_BY_ID = Object.fromEntries(CMD_ROLES.map(r => [r.id, r]));
+const CMD_ROLE_INDEX = Object.fromEntries(CMD_ROLES.map((r, i) => [r.id, i]));
 const CMD_FORMATIONS = [
 { id: 'auto', n: '自由阵型', sub: '依战术自然站位' },
 { id: 'group', n: '抱团集结', sub: '全队向队伍中心靠拢' },
@@ -53077,7 +53091,7 @@ const curR = (M.cmd && M.cmd.role ? M.cmd.role[m.idx] : (M.teamRoles ? M.teamRol
 const pct = Math.max(0, Math.round((m.hp / Math.max(1, m.maxHp)) * 100));
 const archTag = CMD_ARCH_LABELS[heroTacticProfile(m).arch] || '游斗';
 const dynId = (!curR && typeof teamRoleOf === 'function') ? teamRoleOf(m) : '';
-const dynObj = dynId ? CMD_ROLES.find(r => r.id === dynId) : null;
+const dynObj = dynId && typeof CMD_ROLE_BY_ID !== 'undefined' ? CMD_ROLE_BY_ID[dynId] : null;
 const dynTag = dynObj ? ` · ${cvT('动态')}:${cvT(dynObj.n)}` : '';
 return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}${dynTag}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
 }).join('') : `<div class="tcp-mate-hp">${cvT('当前队伍暂无 AI 队友')}</div>`;
@@ -53709,8 +53723,7 @@ const t = fighterTeam(f), mine = t === localTeam();
 const isC = cmdIs(f), manualRole = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
 let dynRoleIdx = 0;
 if (mine && !isC && !manualRole && typeof teamRoleOf === 'function') {
-const rid = teamRoleOf(f);
-const idx = CMD_ROLES.findIndex(r => r.id === rid);
+const idx = typeof CMD_ROLE_INDEX !== 'undefined' ? (CMD_ROLE_INDEX[teamRoleOf(f)] || 0) : 0;
 if (idx > 0) dynRoleIdx = idx;
 }
 const role = manualRole || dynRoleIdx;

@@ -31,6 +31,8 @@ const CMD_ROLES = [
   { id: 'execute', n: '收割', g: '斩' },
 ];
 const CMD_ROLE_IDS = ['main', 'lure', 'peel', 'guard', 'support', 'execute'];
+const CMD_ROLE_BY_ID = Object.fromEntries(CMD_ROLES.map(r => [r.id, r]));
+const CMD_ROLE_INDEX = Object.fromEntries(CMD_ROLES.map((r, i) => [r.id, i]));
 const CMD_FORMATIONS = [
   { id: 'auto', n: '自由阵型', sub: '依战术自然站位' },
   { id: 'group', n: '抱团集结', sub: '全队向队伍中心靠拢' },

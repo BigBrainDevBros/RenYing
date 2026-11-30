@@ -6,8 +6,7 @@ function cmdDrawCrown(f, hx, hy, px) {
   const isC = cmdIs(f), manualRole = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
   let dynRoleIdx = 0;
   if (mine && !isC && !manualRole && typeof teamRoleOf === 'function') {
-    const rid = teamRoleOf(f);
-    const idx = CMD_ROLES.findIndex(r => r.id === rid);
+    const idx = typeof CMD_ROLE_INDEX !== 'undefined' ? (CMD_ROLE_INDEX[teamRoleOf(f)] || 0) : 0;
     if (idx > 0) dynRoleIdx = idx;
   }
   const role = manualRole || dynRoleIdx;

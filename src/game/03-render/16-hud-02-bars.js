@@ -449,8 +449,8 @@ function drawTabScoreboard() {
       ctx.font = `${isMe ? 'bold ' : ''}${fs}px ${BODY_FONT}`;
       ctx.fillStyle = f.hp <= 0 ? 'rgba(180,140,140,0.55)' : isMe ? '#34e79b' : '#efe8d8';
       const manualG = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] && CMD_ROLES[M.cmd.role[f.idx]] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
-      const dynG = (!manualG && mine && !isMe && typeof teamRoleOf === 'function') ? ((CMD_ROLES.find(r => r.id === teamRoleOf(f)) || {}).g || '') : '';
-      const role = manualG || dynG;
+      const dynObj = (!manualG && mine && !isMe && typeof teamRoleOf === 'function' && typeof CMD_ROLE_BY_ID !== 'undefined') ? CMD_ROLE_BY_ID[teamRoleOf(f)] : null;
+      const role = manualG || (dynObj ? dynObj.g : '');
       ctx.textAlign = 'left';
       ctx.fillText(`${isMe ? '★ ' : ''}${cmdIs(f) ? cvT('帅') + ' ' : ''}${role ? '[' + cvT(role) + '] ' : ''}${cvT(f.look.name)}`, cx0 + 5, ry + 1);
       ctx.textAlign = 'right';

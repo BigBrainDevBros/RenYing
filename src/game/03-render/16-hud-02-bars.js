@@ -274,9 +274,10 @@ function drawHUDLargeTeam() {
   if (quadOn()) { drawHUDQuad(top, cx); drawLargeMiniMap(top, cx); drawLocalCard(); if (M.cmd) drawCmdPanel(); return; }
   const allyTeam = localTeam(), enemyTeam = 1 - allyTeam;
   const s0 = sideFighters(allyTeam), s1 = sideFighters(enemyTeam);
-  const alive0 = s0.filter(f => f.hp > 0).length, alive1 = s1.filter(f => f.hp > 0).length;
-  const hp0 = s0.reduce((a, f) => a + Math.max(0, f.hp), 0), max0 = Math.max(1, s0.reduce((a, f) => a + f.maxHp, 0));
-  const hp1 = s1.reduce((a, f) => a + Math.max(0, f.hp), 0), max1 = Math.max(1, s1.reduce((a, f) => a + f.maxHp, 0));
+  let alive0 = 0, hp0 = 0, max0 = 0, alive1 = 0, hp1 = 0, max1 = 0;
+  for (let i = 0; i < s0.length; i++) { const f = s0[i]; if (f.hp > 0) { alive0++; hp0 += f.hp; } max0 += f.maxHp; }
+  for (let i = 0; i < s1.length; i++) { const f = s1[i]; if (f.hp > 0) { alive1++; hp1 += f.hp; } max1 += f.maxHp; }
+  if (max0 < 1) max0 = 1; if (max1 < 1) max1 = 1;
   const bw = Math.min(340, Math.round(W * 0.28)), bh = 14, gap = 64;
   ctx.save();
   // 左右两队总气血与存活人数
@@ -335,11 +336,10 @@ function drawLargeMiniMap(top, cx) {
     }
   }
   const lf = fighterByIdx(localIdx());
-  const fighters = allFighters().filter(f => f !== lf);
-  if (lf) fighters.push(lf);
+  const allF = allFighters();
   const cb = typeof SETTINGS !== 'undefined' && SETTINGS.colorblind && SETTINGS.colorblind !== 'none';
-  for (const f of fighters) {
-    if (f.hidden || f.hp <= 0) continue;
+  const drawDot = f => {
+    if (f.hidden || f.hp <= 0) return;
     const rx = mx + clamp(f.x / Math.max(1, STAGE_W), 0, 1) * mw;
     const ry = mapY(f.y);
     const isSelf = lf && f.idx === lf.idx;
@@ -359,7 +359,9 @@ function drawLargeMiniMap(top, cx) {
     ctx.fillStyle = isSelf ? '#ffe066' : (quadOn() || cb) ? teamHexOf(f) : isAlly ? '#6fe0ff' : '#ff6470';
     ctx.fill();
     if (isSelf) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke(); }
-  }
+  };
+  for (let i = 0; i < allF.length; i++) if (allF[i] !== lf) drawDot(allF[i]);
+  if (lf) drawDot(lf);
   ctx.restore();
 }
 // 左下角：本机玩家专属状态卡
@@ -446,7 +448,9 @@ function drawTabScoreboard() {
       ctx.fillRect(cx0, ry - 2, colW, rowH - 2);
       ctx.font = `${isMe ? 'bold ' : ''}${fs}px ${BODY_FONT}`;
       ctx.fillStyle = f.hp <= 0 ? 'rgba(180,140,140,0.55)' : isMe ? '#34e79b' : '#efe8d8';
-      const role = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
+      const manualG = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] && CMD_ROLES[M.cmd.role[f.idx]] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
+      const dynG = (!manualG && mine && !isMe && typeof teamRoleOf === 'function') ? ((CMD_ROLES.find(r => r.id === teamRoleOf(f)) || {}).g || '') : '';
+      const role = manualG || dynG;
       ctx.textAlign = 'left';
       ctx.fillText(`${isMe ? '★ ' : ''}${cmdIs(f) ? cvT('帅') + ' ' : ''}${role ? '[' + cvT(role) + '] ' : ''}${cvT(f.look.name)}`, cx0 + 5, ry + 1);
       ctx.textAlign = 'right';

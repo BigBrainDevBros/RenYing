@@ -3,7 +3,14 @@
 function cmdDrawCrown(f, hx, hy, px) {
   const C = M.cmd; if (!C || f.hidden || f.hp <= 0) return;
   const t = fighterTeam(f), mine = t === localTeam();
-  const isC = cmdIs(f), role = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
+  const isC = cmdIs(f), manualRole = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
+  let dynRoleIdx = 0;
+  if (mine && !isC && !manualRole && typeof teamRoleOf === 'function') {
+    const rid = teamRoleOf(f);
+    const idx = CMD_ROLES.findIndex(r => r.id === rid);
+    if (idx > 0) dynRoleIdx = idx;
+  }
+  const role = manualRole || dynRoleIdx;
   if (!isC && !role && !sel) return;
   const rgb = quadOn() ? teamRgbOf(f) : (mine ? '111,224,255' : '255,100,112');
   ctx.save();
@@ -17,11 +24,14 @@ function cmdDrawCrown(f, hx, hy, px) {
     ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#101018';
     ctx.fillText(cvT('帅'), 0, -1);
   }
-  if (role) {
+  if (role && CMD_ROLES[role]) {
     ctx.translate(0, isC ? -16 : 0);
-    ctx.fillStyle = 'rgba(10,14,26,0.88)'; ctx.strokeStyle = 'rgba(255,235,150,0.9)'; ctx.lineWidth = 1.4;
+    ctx.fillStyle = manualRole ? 'rgba(10,14,26,0.88)' : 'rgba(10,20,34,0.78)';
+    ctx.strokeStyle = manualRole ? 'rgba(255,235,150,0.9)' : 'rgba(111,224,255,0.72)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffeb96';
+    ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = manualRole ? '#ffeb96' : '#9be8ff';
     ctx.fillText(cvT(CMD_ROLES[role].g), 0, 0.5);
   }
   if (sel) {

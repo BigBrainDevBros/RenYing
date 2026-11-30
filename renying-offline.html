@@ -9792,6 +9792,7 @@ if (me.ch.id === 'qingluan' && this.qingluanRoute(me, foe, d, to)) return;
 if (me.ch.id === 'xuanwu' && this.xuanwuRoute(me, foe, d, to)) return;
 this.updateMode(me, foe, d);
 if (this.punish(me, foe, d, to, false)) return;
+if (typeof this.aiTeamUrgent === 'function' && this.aiTeamUrgent(me, foe, d, to)) return;
 if (this.mode === 'oki') return this.oki(me, foe, d, to);
 if (this.mode === 'bait') return this.baitWait(me, foe, d, to);
 if (!me.onGround()) return this.inAir(me, foe, d, to);
@@ -10360,21 +10361,30 @@ return false;
 },
 liyingRoute(me, foe, d, to) {
 const L = this.L, cs = me.clones || [];
-if (!cs.length || me.skill2CD > 0 || !['idle', 'walk', 'air', 'block'].includes(me.state) || foe.hp <= 0 || !this.seen) return false;
+if (!['idle', 'walk', 'air', 'block'].includes(me.state) || foe.hp <= 0 || !this.seen) return false;
 if (clock < (this.lyNext || 0) || L.combo < 3) return false;
+if (me.onGround() && me.skillCD <= 0 && cs.length < 2 && d > 130 && d < 420 && !['attack', 'skill', 'special'].includes(foe.state) && this.chance(L.skill * 0.62)) {
+this.stopAll(); this.press('skill', 'liying_clone'); this.lyNext = clock + 0.55; return true;
+}
+if (!cs.length || me.skill2CD > 0) return false;
 const go = c => {   // 去雾身 c：先定好方向，pickClone 在这一帧按方向键选
 const mark = cloneMark(me, foe);
 this.stopAll(); this.dir = c === mark ? 0 : Math.sign(c.x - me.x) || 0; this.holdDown = 0;
-this.press('skill2', 'liying'); this.lyNext = clock + 0.6; return true;
+this.press('skill2', 'liying'); this.lyNext = clock + 0.5; return true;
 };
-const open = ['attack', 'skill', 'charge', 'special'].includes(foe.state) && foe.t > 0.12 && Math.abs(foe.vx) < 400;
-if (open) {
-const behind = cs.find(c => Math.sign(c.x - foe.x) === Math.sign(foe.x - me.x) && Math.abs(c.x - foe.x) < 220);
-if (behind && pickCloneDir(me, foe, behind) && Math.random() < L.skill * (L.read >= 0.7 ? 0.9 : 0.5)) return go(behind);
+const open = ['attack', 'skill', 'charge', 'special'].includes(foe.state) && foe.t > 0.10 && Math.abs(foe.vx) < 420;
+const vulnerable = AI_HURT.includes(foe.state) || foe.state === 'block' || foe.state === 'blockstun' || (foe.shadowMarks || 0) >= 18;
+if (open || (vulnerable && L.read >= 0.35)) {
+const behind = cs.find(c => Math.sign(c.x - foe.x) === Math.sign(foe.x - me.x) && Math.abs(c.x - foe.x) < 250);
+if (behind && pickCloneDir(me, foe, behind) && this.chance(L.skill * (L.read >= 0.65 ? 0.92 : 0.58))) return go(behind);
+}
+if ((foe.hp < foe.maxHp * 0.38 || AI_HURT.includes(foe.state)) && d > 240 && L.read >= 0.35) {
+let near = null; for (const c of cs) if (!near || Math.abs(c.x - foe.x) < Math.abs(near.x - foe.x)) near = c;
+if (near && Math.abs(near.x - foe.x) < 190 && pickCloneDir(me, foe, near) && this.chance(L.skill * 0.72)) return go(near);
 }
 if (me.hp < me.maxHp * 0.35 && d < 180 && L.read >= 0.3) {
 let far = null; for (const c of cs) if (!far || Math.abs(c.x - foe.x) > Math.abs(far.x - foe.x)) far = c;
-if (far && Math.abs(far.x - foe.x) > 320 && pickCloneDir(me, foe, far) && Math.random() < L.skill * 0.6) return go(far);
+if (far && Math.abs(far.x - foe.x) > 320 && pickCloneDir(me, foe, far) && this.chance(L.skill * 0.65)) return go(far);
 }
 return false;
 },
@@ -10526,6 +10536,55 @@ const stair = typeof battleStairTarget === 'function' ? battleStairTarget(me, ta
 if (stair !== null) this.dir = Math.sign(stair - me.x);
 else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.x);
 }
+},
+aiTeamUrgent(me, foe, d, to) {
+if (typeof isMulti !== 'function' || !isMulti() || !this.seen || this.L.read < 0.30) return false;
+if (!me.onGround() || !AI_FREE.includes(me.state) || this.queue.length || clock < (this.teamActNext || 0)) return false;
+const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;
+if (!bb) return false;
+const myDynRole = typeof teamRoleOf === 'function' ? teamRoleOf(me) : 'main';
+const hProf = typeof heroTacticProfile === 'function' ? heroTacticProfile(me) : null;
+const tags = (hProf && hProf.tags) || {};
+const sameFloor = (a, b) => Math.abs(a.y - b.y) < 120;
+if (tags.heal && bb.allyUrgent && bb.allyUrgent.idx !== me.idx && bb.allyUrgent.hpPct < 0.58) {
+const ua = fighterByIdx(bb.allyUrgent.idx);
+if (ua && ua.hp > 0 && sameFloor(ua, me) && Math.abs(ua.x - me.x) < 265) {
+if (me.ch.skill2 === 'luanheal' && me.skill2CD <= 0) {
+this.stopAll(); this.press('skill2', 'team_heal_save'); this.teamActNext = clock + 0.55; return true;
+}
+if (me.meter >= 100 && (me.ch.ult === 'phoenixchorus' || me.ch.ult === 'moonflow') && this.chance(0.75 * this.L.skill)) {
+this.stopAll(); this.press('special', 'team_ult_heal'); this.teamActNext = clock + 0.8; return true;
+}
+}
+}
+if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.0 && aiInv(foe, me) <= 0.05
+&& typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
+const synSlot = this._pickTeamSkill(me, foe, d, 'burst');
+if (synSlot && this.chance(0.72 * this.L.skill)) {
+this.stopAll(); this.press(synSlot, 'synergy_detonate'); this.afterSkill(me, synSlot); this.teamActNext = clock + 0.45; return true;
+}
+if (d <= aiFrame(me, 'l1').max + 12 && this.chance(0.78 * this.L.aggr)) {
+this.stopAll(); this.press('light', 'synergy_jab'); this.teamActNext = clock + 0.35; return true;
+}
+}
+if (bb.allyUrgent && bb.allyUrgent.idx !== me.idx && bb.allyUrgent.byIdx === foe.idx && aiInv(foe, me) <= 0.05 && d < 360) {
+const ua = fighterByIdx(bb.allyUrgent.idx);
+if (ua && ua.hp > 0 && sameFloor(ua, me) && (myDynRole === 'peel' || myDynRole === 'guard' || Math.abs(ua.x - me.x) < 260)) {
+if ((['attack', 'skill', 'charge'].includes(foe.state) || AI_HURT.includes(ua.state)) && this.chance(0.68 * this.L.read)) {
+const peelSlot = this._pickTeamSkill(me, foe, d, 'peel');
+if (peelSlot) { this.stopAll(); this.press(peelSlot, 'team_peel_interrupt'); this.afterSkill(me, peelSlot); this.teamActNext = clock + 0.42; return true; }
+if (d <= aiFrame(me, 'l1').max + 18) { this.stopAll(); this.press('light', 'team_peel_jab'); this.teamActNext = clock + 0.35; return true; }
+}
+}
+}
+if (bb.setupOpp && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx && aiInv(foe, me) <= 0.05 && d < 420) {
+if ((myDynRole === 'main' || myDynRole === 'execute' || myDynRole === 'support') && this.chance(0.58 * this.L.skill)) {
+const followSlot = this._pickTeamSkill(me, foe, d, 'burst');
+if (followSlot) { this.stopAll(); this.press(followSlot, 'team_combo_followup'); this.afterSkill(me, followSlot); this.teamActNext = clock + 0.45; return true; }
+}
+}
+return false;
 },
 aiTeamTactics(me, foe, d, to) {
 if (typeof isMulti !== 'function' || !isMulti()) return false;
@@ -32768,6 +32827,17 @@ if (h.guard !== undefined) h.guard = Math.min(h.maxGuard || 100, h.guard + 15);
 } },
 { id: 'silk_resonance', name: '千丝合鸣', a: ['lingque'], b: ['qianji'], rgb: '245,190,120', bonus: 18,
 apply(att, def, mate) { def.slowT = Math.max(def.slowT || 0, 2.0); if (typeof addNeedleMark === 'function') addNeedleMark(def, 1); } },
+{ id: 'gale_sword_brew', name: '醉风剑鸣', a: ['qingfeng'], b: ['zuixian'], rgb: '140,235,195', bonus: 17,
+apply(att, def, mate) {
+def.slowT = Math.max(def.slowT || 0, 1.6);
+for (const h of [att, mate]) {
+if (!h || h.hp <= 0) continue;
+h.meter = Math.min(100, (h.meter || 0) + 10);
+if (h.guard !== undefined) h.guard = Math.min(h.maxGuard || 100, h.guard + 10);
+}
+} },
+{ id: 'astral_vortex', name: '星枢剑阵', a: ['xuanji'], b: ['qingfeng', 'qianji'], rgb: '165,175,255', bonus: 18,
+apply(att, def, mate) { def.rooted = true; def.stun = Math.max(def.stun || 0, 0.32); if (def.guard !== undefined) def.guard = Math.max(0, def.guard - 16); } },
 ];
 function findCrossHeroSynergy(id1, id2) {
 if (!id1 || !id2 || id1 === id2) return null;
@@ -40153,9 +40223,10 @@ const top = Math.max(16, Math.round(H * 0.025)), cx = W / 2;
 if (quadOn()) { drawHUDQuad(top, cx); drawLargeMiniMap(top, cx); drawLocalCard(); if (M.cmd) drawCmdPanel(); return; }
 const allyTeam = localTeam(), enemyTeam = 1 - allyTeam;
 const s0 = sideFighters(allyTeam), s1 = sideFighters(enemyTeam);
-const alive0 = s0.filter(f => f.hp > 0).length, alive1 = s1.filter(f => f.hp > 0).length;
-const hp0 = s0.reduce((a, f) => a + Math.max(0, f.hp), 0), max0 = Math.max(1, s0.reduce((a, f) => a + f.maxHp, 0));
-const hp1 = s1.reduce((a, f) => a + Math.max(0, f.hp), 0), max1 = Math.max(1, s1.reduce((a, f) => a + f.maxHp, 0));
+let alive0 = 0, hp0 = 0, max0 = 0, alive1 = 0, hp1 = 0, max1 = 0;
+for (let i = 0; i < s0.length; i++) { const f = s0[i]; if (f.hp > 0) { alive0++; hp0 += f.hp; } max0 += f.maxHp; }
+for (let i = 0; i < s1.length; i++) { const f = s1[i]; if (f.hp > 0) { alive1++; hp1 += f.hp; } max1 += f.maxHp; }
+if (max0 < 1) max0 = 1; if (max1 < 1) max1 = 1;
 const bw = Math.min(340, Math.round(W * 0.28)), bh = 14, gap = 64;
 ctx.save();
 const drawTeamBar = (x, ratio, rev, label, colA, colB) => {
@@ -40211,11 +40282,10 @@ ctx.beginPath(); ctx.moveTo(mx, y); ctx.lineTo(mx + mw, y); ctx.stroke();
 }
 }
 const lf = fighterByIdx(localIdx());
-const fighters = allFighters().filter(f => f !== lf);
-if (lf) fighters.push(lf);
+const allF = allFighters();
 const cb = typeof SETTINGS !== 'undefined' && SETTINGS.colorblind && SETTINGS.colorblind !== 'none';
-for (const f of fighters) {
-if (f.hidden || f.hp <= 0) continue;
+const drawDot = f => {
+if (f.hidden || f.hp <= 0) return;
 const rx = mx + clamp(f.x / Math.max(1, STAGE_W), 0, 1) * mw;
 const ry = mapY(f.y);
 const isSelf = lf && f.idx === lf.idx;
@@ -40235,7 +40305,9 @@ ctx.arc(rx, ry, rad, 0, Math.PI * 2);
 ctx.fillStyle = isSelf ? '#ffe066' : (quadOn() || cb) ? teamHexOf(f) : isAlly ? '#6fe0ff' : '#ff6470';
 ctx.fill();
 if (isSelf) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke(); }
-}
+};
+for (let i = 0; i < allF.length; i++) if (allF[i] !== lf) drawDot(allF[i]);
+if (lf) drawDot(lf);
 ctx.restore();
 }
 function drawLocalCard() {
@@ -40321,7 +40393,9 @@ ctx.fillStyle = isMe ? 'rgba(52,231,155,0.16)' : 'rgba(255,255,255,0.03)';
 ctx.fillRect(cx0, ry - 2, colW, rowH - 2);
 ctx.font = `${isMe ? 'bold ' : ''}${fs}px ${BODY_FONT}`;
 ctx.fillStyle = f.hp <= 0 ? 'rgba(180,140,140,0.55)' : isMe ? '#34e79b' : '#efe8d8';
-const role = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
+const manualG = mine && M.cmd && !cmdIs(f) && M.cmd.role[f.idx] && CMD_ROLES[M.cmd.role[f.idx]] ? CMD_ROLES[M.cmd.role[f.idx]].g : '';
+const dynG = (!manualG && mine && !isMe && typeof teamRoleOf === 'function') ? ((CMD_ROLES.find(r => r.id === teamRoleOf(f)) || {}).g || '') : '';
+const role = manualG || dynG;
 ctx.textAlign = 'left';
 ctx.fillText(`${isMe ? '★ ' : ''}${cmdIs(f) ? cvT('帅') + ' ' : ''}${role ? '[' + cvT(role) + '] ' : ''}${cvT(f.look.name)}`, cx0 + 5, ry + 1);
 ctx.textAlign = 'right';
@@ -52998,15 +53072,20 @@ const pct = Math.max(0, Math.round((e.hp / Math.max(1, e.maxHp)) * 100));
 return `<button type="button" class="tcp-btn${curFocus === e.idx ? ' sel' : ''}${dead ? ' dead' : ''}" data-tcp-focus="${e.idx}"${dead ? ' disabled' : ''}>${escapeHTML(cvT(e.look.name))} <small>${dead ? cvT('阵亡') : pct + '%'}</small></button>`;
 }).join('');
 const allRoleBtns = CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn tcp-role-drop" data-tcp-role-all="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('');
+const bb = typeof teamAiBoard === 'function' ? teamAiBoard(t) : null;
 const mateRows = mates.length ? mates.map(m => {
 const curR = (M.cmd && M.cmd.role ? M.cmd.role[m.idx] : (M.teamRoles ? M.teamRoles[m.idx] : 0)) || 0;
 const pct = Math.max(0, Math.round((m.hp / Math.max(1, m.maxHp)) * 100));
 const archTag = CMD_ARCH_LABELS[heroTacticProfile(m).arch] || '游斗';
-return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
+const dynId = (!curR && typeof teamRoleOf === 'function') ? teamRoleOf(m) : '';
+const dynObj = dynId ? CMD_ROLES.find(r => r.id === dynId) : null;
+const dynTag = dynObj ? ` · ${cvT('动态')}:${cvT(dynObj.n)}` : '';
+return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}${dynTag}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
 }).join('') : `<div class="tcp-mate-hp">${cvT('当前队伍暂无 AI 队友')}</div>`;
+const adaptNote = (bb && bb.adapt && bb.adapt.posture !== 'balanced') ? ` · ${cvT(bb.adapt.reason)}` : '';
 const autoNote = curTac === 'auto'
-? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('智策推演')}：<b>${cvT(cmdTacName(activeSub))}</b> · ${cvT(autoReason)}</span></div>`
-: '';
+? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('智策推演')}：<b>${cvT(cmdTacName(activeSub))}</b> · ${cvT(autoReason)}${adaptNote}</span></div>`
+: (adaptNote ? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('态势自适应')}${adaptNote}</span></div>` : '');
 body.innerHTML = `
 <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('战队战术')}</span><small>${cvT('锋矢 > 铁壁 > 游袭 > 锋矢')}</small></div>${autoNote}<div class="tcp-tac-grid">${tacBtns}</div></section>
 <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('阵型站位')}</span><small>${cvT('聚散与护卫')}</small></div><div class="tcp-btns">${formBtns}</div></section>
@@ -53628,7 +53707,14 @@ return 1;
 function cmdDrawCrown(f, hx, hy, px) {
 const C = M.cmd; if (!C || f.hidden || f.hp <= 0) return;
 const t = fighterTeam(f), mine = t === localTeam();
-const isC = cmdIs(f), role = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
+const isC = cmdIs(f), manualRole = mine && !isC ? C.role[f.idx] : 0, sel = mine && C.sel === f.idx;
+let dynRoleIdx = 0;
+if (mine && !isC && !manualRole && typeof teamRoleOf === 'function') {
+const rid = teamRoleOf(f);
+const idx = CMD_ROLES.findIndex(r => r.id === rid);
+if (idx > 0) dynRoleIdx = idx;
+}
+const role = manualRole || dynRoleIdx;
 if (!isC && !role && !sel) return;
 const rgb = quadOn() ? teamRgbOf(f) : (mine ? '111,224,255' : '255,100,112');
 ctx.save();
@@ -53642,11 +53728,14 @@ ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-10, -6); ctx.lineTo(-5, -1); ct
 ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#101018';
 ctx.fillText(cvT('帅'), 0, -1);
 }
-if (role) {
+if (role && CMD_ROLES[role]) {
 ctx.translate(0, isC ? -16 : 0);
-ctx.fillStyle = 'rgba(10,14,26,0.88)'; ctx.strokeStyle = 'rgba(255,235,150,0.9)'; ctx.lineWidth = 1.4;
+ctx.fillStyle = manualRole ? 'rgba(10,14,26,0.88)' : 'rgba(10,20,34,0.78)';
+ctx.strokeStyle = manualRole ? 'rgba(255,235,150,0.9)' : 'rgba(111,224,255,0.72)';
+ctx.lineWidth = 1.4;
 ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffeb96';
+ctx.font = `bold 11px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ctx.fillStyle = manualRole ? '#ffeb96' : '#9be8ff';
 ctx.fillText(cvT(CMD_ROLES[role].g), 0, 0.5);
 }
 if (sel) {

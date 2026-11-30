@@ -35,6 +35,8 @@ Object.assign(AIBrain.prototype, {
     this.updateMode(me, foe, d);
     // 抓破绽（对手收招、落地、被打僵直）
     if (this.punish(me, foe, d, to, false)) return;
+    // 多人团战紧急协同（主动破连救驾、残血治疗、跨侠客共鸣引爆与队友控场连携，不受立回思考间隔延迟）
+    if (typeof this.aiTeamUrgent === 'function' && this.aiTeamUrgent(me, foe, d, to)) return;
     // 压起身 / 骗闪等落地
     if (this.mode === 'oki') return this.oki(me, foe, d, to);
     if (this.mode === 'bait') return this.baitWait(me, foe, d, to);

@@ -29,6 +29,17 @@ const CROSS_HERO_SYNERGIES = [
     } },
   { id: 'silk_resonance', name: '千丝合鸣', a: ['lingque'], b: ['qianji'], rgb: '245,190,120', bonus: 18,
     apply(att, def, mate) { def.slowT = Math.max(def.slowT || 0, 2.0); if (typeof addNeedleMark === 'function') addNeedleMark(def, 1); } },
+  { id: 'gale_sword_brew', name: '醉风剑鸣', a: ['qingfeng'], b: ['zuixian'], rgb: '140,235,195', bonus: 17,
+    apply(att, def, mate) {
+      def.slowT = Math.max(def.slowT || 0, 1.6);
+      for (const h of [att, mate]) {
+        if (!h || h.hp <= 0) continue;
+        h.meter = Math.min(100, (h.meter || 0) + 10);
+        if (h.guard !== undefined) h.guard = Math.min(h.maxGuard || 100, h.guard + 10);
+      }
+    } },
+  { id: 'astral_vortex', name: '星枢剑阵', a: ['xuanji'], b: ['qingfeng', 'qianji'], rgb: '165,175,255', bonus: 18,
+    apply(att, def, mate) { def.rooted = true; def.stun = Math.max(def.stun || 0, 0.32); if (def.guard !== undefined) def.guard = Math.max(0, def.guard - 16); } },
 ];
 
 function findCrossHeroSynergy(id1, id2) {

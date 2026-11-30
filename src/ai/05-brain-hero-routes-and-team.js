@@ -30,23 +30,34 @@ Object.assign(AIBrain.prototype, {
   // 简单 / 入门不会渡影；寻常偶尔；劲敌以上按下面两条规则。平衡交给 Trainer 再调
   liyingRoute(me, foe, d, to) {
     const L = this.L, cs = me.clones || [];
-    if (!cs.length || me.skill2CD > 0 || !['idle', 'walk', 'air', 'block'].includes(me.state) || foe.hp <= 0 || !this.seen) return false;
+    if (!['idle', 'walk', 'air', 'block'].includes(me.state) || foe.hp <= 0 || !this.seen) return false;
     if (clock < (this.lyNext || 0) || L.combo < 3) return false;
+    // 0. 主动布阵：场上雾身不足 2 个且中距离对峙时，先手留影建立换位压制点
+    if (me.onGround() && me.skillCD <= 0 && cs.length < 2 && d > 130 && d < 420 && !['attack', 'skill', 'special'].includes(foe.state) && this.chance(L.skill * 0.62)) {
+      this.stopAll(); this.press('skill', 'liying_clone'); this.lyNext = clock + 0.55; return true;
+    }
+    if (!cs.length || me.skill2CD > 0) return false;
     const go = c => {   // 去雾身 c：先定好方向，pickClone 在这一帧按方向键选
       const mark = cloneMark(me, foe);
       this.stopAll(); this.dir = c === mark ? 0 : Math.sign(c.x - me.x) || 0; this.holdDown = 0;
-      this.press('skill2', 'liying'); this.lyNext = clock + 0.6; return true;
+      this.press('skill2', 'liying'); this.lyNext = clock + 0.5; return true;
     };
-    const open = ['attack', 'skill', 'charge', 'special'].includes(foe.state) && foe.t > 0.12 && Math.abs(foe.vx) < 400;
-    // 1. 对手出招落空 / 收招：去他身后、离他 220 像素以内的雾身
-    if (open) {
-      const behind = cs.find(c => Math.sign(c.x - foe.x) === Math.sign(foe.x - me.x) && Math.abs(c.x - foe.x) < 220);
-      if (behind && pickCloneDir(me, foe, behind) && Math.random() < L.skill * (L.read >= 0.7 ? 0.9 : 0.5)) return go(behind);
+    const open = ['attack', 'skill', 'charge', 'special'].includes(foe.state) && foe.t > 0.10 && Math.abs(foe.vx) < 420;
+    const vulnerable = AI_HURT.includes(foe.state) || foe.state === 'block' || foe.state === 'blockstun' || (foe.shadowMarks || 0) >= 18;
+    // 1. 对手收招 / 格挡 / 暗印高叠层：渡影至其身后近距雾身绕背破防或续连
+    if (open || (vulnerable && L.read >= 0.35)) {
+      const behind = cs.find(c => Math.sign(c.x - foe.x) === Math.sign(foe.x - me.x) && Math.abs(c.x - foe.x) < 250);
+      if (behind && pickCloneDir(me, foe, behind) && this.chance(L.skill * (L.read >= 0.65 ? 0.92 : 0.58))) return go(behind);
     }
-    // 2. 残血、对手贴身：去离对手最远的雾身
+    // 2. 追击窗口：对手残血或处于受控硬直但距离较远，渡影至离对手最近的雾身贴身收割
+    if ((foe.hp < foe.maxHp * 0.38 || AI_HURT.includes(foe.state)) && d > 240 && L.read >= 0.35) {
+      let near = null; for (const c of cs) if (!near || Math.abs(c.x - foe.x) < Math.abs(near.x - foe.x)) near = c;
+      if (near && Math.abs(near.x - foe.x) < 190 && pickCloneDir(me, foe, near) && this.chance(L.skill * 0.72)) return go(near);
+    }
+    // 3. 残血、对手贴身：去离对手最远的雾身拉开脱险
     if (me.hp < me.maxHp * 0.35 && d < 180 && L.read >= 0.3) {
       let far = null; for (const c of cs) if (!far || Math.abs(c.x - foe.x) > Math.abs(far.x - foe.x)) far = c;
-      if (far && Math.abs(far.x - foe.x) > 320 && pickCloneDir(me, foe, far) && Math.random() < L.skill * 0.6) return go(far);
+      if (far && Math.abs(far.x - foe.x) > 320 && pickCloneDir(me, foe, far) && this.chance(L.skill * 0.65)) return go(far);
     }
     return false;
   },
@@ -215,6 +226,61 @@ Object.assign(AIBrain.prototype, {
       if (stair !== null) this.dir = Math.sign(stair - me.x);
       else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.x);
     }
+  },
+  // 多人团战紧急响应（在立回节拍之前触发，受 0.35s 节流与视野/见识约束）：救驾破连、残血治疗、共鸣引爆与控场追击
+  aiTeamUrgent(me, foe, d, to) {
+    if (typeof isMulti !== 'function' || !isMulti() || !this.seen || this.L.read < 0.30) return false;
+    if (!me.onGround() || !AI_FREE.includes(me.state) || this.queue.length || clock < (this.teamActNext || 0)) return false;
+    const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+    const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;
+    if (!bb) return false;
+    const myDynRole = typeof teamRoleOf === 'function' ? teamRoleOf(me) : 'main';
+    const hProf = typeof heroTacticProfile === 'function' ? heroTacticProfile(me) : null;
+    const tags = (hProf && hProf.tags) || {};
+    const sameFloor = (a, b) => Math.abs(a.y - b.y) < 120;
+
+    // 1. 治疗支援紧急救驾
+    if (tags.heal && bb.allyUrgent && bb.allyUrgent.idx !== me.idx && bb.allyUrgent.hpPct < 0.58) {
+      const ua = fighterByIdx(bb.allyUrgent.idx);
+      if (ua && ua.hp > 0 && sameFloor(ua, me) && Math.abs(ua.x - me.x) < 265) {
+        if (me.ch.skill2 === 'luanheal' && me.skill2CD <= 0) {
+          this.stopAll(); this.press('skill2', 'team_heal_save'); this.teamActNext = clock + 0.55; return true;
+        }
+        if (me.meter >= 100 && (me.ch.ult === 'phoenixchorus' || me.ch.ult === 'moonflow') && this.chance(0.75 * this.L.skill)) {
+          this.stopAll(); this.press('special', 'team_ult_heal'); this.teamActNext = clock + 0.8; return true;
+        }
+      }
+    }
+    // 2. 跨侠客武学共鸣引爆窗口
+    if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.0 && aiInv(foe, me) <= 0.05
+      && typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
+      const synSlot = this._pickTeamSkill(me, foe, d, 'burst');
+      if (synSlot && this.chance(0.72 * this.L.skill)) {
+        this.stopAll(); this.press(synSlot, 'synergy_detonate'); this.afterSkill(me, synSlot); this.teamActNext = clock + 0.45; return true;
+      }
+      if (d <= aiFrame(me, 'l1').max + 12 && this.chance(0.78 * this.L.aggr)) {
+        this.stopAll(); this.press('light', 'synergy_jab'); this.teamActNext = clock + 0.35; return true;
+      }
+    }
+    // 3. 破连 / 保护主动打断正在连击队友的敌手
+    if (bb.allyUrgent && bb.allyUrgent.idx !== me.idx && bb.allyUrgent.byIdx === foe.idx && aiInv(foe, me) <= 0.05 && d < 360) {
+      const ua = fighterByIdx(bb.allyUrgent.idx);
+      if (ua && ua.hp > 0 && sameFloor(ua, me) && (myDynRole === 'peel' || myDynRole === 'guard' || Math.abs(ua.x - me.x) < 260)) {
+        if ((['attack', 'skill', 'charge'].includes(foe.state) || AI_HURT.includes(ua.state)) && this.chance(0.68 * this.L.read)) {
+          const peelSlot = this._pickTeamSkill(me, foe, d, 'peel');
+          if (peelSlot) { this.stopAll(); this.press(peelSlot, 'team_peel_interrupt'); this.afterSkill(me, peelSlot); this.teamActNext = clock + 0.42; return true; }
+          if (d <= aiFrame(me, 'l1').max + 18) { this.stopAll(); this.press('light', 'team_peel_jab'); this.teamActNext = clock + 0.35; return true; }
+        }
+      }
+    }
+    // 4. 队友控场/挑飞/破防后的技能连携追击
+    if (bb.setupOpp && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx && aiInv(foe, me) <= 0.05 && d < 420) {
+      if ((myDynRole === 'main' || myDynRole === 'execute' || myDynRole === 'support') && this.chance(0.58 * this.L.skill)) {
+        const followSlot = this._pickTeamSkill(me, foe, d, 'burst');
+        if (followSlot) { this.stopAll(); this.press(followSlot, 'team_combo_followup'); this.afterSkill(me, followSlot); this.teamActNext = clock + 0.45; return true; }
+      }
+    }
+    return false;
   },
   // 多人团战协同战术：动态六大职责执行、主动破连救驾、技能连携/跨侠客共鸣、治疗支援与抗围攻重整
   aiTeamTactics(me, foe, d, to) {

@@ -36,6 +36,7 @@ import overhaulAudit from './combat/95-overhaul-audit.mjs';
 import v130SynergyInkTakeover from './combat/96-v130-synergy-ink-takeover.mjs';
 import v140ModeAiPerf from './combat/97-v140-mode-ai-perf.mjs';
 import v150ReplaySpecRank from './combat/98-v150-replay-spec-rank.mjs';
+import teamAiCoordination from './combat/99-team-ai-coordination.mjs';
 
 console.log('===== RenYing Combat Mechanics & AI Capabilities Suite =====\n');
 
@@ -256,6 +257,7 @@ const testSuite = [
   ...v130SynergyInkTakeover,
   ...v140ModeAiPerf,
   ...v150ReplaySpecRank,
+  ...teamAiCoordination,
 ];
 
 let failed = 0;

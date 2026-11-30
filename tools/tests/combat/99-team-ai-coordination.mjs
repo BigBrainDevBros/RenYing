@@ -1,0 +1,177 @@
+// 战斗测试第 99 组：团队 AI 集体智能、六大职责动态分工、技能协同、队友保护、抗冗余目标分配与策略自适应。
+export default [
+  {
+    name: 'Team AI: all 20 heroes define 6-role profiles and teamAiTick assigns complementary dynamic roles across 5v5/8v8/2v2/quad/raid',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      const roleIds = ['main', 'lure', 'peel', 'guard', 'support', 'execute'];
+      if (CMD_ROLES.length !== 7) return fail('Expected 7 CMD_ROLES (auto + 6 roles), got ' + CMD_ROLES.length);
+      for (const id of roleIds) {
+        if (!CMD_ROLES.some(r => r.id === id)) return fail('Missing role in CMD_ROLES: ' + id);
+      }
+      for (const ch of CHARS) {
+        const p = HERO_TACTIC_PROFILE[ch.id];
+        if (!p || !p.roles) return fail('Missing 6-role profile for hero ' + ch.id);
+        for (const r of roleIds) {
+          if (typeof p.roles[r] !== 'number' || p.roles[r] <= 0 || p.roles[r] > 1) {
+            return fail('Invalid role weight ' + r + ' on hero ' + ch.id);
+          }
+        }
+      }
+      // 8v8 团战：动态分配应覆盖多种互补职责，且严格尊重玩家手动指定
+      startMelee(8, 0, 'hard', 'normal');
+      M.phase = 'fight';
+      clock += 0.5;
+      teamAiTick();
+      const bb0 = teamAiBoard(0);
+      if (!bb0) return fail('teamAiBoard(0) missing after teamAiTick');
+      const mates0 = sideFighters(0).filter(f => f !== A);
+      const assigned = new Set(mates0.map(f => teamRoleOf(f)));
+      if (assigned.size < 4) return fail('Expected at least 4 distinct roles in 8v8, got ' + [...assigned].join(','));
+      // 手动锁定某位队友为保护（4），tick 后不得被覆盖
+      M.cmd.role[mates0[0].idx] = 4;
+      clock += 0.5;
+      teamAiTick();
+      if (teamRoleOf(mates0[0]) !== 'guard') return fail('Manual guard override was overwritten: ' + teamRoleOf(mates0[0]));
+      // 残血脆皮角色应从主攻转为牵制/支援
+      M.cmd.role[mates0[0].idx] = 0;
+      mates0[1].setChar(CHAR_IDX.qingfeng);
+      mates0[1].hp = Math.round(mates0[1].maxHp * 0.15);
+      clock += 2.0;
+      teamAiTick();
+      const lowRole = teamRoleOf(mates0[1]);
+      if (lowRole === 'main') return fail('Critical-HP skirmisher stayed on main role instead of pivoting');
+      // 2v2 / Quad / Raid 均可正常刷新黑板且无报错
+      start2v2LocalCoop(0, 1, 2, 3, 'hard', true); M.phase = 'fight'; clock += 0.5; teamAiTick();
+      if (!teamAiBoard(0)) return fail('2v2 missing teamAiBoard');
+      startQuad(4, 0, 'hard'); M.phase = 'fight'; clock += 0.5; teamAiTick();
+      for (let t = 0; t < 4; t++) if (!teamAiBoard(t)) return fail('Quad missing teamAiBoard for team ' + t);
+      startRaidMatch([0, 2, 3], 3); M.phase = 'fight'; clock += 0.5; teamAiTick();
+      if (!teamAiBoard(0)) return fail('Raid missing teamAiBoard');
+      toMenu();
+      if (M.aiTeam !== null) return fail('toMenu() did not clear M.aiTeam');
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'Team AI: teammate protection detects vulnerable allies, assigns peel/guard onto the attacker, and triggers proactive heal',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      start2v2LocalCoop(0, CHAR_IDX.qingluan, 1, 3, 'god', true);
+      M.phase = 'fight';
+      const ally = C; // 青鸾 AI 队友
+      const bully = B;
+      A.x = 700; A.y = 0; A.hp = Math.round(A.maxHp * 0.30); A.state = 'hitstun'; A.stun = 0.5;
+      A.lastHitByIdx = bully.idx; A.lastHitByT = clock;
+      bully.x = 770; bully.y = 0; bully.state = 'attack';
+      ally.x = 840; ally.y = 0; ally.hp = ally.maxHp; ally.skill2CD = 0;
+      clock += 0.5;
+      teamAiTick();
+      const bb = teamAiBoard(0);
+      if (!bb || !bb.allyUrgent || bb.allyUrgent.idx !== A.idx) return fail('Blackboard did not flag vulnerable ally A');
+      if (bb.allyUrgent.byIdx !== bully.idx) return fail('Blackboard did not identify attacker bully: ' + bb.allyUrgent.byIdx);
+      // 青鸾在治疗范围内应主动施放鸾羽救驾
+      ally.ctrl.brain.debug = [];
+      ally.ctrl.brain.chance = () => true;
+      const acted = ally.ctrl.brain.aiTeamTactics(ally, bully, Math.abs(bully.x - ally.x), Math.sign(bully.x - ally.x) || 1);
+      const healed = ally.ctrl.brain.debug.some(e => e[2] === 'team_heal_save');
+      if (!acted || !healed) return fail('Qingluan support did not proactively heal critical ally');
+      // 破连角色应锁定正在连击队友的敌人并触发打断
+      startMelee(5, 0, 'god', 'normal');
+      M.phase = 'fight';
+      const mates = sideFighters(0).filter(f => f !== A);
+      const peeler = mates[0];
+      peeler.setChar(CHAR_IDX.gouchen);
+      peeler.x = 780; peeler.y = 0; peeler.skillCD = 0; peeler.skill2CD = 0;
+      const attacker = sideFighters(1)[0];
+      attacker.x = 660; attacker.y = 0; attacker.state = 'attack';
+      A.x = 610; A.y = 0; A.hp = Math.round(A.maxHp * 0.35); A.state = 'hitstun'; A.cmdHitBy = attacker.idx; A.cmdHitT = clock;
+      M.cmd.role[peeler.idx] = 3; // peel
+      clock += 0.5;
+      teamAiTick();
+      const picked = cmdPickTarget(peeler, foesOf(peeler), (u, v) => Math.abs(u.x - v.x));
+      if (picked !== attacker) return fail('Peel teammate did not lock onto ally attacker');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'Team AI: skill synergy chains cross-hero resonance and ally CC follow-ups cleanly',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      start2v2LocalCoop(CHAR_IDX.chixiao, CHAR_IDX.liuyun, 1, 3, 'god', true);
+      M.phase = 'fight';
+      const partner = C; // 流云，与赤霄构成「炽风烈卷」跨侠客共鸣
+      const target = B;
+      target.x = 760; target.y = 0; target.invul = 0;
+      target.synTag = { heroId: 'chixiao', team: 0, attIdx: A.idx, t: clock };
+      partner.x = 600; partner.y = 0; partner.skillCD = 0; partner.skill2CD = 0;
+      clock += 0.3;
+      teamAiTick();
+      const bb = teamAiBoard(0);
+      if (!bb || !bb.setupOpp || bb.setupOpp.kind !== 'cross_synergy' || bb.setupOpp.foeIdx !== target.idx) {
+        return fail('Blackboard did not detect cross-hero synergy window');
+      }
+      partner.ctrl.brain.debug = [];
+      partner.ctrl.brain.chance = () => true;
+      const fired = partner.ctrl.brain.aiTeamTactics(partner, target, Math.abs(target.x - partner.x), 1);
+      const detonated = partner.ctrl.brain.debug.some(e => e[2] === 'synergy_detonate' || e[2] === 'synergy_jab');
+      if (!fired || !detonated) return fail('Partner AI did not detonate cross-hero synergy window');
+      // 队友挑飞目标时，黑板识别 combo_chain 并驱动主攻/收割跟进技能
+      target.synTag = null;
+      target.state = 'launched'; target.vy = -120; target.y = -30; target.lastHitByIdx = A.idx;
+      partner.skillCD = 0; partner.skill2CD = 0;
+      clock += 0.3;
+      teamAiTick();
+      if (!bb.setupOpp || bb.setupOpp.kind !== 'combo_chain') return fail('Blackboard did not detect ally CC combo_chain');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'Team AI: collective intelligence prevents redundant target piling, staggers ults, and adapts posture when trailing',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      startMelee(5, 0, 'god', 'normal');
+      M.phase = 'fight';
+      // 1. 反奥义重叠：队友已对残血敌人开大时，另一名输出队友应保留大招；治疗大招不受限
+      const mates = sideFighters(0).filter(f => f !== A);
+      const caster = mates[0], dpsMate = mates[1], healMate = mates[2];
+      dpsMate.setChar(CHAR_IDX.qingfeng);
+      healMate.setChar(CHAR_IDX.qingluan);
+      const foe = sideFighters(1)[0];
+      foe.hp = Math.round(foe.maxHp * 0.30);
+      caster.state = 'special'; caster.target = foe;
+      clock += 0.5;
+      teamAiTick();
+      if (teamUltAllowed(dpsMate, foe)) return fail('Damage teammate was allowed to stack a redundant ult on a low-HP foe');
+      if (!teamUltAllowed(healMate, foe)) return fail('Team-heal ult was wrongly blocked by ult stagger');
+      // 2. 抗冗余负载分配：非锋矢姿态下 4 名 AI 队友不应全部扎堆打同一名敌人
+      caster.state = 'idle';
+      M.cmd.team[0].tactic = 'raid';
+      clock += 0.5;
+      teamAiTick();
+      const bb = teamAiBoard(0);
+      const distinct = new Set(mates.map(m => bb.targets[m.idx])).size;
+      if (distinct < 2) return fail('AI teammates piled onto a single target instead of distributing load');
+      // 3. 策略自适应：模拟连续 3.5s 血量劣势，黑板应切换至 regroup/counter 姿态
+      bb.adapt.t = clock - 4.0;
+      bb.adapt.prevDiff = 0.15;
+      for (const m of sideFighters(0)) m.hp = Math.round(m.maxHp * 0.45);
+      for (const e of sideFighters(1)) e.hp = e.maxHp;
+      clock += 0.5;
+      teamAiTick();
+      if (bb.adapt.posture !== 'regroup' && bb.adapt.posture !== 'counter') {
+        return fail('Tactical adaptability did not shift posture when trailing: ' + bb.adapt.posture);
+      }
+      // 4. 回滚快照确定性：capState -> restState 完整保留 M.aiTeam
+      const snap = capState();
+      const h1 = hashState(snap);
+      restState(snap);
+      const h2 = hashState(capState());
+      if (h1 !== h2) return fail('M.aiTeam broke rollback state hash determinism');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+];

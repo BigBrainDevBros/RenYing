@@ -266,7 +266,10 @@ export default [
       cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'main') return fail('First N should assign main');
       cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'lure') return fail('Second N should assign lure');
       cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'peel') return fail('Third N should assign peel');
-      cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'auto' && M.cmd.role[mates[0].idx] !== 0) return fail('Fourth N should return to free');
+      cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'guard') return fail('Fourth N should assign guard');
+      cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'support') return fail('Fifth N should assign support');
+      cmdRoleCycle(0); if (cmdRoleOf(mates[0]) !== 'execute') return fail('Sixth N should assign execute');
+      cmdRoleCycle(0); if (M.cmd.role[mates[0].idx] !== 0) return fail('Seventh N should return to free');
       for (let i = 0; i < mates.length; i++) cmdSelectNext(0);
       if (M.cmd.sel !== -1) return fail('Y did not wrap back to the whole team');
       cmdRoleCycle(0);

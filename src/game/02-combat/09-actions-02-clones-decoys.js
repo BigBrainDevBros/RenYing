@@ -148,26 +148,31 @@ function hitBall(att, box, m) {
       const bonus = nearWall ? Math.round(baseAdd * 1.25) : baseAdd;
       const preservedSpd = typeof ironBallBoost === 'function'
         ? ironBallBoost(p, 'bat', bonus)
-        : Math.min(6800, Math.max(Math.abs(p.vx || 0), p.kineticSpd || 1450) + bonus);
-      p.resting = false; p.yoyoPhase = 'loop'; p.yoyoLeg = 'out'; p.yoyoDir = dir;
-      p.yoyoBoostT = 1.1; p.yoyoDmgT = 1.2; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
+        : Math.max(Math.hypot(p.vx || 0, p.vy || 0), p.kineticSpd || 1450) + bonus;
+      const aim = typeof ironBallAimVec === 'function' ? ironBallAimVec(att, dir) : [dir, 0];
+      let ax = aim[0], ay = aim[1];
+      const h = (att.ctrl && att.ctrl.held) || {};
+      if (isDl && !h.down) ay = Math.min(ay, -0.62);
+      else if (isAir && !(h.jump || h.up)) ay = Math.max(ay, 0.55);
+      p.resting = false; p.yoyoPhase = 'loop'; p.yoyoLeg = 'out'; p.yoyoDir = Math.abs(ax) > 0.08 ? Math.sign(ax) : dir;
+      p.yoyoBoostT = 1.1; p.yoyoDmgT = 1.2; p.yoyoFreeT = 1.35; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
       p.hitCD = 0.06; p.rehit = 0.14; p.unbreakable = true; p.g = 0;
+      let spd = preservedSpd;
       if (isDl) {
-        // 下攻击挑球：高抛折射，可撞击上方平台或空中目标
-        p.vx = dir * preservedSpd; p.vy = -Math.min(720, 280 + preservedSpd * 0.08); p.dmg = 34;
+        p.dmg = 34;
       } else if (isAir) {
-        // 空中扣杀：斜向砸地高速反弹
-        p.vx = dir * preservedSpd; p.vy = Math.min(760, 320 + preservedSpd * 0.08); p.dmg = 36;
+        p.dmg = 36;
       } else if (isCs) {
-        // 蓄力斩爆轰：保留全部动能并叠加巨额推进力，直逼近光速
-        const spd = Math.max(att.moveName === 'cs2' ? 2800 : 2200, preservedSpd);
-        p.kineticSpd = spd; p.vx = dir * spd; p.vy = 0; p.dmg = att.moveName === 'cs2' ? 48 : 40;
+        spd = Math.max(att.moveName === 'cs2' ? 2800 : 2200, preservedSpd);
+        p.dmg = att.moveName === 'cs2' ? 48 : 40;
         shake = Math.max(shake, att.moveName === 'cs2' ? 14 : 9);
       } else {
-        // 普攻变向击球：完整保留先前蓄积的动能并继续加速
-        p.vx = dir * Math.max(1650, preservedSpd); p.vy = 0; p.dmg = 34;
+        spd = Math.max(1650, preservedSpd);
+        p.dmg = 34;
       }
-      if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(p, Math.hypot(p.vx, p.vy));
+      if (typeof ironBallSetVel === 'function') ironBallSetVel(p, ax, ay, spd);
+      else { const mag = Math.hypot(ax, ay) || 1; p.vx = (ax / mag) * spd; p.vy = (ay / mag) * spd; p.kineticSpd = spd; }
+      if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(p, spd);
       if (scHas(att, 'qj_geardrive')) { p.yoyoBoostT = 1.25; p.yoyoGearBoost = true; p.dmg = Math.min(54, p.dmg * 1.2); p.yoyoDmgT = 1.25; }
       else p.yoyoGearBoost = false;
       p.bounceCount = (p.bounceCount || 0) + 1;

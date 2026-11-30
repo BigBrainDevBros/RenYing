@@ -11,7 +11,8 @@ Object.assign(ULTS, {
         ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
       }
       if (ball) {
-        const keepSpd = Math.min(6800, Math.max(2700, (ball.kineticSpd || 2700) + 420));
+        const limit = typeof IRONBALL_NUM_LIMIT === 'number' ? IRONBALL_NUM_LIMIT : 50000;
+        const keepSpd = Math.min(limit, Math.max(2700, (ball.kineticSpd || 2700) + 420));
         ball.kineticSpd = keepSpd; ball.kineticHoldT = 3.0;
         if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(ball, keepSpd);
         ball.yoyo = true; ball.yoyoPhase = 'ult-pass'; ball.yoyoDir = f.face || 1; ball.yoyoPasses = 0;
@@ -25,7 +26,7 @@ Object.assign(ULTS, {
     update(f) {
       const ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
       if (!ball) { f.skillCD = 0; endSpecial(f); return; }
-      if (ball.yoyoPhase === 'ult-return') ball.yoyoArrived = Math.abs(ball.x - f.x) < 52 && Math.abs(ball.y - (f.y - 58)) < 96;
+      if (ball.yoyoPhase === 'ult-return') ball.yoyoArrived = ball.yoyoArrived || (Math.abs(ball.x - f.x) < 52 && Math.abs(ball.y - (f.y - 58)) < 96);
       if (ball.yoyoArrived) {
         ball.dead = true; f.skillCD = 0;
         ring(f.x, f.y - 50, 90, f.look.slash || '235,165,70', 0.35);

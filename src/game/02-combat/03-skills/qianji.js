@@ -29,12 +29,15 @@ Object.assign(SKILLS, {
     start(f) {
       const ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
       if (ball) {
-        ball.yoyoPhase = 'lash'; ball.yoyoDir = f.face; ball.yoyoActionT = 0.42; ball.yoyoHitAt = {};
+        const aim = typeof ironBallAimVec === 'function' ? ironBallAimVec(f, f.face || 1) : [f.face || 1, 0];
+        ball.yoyoPhase = 'lash'; ball.yoyoDir = Math.abs(aim[0]) > 0.08 ? Math.sign(aim[0]) : (f.face || 1);
+        ball.yoyoActionT = 0.42; ball.yoyoFreeT = 1.1; ball.yoyoHitAt = {};
         ball.dmg = 48; ball.yoyoDmgT = 0.8; ball.g = 0;
         if (typeof ironBallBoost === 'function') {
           const spd = Math.max(2700, ironBallBoost(ball, 'lash', 0));
-          ball.kineticSpd = spd; ball.vx = f.face * spd; ball.vy = clamp((f.y - 58 - ball.y) * 2.5, -240, 240);
-          ironBallSyncKinetic(ball);
+          if (typeof ironBallSetVel === 'function') ironBallSetVel(ball, aim[0], aim[1], spd);
+          else { ball.kineticSpd = spd; ball.vx = aim[0] * spd; ball.vy = aim[1] * spd; }
+          ironBallSyncKinetic(ball, spd);
         } else {
           ball.speedTier = 3; ball.vy = 0;
         }

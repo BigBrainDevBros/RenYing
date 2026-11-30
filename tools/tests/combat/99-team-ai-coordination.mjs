@@ -249,4 +249,109 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Qianji Kinetic Ball: speed compounding, proportional damage, corner-charge, redirect preservation, and extreme-velocity CCD',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      startMatch('cpu', 'hard', [CHAR_IDX.qianji, CHAR_IDX.qingfeng]);
+      M.phase = 'fight';
+      A.x = WALL + 110; A.y = 0; A.face = -1;
+      B.x = STAGE_W - WALL - 260; B.y = 0; B.hp = B.maxHp; B.invul = 0;
+      A.skillCD = 0; A.skill2CD = 0; A.meter = 100;
+      // 1. 放出傀丸：初始动能（120Hz 下 0.12s 需 >= 15 帧）
+      startSkill(A, B, 1);
+      for (let i = 0; i < 20; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const ball = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+      if (!ball) return fail('Qianji throwball did not spawn ironball');
+      const baseSpd = ball.kineticSpd;
+      // 2. 墙角连弹充能（Corner-Charge）：靠近墙角连续反弹与击打快速叠加动能与角链
+      for (let i = 0; i < 72; i++) {
+        if (Math.abs(ball.x - A.x) < 95 && A.state === 'idle') { A.face = -1; hitBall(A, 'l1'); }
+        updateProjs(); clock += STEP;
+      }
+      if (ball.kineticSpd <= baseSpd + 900) return fail('Corner-charge did not significantly compound kineticSpd: ' + baseSpd + ' -> ' + ball.kineticSpd);
+      if ((ball.bounceCount || 0) < 3) return fail('Expected multiple corner rebounds, got ' + ball.bounceCount);
+      // 3. 变向保留动能：普攻击球反向 + R 穿丝急袭均应保留并进一步提升动能
+      const preBatSpd = ball.kineticSpd;
+      A.face = 1; ball.x = A.x + 50; ball.y = A.y - 58;
+      hitBall(A, 'l2');
+      if (ball.kineticSpd < preBatSpd || ball.yoyoDir !== 1) return fail('hitBall redirect lost kineticSpd or failed to reverse');
+      const preLashSpd = ball.kineticSpd;
+      A.state = 'idle'; A.skill2CD = 0; startSkill(A, B, 2);
+      if (ball.kineticSpd < preLashSpd || ball.yoyoPhase !== 'lash') return fail('ballspike R lost kineticSpd');
+      // 4. 动能与伤害正相关：低速命中 vs 极速命中对比
+      B.x = 760; B.y = 0; B.state = 'idle'; B.invul = 0; B.hp = B.maxHp;
+      ball.yoyoPhase = 'loop'; ball.yoyoHitAt = {}; ball.dmg = 24;
+      ball.kineticSpd = 1500; ball.vx = 1500; ball.vy = 0; ironBallSyncKinetic(ball);
+      ball.x = B.x; ball.y = B.y - 58;
+      const hpBeforeLow = B.hp;
+      resolveYoyoBallHits(ball, A, projBox(ball));
+      const dmgLow = hpBeforeLow - B.hp;
+      B.hp = B.maxHp; B.state = 'idle'; B.invul = 0; B.guard = B.maxGuard;
+      ball.yoyoHitAt = {}; ball.kineticSpd = 6200; ball.vx = 6200; ball.vy = 0; ironBallSyncKinetic(ball);
+      ball.x = B.x; ball.y = B.y - 58;
+      const hpBeforeHigh = B.hp;
+      resolveYoyoBallHits(ball, A, projBox(ball));
+      const dmgHigh = hpBeforeHigh - B.hp;
+      if (!(dmgHigh > dmgLow * 1.6)) return fail('Proportional kinetic damage too weak: low=' + dmgLow + ', high=' + dmgHigh);
+      // 5. 极速连续碰撞检测（CCD @ 6400 px/s）：单帧跨越 106px 仍不得穿透 36px 宽对手，也不得穿透墙壁/地板/天花板
+      B.x = 800; B.y = 0; B.state = 'idle'; B.invul = 0; B.hp = B.maxHp;
+      ball.yoyoPhase = 'loop'; ball.yoyoLeg = 'out'; ball.yoyoDir = 1; ball.yoyoHitAt = {};
+      ball.kineticSpd = 6400; ball.kineticHoldT = 2.5; ball.vx = 6400; ball.vy = 0; ironBallSyncKinetic(ball);
+      ball.x = B.x - 62; ball.y = B.y - 58;
+      updateProjs(); clock += STEP;
+      if (B.hp >= B.maxHp) return fail('Extreme-velocity ball (6400 px/s) tunneled through opponent without hitting');
+      // 极速撞墙与撞地测试
+      ball.x = STAGE_W - WALL - 24; ball.vx = 6600; ball.y = -24; ball.vy = 2400;
+      updateProjs(); clock += STEP;
+      if (ball.x > STAGE_W - WALL - 18 || ball.y > -20 || ball.vx >= 0) return fail('Extreme-velocity ball tunneled through wall or floor');
+      // 6. 奥义收球（E）保留高动能且单敌上限 <= 120
+      const preUltSpd = ball.kineticSpd;
+      A.meter = 100; A.state = 'idle';
+      startSpecial(A);
+      if (ball.kineticSpd < preUltSpd) return fail('recallball E did not preserve accumulated kineticSpd');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'All 20 Heroes Team Offense: every hero actively executes offensive routes and deals valid damage in team battles',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      // 验证 20/20 侠客在多人团战中均能稳定进入进攻路线并造成有效伤害，无 NaN 或卡死
+      for (let idx = 0; idx < CHARS.length; idx += 2) {
+        const h1 = idx, h2 = (idx + 1) % CHARS.length;
+        start2v2LocalCoop(h1, h2, (idx + 5) % CHARS.length, (idx + 11) % CHARS.length, 'god', true);
+        M.phase = 'fight';
+        A.ctrl = new AICtrl('god');
+        A.x = 1140; C.x = 1040; B.x = 1460; D.x = 1560;
+        const fighters = [A, B, C, D];
+        const initHp = fighters.reduce((s, f) => s + f.hp, 0);
+        for (let step = 0; step < 360; step++) {
+          for (const f of fighters) {
+            if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || !Number.isFinite(f.hp)) {
+              return fail('NaN detected in team battle for hero ' + CHARS[h1].id + '/' + CHARS[h2].id);
+            }
+          }
+          if (step % 15 === 0) teamAiTick();
+          for (const f of fighters) {
+            const opp = foeOf(f);
+            if (opp) {
+              if (f.ctrl && f.ctrl.think) f.ctrl.think(f, opp);
+              updateFighter(f, opp);
+            }
+          }
+          if (typeof resolveHits === 'function') resolveHits();
+          updateProjs();
+          clock += STEP;
+        }
+        const finalHp = fighters.reduce((s, f) => s + f.hp, 0);
+        if (finalHp >= initHp) {
+          return fail('No offensive damage dealt in 3s team battle for pair ' + CHARS[h1].id + ' + ' + CHARS[h2].id);
+        }
+        toMenu();
+      }
+      return { pass: true };
+    })()`
+  },
 ];

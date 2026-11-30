@@ -22,11 +22,15 @@ const CMD_ORDER = ['spear', 'wall', 'raid'];
 const CMD_UI_ORDER = ['auto', 'spear', 'wall', 'raid'];
 const CMD_BEATEN_BY = { wall: 'spear', raid: 'wall', spear: 'raid' };   // 谁克它
 const CMD_ROLES = [
-  { id: 'auto', n: '自由', g: '' },
-  { id: 'main', n: '主攻', g: '攻' },
-  { id: 'lure', n: '牵制', g: '牵' },
-  { id: 'peel', n: '破连', g: '缠' },
+  { id: 'auto',    n: '自由', g: '' },
+  { id: 'main',    n: '主攻', g: '攻' },
+  { id: 'lure',    n: '牵制', g: '牵' },
+  { id: 'peel',    n: '破连', g: '破' },
+  { id: 'guard',   n: '保护', g: '护' },
+  { id: 'support', n: '支援', g: '援' },
+  { id: 'execute', n: '收割', g: '斩' },
 ];
+const CMD_ROLE_IDS = ['main', 'lure', 'peel', 'guard', 'support', 'execute'];
 const CMD_FORMATIONS = [
   { id: 'auto', n: '自由阵型', sub: '依战术自然站位' },
   { id: 'group', n: '抱团集结', sub: '全队向队伍中心靠拢' },
@@ -36,32 +40,36 @@ const CMD_FORMATIONS = [
 const CMD_HP_BONUS = 1.35;
 const CMD_BEAT_MUL = 1.18, CMD_BEATEN_MUL = 0.88;
 
-// 二十位侠客团队战术画像：基于属性、射程、机动、招式定位与团队协同构建
+// 二十位侠客团队战术画像：覆盖六大职责亲和度（主攻/牵制/破连/保护/支援/收割）、射程、机动、招式定位与团队协同
 const HERO_TACTIC_PROFILE = {
-  qingfeng:   { arch: 'skirmisher', prefRole: 'main', rangeBand: 0.96, peel: 0.55, burst: 0.82, flank: 0.68, retreatHp: 0.26, synergy: ['cc', 'vanguard'], stanceAggr: 1.08 },
-  feiying:    { arch: 'assassin',   prefRole: 'lure', rangeBand: 0.86, peel: 0.35, burst: 0.90, flank: 0.96, retreatHp: 0.32, synergy: ['vanguard', 'cc'], stanceAggr: 1.12 },
-  tieshan:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.82, peel: 0.94, burst: 0.66, flank: 0.25, retreatHp: 0.18, synergy: ['zoner', 'assassin'], stanceAggr: 0.92 },
-  lingshuang: { arch: 'skirmisher', prefRole: 'peel', rangeBand: 1.12, peel: 0.78, burst: 0.72, flank: 0.52, retreatHp: 0.28, synergy: ['zoner', 'vanguard'], stanceAggr: 1.04 },
-  liuyun:     { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.16, peel: 0.45, burst: 0.70, flank: 0.86, retreatHp: 0.34, synergy: ['vanguard', 'cc'], stanceAggr: 1.06 },
-  leiming:    { arch: 'skirmisher', prefRole: 'main', rangeBand: 0.90, peel: 0.76, burst: 0.86, flank: 0.64, retreatHp: 0.22, synergy: ['cc', 'support'], stanceAggr: 1.10 },
-  moyu:       { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.24, peel: 0.58, burst: 0.76, flank: 0.42, retreatHp: 0.36, synergy: ['vanguard', 'cc'], stanceAggr: 1.00 },
-  yuehua:     { arch: 'support',    prefRole: 'peel', rangeBand: 1.08, peel: 0.86, burst: 0.56, flank: 0.40, retreatHp: 0.34, synergy: ['skirmisher', 'vanguard'], stanceAggr: 0.95 },
-  yanling:    { arch: 'assassin',   prefRole: 'lure', rangeBand: 1.06, peel: 0.32, burst: 0.84, flank: 0.94, retreatHp: 0.35, synergy: ['vanguard', 'cc'], stanceAggr: 1.10 },
-  yuxiao:     { arch: 'zoner',      prefRole: 'peel', rangeBand: 1.20, peel: 0.74, burst: 0.68, flank: 0.45, retreatHp: 0.36, synergy: ['vanguard', 'support'], stanceAggr: 0.98 },
-  zuixian:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.90, peel: 0.88, burst: 0.74, flank: 0.46, retreatHp: 0.20, synergy: ['assassin', 'zoner'], stanceAggr: 1.02 },
-  gouchen:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.95, peel: 0.90, burst: 0.78, flank: 0.55, retreatHp: 0.22, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.05 },
-  lingque:    { arch: 'assassin',   prefRole: 'main', rangeBand: 1.00, peel: 0.42, burst: 0.95, flank: 0.90, retreatHp: 0.30, synergy: ['cc', 'vanguard'], stanceAggr: 1.12 },
-  liying:     { arch: 'assassin',   prefRole: 'lure', rangeBand: 1.04, peel: 0.48, burst: 0.82, flank: 0.92, retreatHp: 0.32, synergy: ['vanguard', 'zoner'], stanceAggr: 1.06 },
-  cixian:     { arch: 'controller', prefRole: 'peel', rangeBand: 1.08, peel: 0.84, burst: 0.80, flank: 0.56, retreatHp: 0.28, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.04 },
-  qianji:     { arch: 'controller', prefRole: 'lure', rangeBand: 1.16, peel: 0.62, burst: 0.78, flank: 0.62, retreatHp: 0.30, synergy: ['vanguard', 'zoner'], stanceAggr: 1.05 },
-  chixiao:    { arch: 'skirmisher', prefRole: 'main', rangeBand: 1.02, peel: 0.64, burst: 0.88, flank: 0.60, retreatHp: 0.24, synergy: ['cc', 'support'], stanceAggr: 1.10 },
-  xuanji:     { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.22, peel: 0.70, burst: 0.82, flank: 0.48, retreatHp: 0.34, synergy: ['vanguard', 'assassin'], stanceAggr: 1.02 },
-  qingluan:   { arch: 'support',    prefRole: 'peel', rangeBand: 1.15, peel: 0.92, burst: 0.52, flank: 0.50, retreatHp: 0.38, synergy: ['vanguard', 'skirmisher'], stanceAggr: 0.90 },
-  xuanwu:     { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.88, peel: 0.96, burst: 0.68, flank: 0.22, retreatHp: 0.16, synergy: ['zoner', 'support'], stanceAggr: 0.94 },
+  qingfeng:   { arch: 'skirmisher', prefRole: 'main',    rangeBand: 0.96, peel: 0.68, burst: 0.84, flank: 0.68, retreatHp: 0.26, synergy: ['cc', 'vanguard'],    stanceAggr: 1.08, roles: { main: 0.92, lure: 0.68, peel: 0.68, guard: 0.52, support: 0.56, execute: 0.84 }, tags: { cc: 1, anti: 1, rush: 1 } },
+  feiying:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 0.86, peel: 0.42, burst: 0.92, flank: 0.96, retreatHp: 0.32, synergy: ['vanguard', 'cc'],    stanceAggr: 1.12, roles: { main: 0.78, lure: 0.88, peel: 0.42, guard: 0.28, support: 0.36, execute: 0.96 }, tags: { rush: 1, proj: 1, burst: 1 } },
+  tieshan:    { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.82, peel: 0.94, burst: 0.66, flank: 0.25, retreatHp: 0.18, synergy: ['zoner', 'assassin'], stanceAggr: 0.92, roles: { main: 0.72, lure: 0.36, peel: 0.92, guard: 0.96, support: 0.62, execute: 0.48 }, tags: { armor: 1, cc: 1, anti: 1 } },
+  lingshuang: { arch: 'skirmisher', prefRole: 'peel',    rangeBand: 1.12, peel: 0.84, burst: 0.74, flank: 0.56, retreatHp: 0.28, synergy: ['zoner', 'vanguard'], stanceAggr: 1.04, roles: { main: 0.76, lure: 0.84, peel: 0.86, guard: 0.76, support: 0.64, execute: 0.70 }, tags: { reflect: 1, rush: 1, zone: 1 } },
+  liuyun:     { arch: 'zoner',      prefRole: 'lure',    rangeBand: 1.16, peel: 0.52, burst: 0.72, flank: 0.86, retreatHp: 0.34, synergy: ['vanguard', 'cc'],    stanceAggr: 1.06, roles: { main: 0.68, lure: 0.92, peel: 0.52, guard: 0.38, support: 0.76, execute: 0.76 }, tags: { proj: 1, air: 1, rush: 1 } },
+  leiming:    { arch: 'skirmisher', prefRole: 'main',    rangeBand: 0.90, peel: 0.84, burst: 0.88, flank: 0.64, retreatHp: 0.22, synergy: ['cc', 'support'],     stanceAggr: 1.10, roles: { main: 0.88, lure: 0.60, peel: 0.86, guard: 0.72, support: 0.58, execute: 0.82 }, tags: { counter: 1, reflect: 1, rush: 1 } },
+  moyu:       { arch: 'zoner',      prefRole: 'lure',    rangeBand: 1.24, peel: 0.64, burst: 0.78, flank: 0.44, retreatHp: 0.36, synergy: ['vanguard', 'cc'],    stanceAggr: 1.00, roles: { main: 0.66, lure: 0.94, peel: 0.64, guard: 0.42, support: 0.84, execute: 0.72 }, tags: { trap: 1, proj: 1, cc: 1 } },
+  yuehua:     { arch: 'support',    prefRole: 'support', rangeBand: 1.08, peel: 0.82, burst: 0.58, flank: 0.42, retreatHp: 0.34, synergy: ['skirmisher', 'vanguard'], stanceAggr: 0.95, roles: { main: 0.52, lure: 0.64, peel: 0.80, guard: 0.88, support: 0.94, execute: 0.48 }, tags: { heal: 1, counter: 1, proj: 1 } },
+  yanling:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 1.06, peel: 0.38, burst: 0.86, flank: 0.94, retreatHp: 0.35, synergy: ['vanguard', 'cc'],    stanceAggr: 1.10, roles: { main: 0.72, lure: 0.86, peel: 0.38, guard: 0.26, support: 0.44, execute: 0.94 }, tags: { air: 1, rush: 1, proj: 1 } },
+  yuxiao:     { arch: 'zoner',      prefRole: 'support', rangeBand: 1.20, peel: 0.82, burst: 0.70, flank: 0.46, retreatHp: 0.36, synergy: ['vanguard', 'support'], stanceAggr: 0.98, roles: { main: 0.60, lure: 0.86, peel: 0.84, guard: 0.70, support: 0.90, execute: 0.58 }, tags: { cc: 1, proj: 1, reflect: 1 } },
+  zuixian:    { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.90, peel: 0.88, burst: 0.74, flank: 0.46, retreatHp: 0.20, synergy: ['assassin', 'zoner'], stanceAggr: 1.02, roles: { main: 0.70, lure: 0.52, peel: 0.88, guard: 0.90, support: 0.82, execute: 0.56 }, tags: { cc: 1, jail: 1, armor: 1 } },
+  gouchen:    { arch: 'vanguard',   prefRole: 'peel',    rangeBand: 0.95, peel: 0.92, burst: 0.78, flank: 0.55, retreatHp: 0.22, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.05, roles: { main: 0.76, lure: 0.62, peel: 0.92, guard: 0.86, support: 0.84, execute: 0.66 }, tags: { pull: 1, cc: 1, reflect: 1 } },
+  lingque:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 1.00, peel: 0.46, burst: 0.96, flank: 0.90, retreatHp: 0.30, synergy: ['cc', 'vanguard'],    stanceAggr: 1.12, roles: { main: 0.90, lure: 0.74, peel: 0.46, guard: 0.30, support: 0.42, execute: 0.98 }, tags: { burst: 1, rush: 1, proj: 1 } },
+  liying:     { arch: 'assassin',   prefRole: 'lure',    rangeBand: 1.04, peel: 0.64, burst: 0.82, flank: 0.94, retreatHp: 0.32, synergy: ['vanguard', 'zoner'], stanceAggr: 1.06, roles: { main: 0.74, lure: 0.94, peel: 0.68, guard: 0.40, support: 0.52, execute: 0.86 }, tags: { flank: 1, burst: 1 } },
+  cixian:     { arch: 'controller', prefRole: 'support', rangeBand: 1.08, peel: 0.88, burst: 0.80, flank: 0.56, retreatHp: 0.28, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.04, roles: { main: 0.74, lure: 0.82, peel: 0.90, guard: 0.74, support: 0.92, execute: 0.68 }, tags: { pull: 1, cc: 1, zone: 1 } },
+  qianji:     { arch: 'controller', prefRole: 'lure',    rangeBand: 1.16, peel: 0.68, burst: 0.80, flank: 0.64, retreatHp: 0.30, synergy: ['vanguard', 'zoner'], stanceAggr: 1.05, roles: { main: 0.74, lure: 0.90, peel: 0.68, guard: 0.50, support: 0.84, execute: 0.80 }, tags: { proj: 1, cc: 1, guardBreak: 1 } },
+  chixiao:    { arch: 'skirmisher', prefRole: 'main',    rangeBand: 1.02, peel: 0.70, burst: 0.90, flank: 0.62, retreatHp: 0.24, synergy: ['cc', 'support'],     stanceAggr: 1.10, roles: { main: 0.94, lure: 0.66, peel: 0.70, guard: 0.62, support: 0.56, execute: 0.86 }, tags: { rush: 1, burst: 1, anti: 1 } },
+  xuanji:     { arch: 'zoner',      prefRole: 'support', rangeBand: 1.22, peel: 0.78, burst: 0.82, flank: 0.50, retreatHp: 0.34, synergy: ['vanguard', 'assassin'], stanceAggr: 1.02, roles: { main: 0.72, lure: 0.88, peel: 0.80, guard: 0.54, support: 0.90, execute: 0.76 }, tags: { pull: 1, cc: 1, proj: 1 } },
+  qingluan:   { arch: 'support',    prefRole: 'support', rangeBand: 1.15, peel: 0.80, burst: 0.52, flank: 0.50, retreatHp: 0.38, synergy: ['vanguard', 'skirmisher'], stanceAggr: 0.90, roles: { main: 0.44, lure: 0.66, peel: 0.78, guard: 0.90, support: 0.98, execute: 0.42 }, tags: { heal: 1, proj: 1, cc: 1 } },
+  xuanwu:     { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.88, peel: 0.94, burst: 0.68, flank: 0.22, retreatHp: 0.16, synergy: ['zoner', 'support'],  stanceAggr: 0.94, roles: { main: 0.68, lure: 0.34, peel: 0.94, guard: 0.98, support: 0.66, execute: 0.44 }, tags: { armor: 1, guardBreak: 1, cc: 1 } },
+};
+const _DEFAULT_TACTIC_PROFILE = {
+  arch: 'skirmisher', prefRole: 'main', rangeBand: 1.0, peel: 0.55, burst: 0.72, flank: 0.55, retreatHp: 0.28, synergy: [], stanceAggr: 1.0,
+  roles: { main: 0.75, lure: 0.65, peel: 0.60, guard: 0.55, support: 0.55, execute: 0.65 }, tags: {},
 };
 function heroTacticProfile(f) {
   const id = f && f.ch && f.ch.id;
-  return HERO_TACTIC_PROFILE[id] || { arch: 'skirmisher', prefRole: 'main', rangeBand: 1.0, peel: 0.55, burst: 0.72, flank: 0.55, retreatHp: 0.28, synergy: [], stanceAggr: 1.0 };
+  return HERO_TACTIC_PROFILE[id] || _DEFAULT_TACTIC_PROFILE;
 }
 
 // 赛前默认战术偏好（持久化于 localStorage，默认为 auto 智能自适应）

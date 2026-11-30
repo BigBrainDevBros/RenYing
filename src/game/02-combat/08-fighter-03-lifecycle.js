@@ -39,7 +39,7 @@ function resetMatchState(keep = {}) {
   M.towerFloor = 0; M.towerHero = 0; M.towerDone = false; M.towerNext = null; M.towerStage = null;
   M.tag3Assist = null; M.tag3BenchHp = null;
   M.inkZones = []; M.synergyCount = 0;
-  M.cmd = null; M.mapEnv = null; M.reviewReady = false;
+  M.cmd = null; M.aiTeam = null; M.mapEnv = null; M.reviewReady = false;
   if (!keep.buffs) { M.hasBuffs = false; M.competitiveScrolls = null; }
   if (!keep.tournament) M.tournament = null;
   if (!keep.map) M.map = null;
@@ -92,6 +92,7 @@ function startRound() {
   M.squadOrders = [defOrd, 'auto', 'auto', 'auto'];
   M.squadAuto = [{}, {}, {}, {}];
   M.squadAutoT = -9;
+  M.aiTeam = null;
   M.teamFormation = ['auto', 'auto', 'auto', 'auto'];
   M.teamFocus = [-1, -1, -1, -1];
   M.teamRoles = new Array(MAX_FIGHTERS).fill(0);

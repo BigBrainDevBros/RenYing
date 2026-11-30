@@ -20,6 +20,7 @@ function step() {
   }
   if (M.cmd) cmdTick();   // 团战的统帅：观察对面、电脑统帅换战术（22-modes-17-command/）
   else if (typeof squadAutoTick === 'function') squadAutoTick();   // 没有统帅的多人局：「智策」自动战术每 0.5 秒重算一次
+  if (typeof teamAiTick === 'function') teamAiTick();   // 全队共享战术黑板、六大职责动态分工与策略自适应（每 0.25 秒更新一次）
   if (!ROLL.on && !REPLAY.on) {
     for (let i = 0; i < fs.length; i++) { if (fs[i].ctrl === human[0]) { secretThink(fs[i]); break; } }
   }

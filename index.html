@@ -4673,21 +4673,26 @@ flex-wrap: wrap;
 }
 .team-cmd-panel {
 position: fixed;
-right: 16px;
-top: 64px;
-width: min(440px, 92vw);
-max-height: min(76vh, 560px);
+right: 0;
+top: 0;
+bottom: 0;
+width: min(344px, 92vw);
+max-height: 100vh;
 z-index: 920;
 display: flex;
 flex-direction: column;
-background: linear-gradient(175deg, rgba(12, 15, 30, 0.90), rgba(7, 9, 20, 0.92));
-border: 1px solid rgba(233, 196, 106, 0.52);
-border-radius: 12px;
-box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+background: linear-gradient(180deg, rgba(10, 13, 26, 0.90), rgba(6, 8, 18, 0.93));
+border-left: 1px solid rgba(233, 196, 106, 0.45);
+box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55), 1px 0 0 rgba(255, 255, 255, 0.05) inset;
 backdrop-filter: blur(8px);
 -webkit-backdrop-filter: blur(8px);
 color: #efe8d8;
 overflow: hidden;
+animation: tcpSlideIn 0.16s ease-out;
+}
+@keyframes tcpSlideIn {
+from { transform: translateX(18px); opacity: 0.72; }
+to { transform: translateX(0); opacity: 1; }
 }
 .team-cmd-panel.hidden { display: none; }
 .team-cmd-panel.is-dragging { user-select: none; -webkit-user-select: none; }
@@ -4700,32 +4705,33 @@ overflow: hidden;
 }
 .tcp-head {
 display: flex;
-align-items: center;
+align-items: flex-start;
 justify-content: space-between;
 gap: 8px;
-padding: 10px 14px;
-background: linear-gradient(90deg, rgba(233, 196, 106, 0.16), rgba(16, 20, 38, 0.4));
-border-bottom: 1px solid rgba(233, 196, 106, 0.25);
-flex-wrap: wrap;
+padding: 12px 14px 10px;
+background: linear-gradient(90deg, rgba(233, 196, 106, 0.16), rgba(14, 18, 34, 0.45));
+border-bottom: 1px solid rgba(233, 196, 106, 0.28);
 cursor: grab;
 touch-action: none;
 }
 .team-cmd-panel.is-dragging .tcp-head { cursor: grabbing; }
-.tcp-head b { font-family: var(--title); font-size: 18px; color: #e9c46a; letter-spacing: 0.05em; }
+.tcp-head b { font-family: var(--title); font-size: 17px; color: #e9c46a; letter-spacing: 0.05em; }
 .tcp-badge {
-font-size: 12px;
+display: inline-block;
+font-size: 11px;
 padding: 2px 8px;
 border-radius: 99px;
 background: rgba(70, 211, 234, 0.16);
 border: 1px solid rgba(70, 211, 234, 0.45);
 color: #8fe8ff;
 margin-left: 6px;
+vertical-align: middle;
 }
-.tcp-sub { display: block; font-size: 12px; color: rgba(239, 232, 216, 0.68); margin-top: 2px; }
+.tcp-sub { display: block; font-size: 11px; color: rgba(239, 232, 216, 0.64); margin-top: 3px; }
 .tcp-body {
 flex: 1;
 min-height: 0;
-padding: 10px 12px 12px;
+padding: 10px 12px 14px;
 overflow-y: auto;
 overscroll-behavior: contain;
 display: flex;
@@ -4734,34 +4740,38 @@ gap: 9px;
 scrollbar-width: thin;
 }
 .tcp-sec {
-padding: 9px 11px;
+padding: 9px 10px;
 border-radius: 9px;
-background: rgba(255, 255, 255, 0.035);
-border: 1px solid rgba(239, 232, 216, 0.12);
+background: rgba(255, 255, 255, 0.032);
+border: 1px solid rgba(239, 232, 216, 0.11);
 display: flex;
 flex-direction: column;
 gap: 7px;
 }
+.tcp-sec-roster { flex: 1 1 auto; min-height: 0; }
 .tcp-sec-h {
 display: flex;
 align-items: center;
 justify-content: space-between;
-gap: 8px;
-font-size: 13px;
+gap: 6px;
+font-size: 12px;
 font-weight: 700;
 color: #e9c46a;
+flex-wrap: wrap;
 }
-.tcp-sec-h small { font-weight: 400; font-size: 12px; color: rgba(239, 232, 216, 0.65); }
+.tcp-sub-h { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(239, 232, 216, 0.08); }
+.tcp-sec-h small { font-weight: 400; font-size: 11px; color: rgba(239, 232, 216, 0.60); }
 .tcp-auto-bar {
 display: flex;
 align-items: center;
 gap: 7px;
-padding: 5px 9px;
+padding: 5px 8px;
 border-radius: 7px;
 background: rgba(233, 196, 106, 0.12);
-border: 1px solid rgba(233, 196, 106, 0.35);
-font-size: 12px;
+border: 1px solid rgba(233, 196, 106, 0.34);
+font-size: 11.5px;
 color: #f6e7c1;
+line-height: 1.35;
 }
 .tcp-auto-dot {
 width: 7px;
@@ -4771,6 +4781,15 @@ background: #e9c46a;
 box-shadow: 0 0 8px #e9c46a;
 flex: 0 0 auto;
 }
+.tcp-auto-pill {
+font-size: 11px;
+font-weight: 600;
+padding: 2px 8px;
+border-radius: 99px;
+background: rgba(70, 211, 234, 0.15);
+border: 1px solid rgba(70, 211, 234, 0.42);
+color: #8fe8ff;
+}
 .tcp-tac-grid {
 display: grid;
 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4778,7 +4797,7 @@ gap: 6px;
 }
 .tcp-tac-btn {
 justify-content: flex-start;
-padding: 7px 9px;
+padding: 6px 8px;
 text-align: left;
 }
 .tcp-tac-btn.is-sub {
@@ -4789,37 +4808,37 @@ background: rgba(70, 211, 234, 0.12);
 display: inline-flex;
 align-items: center;
 justify-content: center;
-width: 20px;
-height: 20px;
+width: 19px;
+height: 19px;
 border-radius: 5px;
 background: rgba(255, 255, 255, 0.10);
 border: 1px solid rgba(255, 255, 255, 0.22);
-font-size: 12px;
+font-size: 11px;
 font-weight: 700;
 color: #ffeb96;
 flex: 0 0 auto;
 }
-.tcp-tac-txt { display: flex; flex-direction: column; line-height: 1.2; }
-.tcp-tac-txt b { font-size: 13px; }
-.tcp-tac-txt small { font-size: 12px; color: rgba(239, 232, 216, 0.72); font-weight: 400; }
+.tcp-tac-txt { display: flex; flex-direction: column; line-height: 1.18; }
+.tcp-tac-txt b { font-size: 12.5px; }
+.tcp-tac-txt small { font-size: 11px; color: rgba(239, 232, 216, 0.70); font-weight: 400; }
 .tcp-arch {
-font-size: 12px;
+font-size: 11px;
 padding: 1px 6px;
 border-radius: 99px;
-background: rgba(233, 196, 106, 0.14);
+background: rgba(233, 196, 106, 0.12);
 color: #e9c46a;
 }
-.tcp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.tcp-btns { display: flex; flex-wrap: wrap; gap: 5px; }
 .tcp-btn {
 display: inline-flex;
 align-items: center;
-gap: 5px;
-padding: 5px 10px;
-border-radius: 7px;
-border: 1px solid rgba(239, 232, 216, 0.18);
+gap: 4px;
+padding: 4px 8px;
+border-radius: 6px;
+border: 1px solid rgba(239, 232, 216, 0.17);
 background: rgba(255, 255, 255, 0.05);
 color: #efe8d8;
-font-size: 12px;
+font-size: 11.5px;
 cursor: pointer;
 transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
 }
@@ -4829,25 +4848,89 @@ background: rgba(233, 196, 106, 0.24);
 border-color: #e9c46a;
 color: #fff6d6;
 font-weight: 700;
-box-shadow: 0 0 12px rgba(233, 196, 106, 0.22);
+box-shadow: 0 0 10px rgba(233, 196, 106, 0.20);
 }
 .tcp-btn.dead { opacity: 0.45; cursor: not-allowed; }
-.tcp-mates { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow-y: auto; padding-right: 2px; }
+.tcp-mates {
+display: flex;
+flex-direction: column;
+gap: 6px;
+flex: 1 1 auto;
+min-height: 0;
+overflow-y: auto;
+padding-right: 2px;
+}
 .tcp-mate-row {
+display: flex;
+flex-direction: column;
+gap: 5px;
+padding: 7px 9px;
+border-radius: 8px;
+background: rgba(0, 0, 0, 0.30);
+border: 1px solid rgba(255, 255, 255, 0.09);
+cursor: grab;
+touch-action: none;
+}
+.tcp-mate-row.is-auto { cursor: default; }
+.tcp-mate-row.is-dead { opacity: 0.55; }
+.tcp-mate-row.tcp-dragging,
+.tcp-ov-row.tcp-dragging { opacity: 0.45; border-style: dashed; border-color: #e9c46a; }
+.tcp-mate-top {
 display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 6px;
-padding: 5px 8px;
-border-radius: 7px;
-background: rgba(0, 0, 0, 0.28);
-border: 1px solid rgba(255, 255, 255, 0.08);
-flex-wrap: wrap;
-cursor: grab;
-touch-action: none;
 }
-.tcp-mate-row.tcp-dragging,
-.tcp-ov-row.tcp-dragging { opacity: 0.45; border-style: dashed; border-color: #e9c46a; }
+.tcp-mate-meta {
+display: flex;
+align-items: center;
+gap: 7px;
+font-size: 11px;
+}
+.tcp-hp-bar {
+width: 54px;
+height: 5px;
+border-radius: 99px;
+background: rgba(255, 255, 255, 0.12);
+overflow: hidden;
+flex: 0 0 auto;
+}
+.tcp-hp-bar span {
+display: block;
+height: 100%;
+background: linear-gradient(90deg, #2fb896, #6fe0ff);
+border-radius: 99px;
+}
+.tcp-mate-status {
+color: rgba(239, 232, 216, 0.80);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+flex: 1;
+}
+.tcp-role-pill {
+font-size: 11px;
+font-weight: 700;
+padding: 2px 8px;
+border-radius: 99px;
+border: 1px solid rgba(233, 196, 106, 0.45);
+background: rgba(233, 196, 106, 0.16);
+color: #ffe9a8;
+flex: 0 0 auto;
+}
+.tcp-role-pill.role-main    { background: rgba(255, 165, 100, 0.18); border-color: rgba(255, 165, 100, 0.55); color: #ffc594; }
+.tcp-role-pill.role-lure    { background: rgba(110, 231, 183, 0.16); border-color: rgba(110, 231, 183, 0.52); color: #8ff5cc; }
+.tcp-role-pill.role-peel    { background: rgba(255, 122, 138, 0.18); border-color: rgba(255, 122, 138, 0.55); color: #ffa3ae; }
+.tcp-role-pill.role-guard   { background: rgba(111, 224, 255, 0.16); border-color: rgba(111, 224, 255, 0.55); color: #9be8ff; }
+.tcp-role-pill.role-support { background: rgba(186, 148, 255, 0.18); border-color: rgba(186, 148, 255, 0.55); color: #d6beff; }
+.tcp-role-pill.role-execute { background: rgba(255, 92, 92, 0.20);   border-color: rgba(255, 92, 92, 0.58);   color: #ff9c9c; }
+.tcp-role-hint {
+font-size: 11px;
+color: rgba(239, 232, 216, 0.58);
+text-align: center;
+padding-top: 2px;
+}
 .tcp-drag-grip {
 color: rgba(233, 196, 106, 0.65);
 font-style: normal;
@@ -4874,10 +4957,10 @@ outline: 2px solid #e9c46a !important;
 background: rgba(233, 196, 106, 0.26) !important;
 box-shadow: 0 0 14px rgba(233, 196, 106, 0.38) !important;
 }
-.tcp-mate-info { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 120px; }
-.tcp-mate-hp { font-size: 12px; color: rgba(239, 232, 216, 0.68); font-variant-numeric: tabular-nums; }
-.tcp-role-grp { display: flex; gap: 4px; flex-wrap: wrap; }
-.tcp-role-grp .tcp-btn { padding: 3px 7px; font-size: 12px; }
+.tcp-mate-info { display: flex; align-items: center; gap: 5px; font-size: 12px; min-width: 0; }
+.tcp-mate-hp { font-size: 11px; color: rgba(239, 232, 216, 0.72); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tcp-role-grp { display: flex; gap: 3px; flex-wrap: wrap; padding-top: 2px; }
+.tcp-role-grp .tcp-btn { padding: 2px 6px; font-size: 11px; }
 .xiwu-tactic-row {
 display: flex;
 align-items: center;
@@ -4917,9 +5000,6 @@ font-weight: 700;
 .tcp-ov-row.tcp-enemy-drop { cursor: pointer; }
 .tcp-ov-row.tcp-enemy-drop:hover { background: rgba(255, 120, 120, 0.14); }
 .tcp-ov-row.is-focus { background: rgba(255, 120, 120, 0.22); border: 1px solid rgba(255, 120, 120, 0.55); }
-@media (max-width: 720px) {
-.tcp-body { grid-template-columns: 1fr; }
-}
 .scr {
 overscroll-behavior: contain;
 -webkit-overflow-scrolling: touch;
@@ -14849,6 +14929,26 @@ Object.assign(UI_COPY_EN, {
 "攻势占优·乘胜收割": "Leading · Pressing Advantage",
 "醉风剑鸣": "Gale & Brew",
 "星枢剑阵": "Astral Vortex",
+"智策自动分配": "Auto Roles",
+"队友职责与状态": "Squad Roles & Status",
+"切换至锋矢 / 铁壁 / 游袭可手动指定职责": "Switch to Spearhead / Ironwall / Raiders to assign roles manually",
+"锋矢 > 铁壁 > 游袭": "Spear > Wall > Raid",
+"重伤阵亡": "KO",
+"协同作战": "Coordinating",
+"残血拉扯": "Low HP · Kiting",
+"治疗救驾": "Healing Ally",
+"破连打断": "Breaking Combo",
+"护阵救驾": "Guarding Ally",
+"共鸣连携": "Synergy Ready",
+"控场追击": "Follow-Up CC",
+"集火强攻": "Focus Press",
+"侧翼牵制": "Flank Zoning",
+"伺机破连": "Peel Ready",
+"贴身护卫": "Escort Guard",
+"续航支援": "Heal Support",
+"控场支援": "CC Support",
+"残血收割": "Executing Low HP",
+"游走寻斩": "Hunting Finish",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -53012,6 +53112,15 @@ addP({ type: 'text', text: `${cvT('令')} · ${cvT(d.n)}（${cvT(d.sub)}）`, x:
 ring(lf.x, lf.y - 56, 120, d.rgb, 0.42);
 }
 }
+if (tac === 'auto') {
+for (const m of sideFighters(t)) {
+if (m.hidden || human.includes(m.ctrl)) continue;
+if (M.teamRoles) M.teamRoles[m.idx] = 0;
+if (M.cmd && M.cmd.role) M.cmd.role[m.idx] = 0;
+m.cmdTgtT = 0;
+}
+if (typeof teamAiTick === 'function') teamAiTick(true);
+}
 if (teamCmdOpen()) renderTeamCmdPanel();
 }
 function teamCmdSetFormation(fm) {
@@ -53073,9 +53182,10 @@ badge.textContent = curTac === 'auto'
 ? `${cvT('智策')}→${cvT(cmdTacName(activeSub))} · ${cvT(autoReason)}`
 : `${cvT(M.cmd ? '统帅战术' : '小队协同')} · ${cvT(cmdTacName(curTac))}`;
 }
+const isAutoTac = curTac === 'auto';
 const tacBtns = CMD_UI_ORDER.map(id => {
 const d = CMD_TACTICS[id];
-const isSub = curTac === 'auto' && activeSub === id;
+const isSub = isAutoTac && activeSub === id;
 return `<button type="button" class="tcp-btn tcp-tac-btn${curTac === id ? ' sel' : ''}${isSub ? ' is-sub' : ''}" data-tcp-tac="${id}"><span class="tcp-k">${d.key}</span><span class="tcp-tac-txt"><b>${cvT(d.n)}</b><small>${cvT(d.sub)}</small></span></button>`;
 }).join('');
 const formBtns = CMD_FORMATIONS.map(f => `<button type="button" class="tcp-btn${curForm === f.id ? ' sel' : ''}" data-tcp-form="${f.id}" title="${cvT(f.sub)}">${cvT(f.n)}</button>`).join('');
@@ -53084,26 +53194,32 @@ const dead = e.hp <= 0;
 const pct = Math.max(0, Math.round((e.hp / Math.max(1, e.maxHp)) * 100));
 return `<button type="button" class="tcp-btn${curFocus === e.idx ? ' sel' : ''}${dead ? ' dead' : ''}" data-tcp-focus="${e.idx}"${dead ? ' disabled' : ''}>${escapeHTML(cvT(e.look.name))} <small>${dead ? cvT('阵亡') : pct + '%'}</small></button>`;
 }).join('');
-const allRoleBtns = CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn tcp-role-drop" data-tcp-role-all="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('');
+const allRoleBtns = isAutoTac
+? `<span class="tcp-auto-pill">${cvT('智策自动分配')}</span>`
+: CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn tcp-role-drop" data-tcp-role-all="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('');
 const bb = typeof teamAiBoard === 'function' ? teamAiBoard(t) : null;
 const mateRows = mates.length ? mates.map(m => {
 const curR = (M.cmd && M.cmd.role ? M.cmd.role[m.idx] : (M.teamRoles ? M.teamRoles[m.idx] : 0)) || 0;
+const dead = m.hp <= 0;
 const pct = Math.max(0, Math.round((m.hp / Math.max(1, m.maxHp)) * 100));
 const archTag = CMD_ARCH_LABELS[heroTacticProfile(m).arch] || '游斗';
-const dynId = (!curR && typeof teamRoleOf === 'function') ? teamRoleOf(m) : '';
-const dynObj = dynId && typeof CMD_ROLE_BY_ID !== 'undefined' ? CMD_ROLE_BY_ID[dynId] : null;
-const dynTag = dynObj ? ` · ${cvT('动态')}:${cvT(dynObj.n)}` : '';
-return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}${dynTag}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
+const st = typeof teamMateStatus === 'function' ? teamMateStatus(m, bb, t) : { roleId: 'main', status: '协同作战', targetName: '' };
+const roleObj = (typeof CMD_ROLE_BY_ID !== 'undefined' && CMD_ROLE_BY_ID[st.roleId]) || { id: 'main', n: '主攻', g: '攻' };
+const tgtTxt = st.targetName ? ` → ${escapeHTML(cvT(st.targetName))}` : '';
+const roleControls = isAutoTac
+? ''
+: `<div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div>`;
+return `<div class="tcp-mate-row${dead ? ' is-dead' : ''}${isAutoTac ? ' is-auto' : ''}" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-top"><div class="tcp-mate-info">${isAutoTac ? '' : `<span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span>`}<b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}</span></div><span class="tcp-role-pill role-${roleObj.id}">${cvT(roleObj.n)}</span></div><div class="tcp-mate-meta"><div class="tcp-hp-bar"><span style="width:${pct}%"></span></div><span class="tcp-mate-hp">${dead ? cvT('阵亡') : `${pct}%`}</span><span class="tcp-mate-status">${escapeHTML(cvT(st.status))}${tgtTxt}</span></div>${roleControls}</div>`;
 }).join('') : `<div class="tcp-mate-hp">${cvT('当前队伍暂无 AI 队友')}</div>`;
 const adaptNote = (bb && bb.adapt && bb.adapt.posture !== 'balanced') ? ` · ${cvT(bb.adapt.reason)}` : '';
-const autoNote = curTac === 'auto'
+const autoNote = isAutoTac
 ? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('智策推演')}：<b>${cvT(cmdTacName(activeSub))}</b> · ${cvT(autoReason)}${adaptNote}</span></div>`
 : (adaptNote ? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('态势自适应')}${adaptNote}</span></div>` : '');
+const roleHint = isAutoTac ? `<div class="tcp-role-hint">${cvT('切换至锋矢 / 铁壁 / 游袭可手动指定职责')}</div>` : '';
 body.innerHTML = `
-<section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('战队战术')}</span><small>${cvT('锋矢 > 铁壁 > 游袭 > 锋矢')}</small></div>${autoNote}<div class="tcp-tac-grid">${tacBtns}</div></section>
-<section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('阵型站位')}</span><small>${cvT('聚散与护卫')}</small></div><div class="tcp-btns">${formBtns}</div></section>
-<section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('目标集火')}</span><small>${cvT('点选或拖入队友')}</small></div><div class="tcp-btns">${focusBtns}</div></section>
-<section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('队友分工')}</span><div class="tcp-btns">${allRoleBtns}</div></div><div class="tcp-mates">${mateRows}</div></section>
+<section class="tcp-sec"><div class="tcp-sec-h"><span>${cvT('战队战术')}</span><small>${cvT('锋矢 > 铁壁 > 游袭')}</small></div>${autoNote}<div class="tcp-tac-grid">${tacBtns}</div></section>
+<section class="tcp-sec tcp-sec-compact"><div class="tcp-sec-h"><span>${cvT('阵型站位')}</span><small>${cvT('聚散与护卫')}</small></div><div class="tcp-btns">${formBtns}</div><div class="tcp-sec-h tcp-sub-h"><span>${cvT('目标集火')}</span><small>${cvT('点选或拖入队友')}</small></div><div class="tcp-btns">${focusBtns}</div></section>
+<section class="tcp-sec tcp-sec-roster"><div class="tcp-sec-h"><span>${cvT('队友职责与状态')}</span><div class="tcp-btns">${allRoleBtns}</div></div><div class="tcp-mates">${mateRows}</div>${roleHint}</section>
 `;
 }
 if (typeof document !== 'undefined') {
@@ -53390,6 +53506,7 @@ if (M.cmd || !isMulti() || (typeof isRaid === 'function' && isRaid()) || !M.squa
 if (clock - (M.squadAutoT === undefined ? -9 : M.squadAutoT) < 0.5) return;
 M.squadAutoT = clock;
 for (let t = 0; t < teamCount(); t++) if ((M.squadOrders[t] || 'auto') === 'auto') squadAdaptiveEval(t);
+if (typeof teamCmdOpen === 'function' && teamCmdOpen() && typeof renderTeamCmdPanel === 'function') renderTeamCmdPanel();
 }
 function cmdAiEval(t) {
 const C = M.cmd, T = C.team[t], me = C.team[t].obs;
@@ -54099,10 +54216,10 @@ bb.targets[f.idx] = bestE.idx;
 bb.load[bestE.idx] = (bb.load[bestE.idx] || 0) + 1;
 }
 }
-function teamAiTick() {
-if (typeof isMulti !== 'function' || !isMulti() || M.phase !== 'fight') return;
+function teamAiTick(force = false) {
+if (typeof isMulti !== 'function' || !isMulti() || (M.phase !== 'fight' && !force)) return;
 const st = teamAiEnsure();
-if (clock - st.t < TEAM_AI_INTERVAL && clock >= st.t) return;
+if (!force && clock - st.t < TEAM_AI_INTERVAL && clock >= st.t) return;
 st.t = clock;
 const tc = typeof teamCount === 'function' ? teamCount() : 2;
 const layered = typeof battleMapOn === 'function' && battleMapOn();
@@ -54225,6 +54342,42 @@ if (idx === undefined || idx < 0) return null;
 const tgt = fighterByIdx(idx);
 if (tgt && !tgt.hidden && tgt.hp > 0 && list.includes(tgt)) return tgt;
 return null;
+}
+function teamMateStatus(f, bb, t) {
+if (!f) return { roleId: 'main', status: '协同作战', targetName: '' };
+if (f.hp <= 0) return { roleId: teamRoleOf(f), status: '重伤阵亡', targetName: '' };
+const roleId = teamRoleOf(f);
+const board = bb || teamAiBoard(t !== undefined ? t : fighterTeam(f));
+const tgtIdx = (board && board.targets && board.targets[f.idx] >= 0) ? board.targets[f.idx] : (f.target ? f.target.idx : -1);
+const tgt = tgtIdx >= 0 ? fighterByIdx(tgtIdx) : null;
+const targetName = (tgt && !tgt.hidden && tgt.hp > 0 && tgt.look) ? tgt.look.name : '';
+const hpPct = f.hp / Math.max(1, f.maxHp);
+const prof = heroTacticProfile(f);
+let status = '协同作战';
+if (hpPct < prof.retreatHp + 0.08 && prof.arch !== 'vanguard') {
+status = '残血拉扯';
+} else if (board && board.allyUrgent && board.allyUrgent.idx !== f.idx && (roleId === 'peel' || roleId === 'guard' || (prof.tags && prof.tags.heal))) {
+if (prof.tags && prof.tags.heal && board.allyUrgent.hpPct < 0.62) status = '治疗救驾';
+else if (roleId === 'peel') status = '破连打断';
+else status = '护阵救驾';
+} else if (board && board.setupOpp && board.setupOpp.kind === 'cross_synergy' && typeof hasCrossHeroSynergyPair === 'function' && f.ch && hasCrossHeroSynergyPair(f.ch.id, board.setupOpp.heroId)) {
+status = '共鸣连携';
+} else if (board && board.setupOpp && board.setupOpp.foeIdx === tgtIdx && board.setupOpp.byIdx !== f.idx) {
+status = '控场追击';
+} else if (roleId === 'main') {
+status = '集火强攻';
+} else if (roleId === 'lure') {
+status = '侧翼牵制';
+} else if (roleId === 'peel') {
+status = '伺机破连';
+} else if (roleId === 'guard') {
+status = '贴身护卫';
+} else if (roleId === 'support') {
+status = (prof.tags && prof.tags.heal) ? '续航支援' : '控场支援';
+} else if (roleId === 'execute') {
+status = (board && board.execTarget >= 0 && board.execTarget === tgtIdx) ? '残血收割' : '游走寻斩';
+}
+return { roleId, status, targetName };
 }
 const SPEC_HUD = { focusIdx: -1, clean: false, stage: false, lastDraw: 0, liveSpecs: 0, liveTitle: '', bcastAcc: 0 };
 const TOUR_PERSIST_KEY = 'renying-tournament-active';

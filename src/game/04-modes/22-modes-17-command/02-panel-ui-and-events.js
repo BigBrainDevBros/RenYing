@@ -53,6 +53,16 @@ function teamCmdSetTactic(tac) {
       ring(lf.x, lf.y - 56, 120, d.rgb, 0.42);
     }
   }
+  // 启用智策时释放手动职责锁，交由 AI 实时动态分配并调整全队职责
+  if (tac === 'auto') {
+    for (const m of sideFighters(t)) {
+      if (m.hidden || human.includes(m.ctrl)) continue;
+      if (M.teamRoles) M.teamRoles[m.idx] = 0;
+      if (M.cmd && M.cmd.role) M.cmd.role[m.idx] = 0;
+      m.cmdTgtT = 0;
+    }
+    if (typeof teamAiTick === 'function') teamAiTick(true);
+  }
   if (teamCmdOpen()) renderTeamCmdPanel();
 }
 function teamCmdSetFormation(fm) {
@@ -115,9 +125,10 @@ function renderTeamCmdPanel() {
       : `${cvT(M.cmd ? '统帅战术' : '小队协同')} · ${cvT(cmdTacName(curTac))}`;
   }
 
+  const isAutoTac = curTac === 'auto';
   const tacBtns = CMD_UI_ORDER.map(id => {
     const d = CMD_TACTICS[id];
-    const isSub = curTac === 'auto' && activeSub === id;
+    const isSub = isAutoTac && activeSub === id;
     return `<button type="button" class="tcp-btn tcp-tac-btn${curTac === id ? ' sel' : ''}${isSub ? ' is-sub' : ''}" data-tcp-tac="${id}"><span class="tcp-k">${d.key}</span><span class="tcp-tac-txt"><b>${cvT(d.n)}</b><small>${cvT(d.sub)}</small></span></button>`;
   }).join('');
   const formBtns = CMD_FORMATIONS.map(f => `<button type="button" class="tcp-btn${curForm === f.id ? ' sel' : ''}" data-tcp-form="${f.id}" title="${cvT(f.sub)}">${cvT(f.n)}</button>`).join('');
@@ -126,28 +137,34 @@ function renderTeamCmdPanel() {
     const pct = Math.max(0, Math.round((e.hp / Math.max(1, e.maxHp)) * 100));
     return `<button type="button" class="tcp-btn${curFocus === e.idx ? ' sel' : ''}${dead ? ' dead' : ''}" data-tcp-focus="${e.idx}"${dead ? ' disabled' : ''}>${escapeHTML(cvT(e.look.name))} <small>${dead ? cvT('阵亡') : pct + '%'}</small></button>`;
   }).join('');
-  const allRoleBtns = CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn tcp-role-drop" data-tcp-role-all="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('');
+  const allRoleBtns = isAutoTac
+    ? `<span class="tcp-auto-pill">${cvT('智策自动分配')}</span>`
+    : CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn tcp-role-drop" data-tcp-role-all="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('');
   const bb = typeof teamAiBoard === 'function' ? teamAiBoard(t) : null;
   const mateRows = mates.length ? mates.map(m => {
     const curR = (M.cmd && M.cmd.role ? M.cmd.role[m.idx] : (M.teamRoles ? M.teamRoles[m.idx] : 0)) || 0;
+    const dead = m.hp <= 0;
     const pct = Math.max(0, Math.round((m.hp / Math.max(1, m.maxHp)) * 100));
     const archTag = CMD_ARCH_LABELS[heroTacticProfile(m).arch] || '游斗';
-    const dynId = (!curR && typeof teamRoleOf === 'function') ? teamRoleOf(m) : '';
-    const dynObj = dynId && typeof CMD_ROLE_BY_ID !== 'undefined' ? CMD_ROLE_BY_ID[dynId] : null;
-    const dynTag = dynObj ? ` · ${cvT('动态')}:${cvT(dynObj.n)}` : '';
-    return `<div class="tcp-mate-row" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-info"><span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span><b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}${dynTag}</span><span class="tcp-mate-hp">${m.hp <= 0 ? cvT('阵亡') : `${pct}%`}</span></div><div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div></div>`;
+    const st = typeof teamMateStatus === 'function' ? teamMateStatus(m, bb, t) : { roleId: 'main', status: '协同作战', targetName: '' };
+    const roleObj = (typeof CMD_ROLE_BY_ID !== 'undefined' && CMD_ROLE_BY_ID[st.roleId]) || { id: 'main', n: '主攻', g: '攻' };
+    const tgtTxt = st.targetName ? ` → ${escapeHTML(cvT(st.targetName))}` : '';
+    const roleControls = isAutoTac
+      ? ''
+      : `<div class="tcp-role-grp">${CMD_ROLES.map((r, ri) => `<button type="button" class="tcp-btn${curR === ri ? ' sel' : ''}" data-tcp-mate="${m.idx}" data-tcp-role="${ri}" data-tcp-drop-role="${ri}">${cvT(r.n)}</button>`).join('')}</div>`;
+    return `<div class="tcp-mate-row${dead ? ' is-dead' : ''}${isAutoTac ? ' is-auto' : ''}" data-tcp-drag-mate="${m.idx}" data-tcp-mate-name="${escapeHTML(cvT(m.look.name))}"><div class="tcp-mate-top"><div class="tcp-mate-info">${isAutoTac ? '' : `<span class="tcp-drag-grip" title="${cvT('拖拽至分工或敌方目标')}">⋮⋮</span>`}<b>${escapeHTML(cvT(m.look.name))}</b><span class="tcp-arch">${cvT(archTag)}</span></div><span class="tcp-role-pill role-${roleObj.id}">${cvT(roleObj.n)}</span></div><div class="tcp-mate-meta"><div class="tcp-hp-bar"><span style="width:${pct}%"></span></div><span class="tcp-mate-hp">${dead ? cvT('阵亡') : `${pct}%`}</span><span class="tcp-mate-status">${escapeHTML(cvT(st.status))}${tgtTxt}</span></div>${roleControls}</div>`;
   }).join('') : `<div class="tcp-mate-hp">${cvT('当前队伍暂无 AI 队友')}</div>`;
 
   const adaptNote = (bb && bb.adapt && bb.adapt.posture !== 'balanced') ? ` · ${cvT(bb.adapt.reason)}` : '';
-  const autoNote = curTac === 'auto'
+  const autoNote = isAutoTac
     ? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('智策推演')}：<b>${cvT(cmdTacName(activeSub))}</b> · ${cvT(autoReason)}${adaptNote}</span></div>`
     : (adaptNote ? `<div class="tcp-auto-bar"><span class="tcp-auto-dot"></span><span>${cvT('态势自适应')}${adaptNote}</span></div>` : '');
+  const roleHint = isAutoTac ? `<div class="tcp-role-hint">${cvT('切换至锋矢 / 铁壁 / 游袭可手动指定职责')}</div>` : '';
 
   body.innerHTML = `
-    <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('战队战术')}</span><small>${cvT('锋矢 > 铁壁 > 游袭 > 锋矢')}</small></div>${autoNote}<div class="tcp-tac-grid">${tacBtns}</div></section>
-    <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('阵型站位')}</span><small>${cvT('聚散与护卫')}</small></div><div class="tcp-btns">${formBtns}</div></section>
-    <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('目标集火')}</span><small>${cvT('点选或拖入队友')}</small></div><div class="tcp-btns">${focusBtns}</div></section>
-    <section class="tcp-sec full"><div class="tcp-sec-h"><span>${cvT('队友分工')}</span><div class="tcp-btns">${allRoleBtns}</div></div><div class="tcp-mates">${mateRows}</div></section>
+    <section class="tcp-sec"><div class="tcp-sec-h"><span>${cvT('战队战术')}</span><small>${cvT('锋矢 > 铁壁 > 游袭')}</small></div>${autoNote}<div class="tcp-tac-grid">${tacBtns}</div></section>
+    <section class="tcp-sec tcp-sec-compact"><div class="tcp-sec-h"><span>${cvT('阵型站位')}</span><small>${cvT('聚散与护卫')}</small></div><div class="tcp-btns">${formBtns}</div><div class="tcp-sec-h tcp-sub-h"><span>${cvT('目标集火')}</span><small>${cvT('点选或拖入队友')}</small></div><div class="tcp-btns">${focusBtns}</div></section>
+    <section class="tcp-sec tcp-sec-roster"><div class="tcp-sec-h"><span>${cvT('队友职责与状态')}</span><div class="tcp-btns">${allRoleBtns}</div></div><div class="tcp-mates">${mateRows}</div>${roleHint}</section>
   `;
 }
 if (typeof document !== 'undefined') {

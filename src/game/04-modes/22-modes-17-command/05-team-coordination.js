@@ -367,11 +367,11 @@ function teamAssignTargets(t, mates, foes, bb, layered) {
   }
 }
 
-// 主刷新函数：每 0.25 秒更新全队共享战术黑板
-function teamAiTick() {
-  if (typeof isMulti !== 'function' || !isMulti() || M.phase !== 'fight') return;
+// 主刷新函数：每 0.25 秒更新全队共享战术黑板（force=true 时立即刷新，用于切换智策）
+function teamAiTick(force = false) {
+  if (typeof isMulti !== 'function' || !isMulti() || (M.phase !== 'fight' && !force)) return;
   const st = teamAiEnsure();
-  if (clock - st.t < TEAM_AI_INTERVAL && clock >= st.t) return;
+  if (!force && clock - st.t < TEAM_AI_INTERVAL && clock >= st.t) return;
   st.t = clock;
   const tc = typeof teamCount === 'function' ? teamCount() : 2;
   const layered = typeof battleMapOn === 'function' && battleMapOn();
@@ -512,4 +512,43 @@ function teamPickTarget(f, list) {
   const tgt = fighterByIdx(idx);
   if (tgt && !tgt.hidden && tgt.hp > 0 && list.includes(tgt)) return tgt;
   return null;
+}
+
+// 供战术侧边栏显示每位队友当前的动态职责与实时战术状态
+function teamMateStatus(f, bb, t) {
+  if (!f) return { roleId: 'main', status: '协同作战', targetName: '' };
+  if (f.hp <= 0) return { roleId: teamRoleOf(f), status: '重伤阵亡', targetName: '' };
+  const roleId = teamRoleOf(f);
+  const board = bb || teamAiBoard(t !== undefined ? t : fighterTeam(f));
+  const tgtIdx = (board && board.targets && board.targets[f.idx] >= 0) ? board.targets[f.idx] : (f.target ? f.target.idx : -1);
+  const tgt = tgtIdx >= 0 ? fighterByIdx(tgtIdx) : null;
+  const targetName = (tgt && !tgt.hidden && tgt.hp > 0 && tgt.look) ? tgt.look.name : '';
+  const hpPct = f.hp / Math.max(1, f.maxHp);
+  const prof = heroTacticProfile(f);
+
+  let status = '协同作战';
+  if (hpPct < prof.retreatHp + 0.08 && prof.arch !== 'vanguard') {
+    status = '残血拉扯';
+  } else if (board && board.allyUrgent && board.allyUrgent.idx !== f.idx && (roleId === 'peel' || roleId === 'guard' || (prof.tags && prof.tags.heal))) {
+    if (prof.tags && prof.tags.heal && board.allyUrgent.hpPct < 0.62) status = '治疗救驾';
+    else if (roleId === 'peel') status = '破连打断';
+    else status = '护阵救驾';
+  } else if (board && board.setupOpp && board.setupOpp.kind === 'cross_synergy' && typeof hasCrossHeroSynergyPair === 'function' && f.ch && hasCrossHeroSynergyPair(f.ch.id, board.setupOpp.heroId)) {
+    status = '共鸣连携';
+  } else if (board && board.setupOpp && board.setupOpp.foeIdx === tgtIdx && board.setupOpp.byIdx !== f.idx) {
+    status = '控场追击';
+  } else if (roleId === 'main') {
+    status = '集火强攻';
+  } else if (roleId === 'lure') {
+    status = '侧翼牵制';
+  } else if (roleId === 'peel') {
+    status = '伺机破连';
+  } else if (roleId === 'guard') {
+    status = '贴身护卫';
+  } else if (roleId === 'support') {
+    status = (prof.tags && prof.tags.heal) ? '续航支援' : '控场支援';
+  } else if (roleId === 'execute') {
+    status = (board && board.execTarget >= 0 && board.execTarget === tgtIdx) ? '残血收割' : '游走寻斩';
+  }
+  return { roleId, status, targetName };
 }

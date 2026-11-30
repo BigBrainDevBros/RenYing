@@ -1,21 +1,26 @@
-/* Interactive In-Match Team Command Drawer (#teamCmdPanel, opened with Tab — docked non-obstructively to top-right) */
+/* Dedicated Right-Docked In-Match Tactics Side Panel (#teamCmdPanel, toggled with Tab) */
 .team-cmd-panel {
   position: fixed;
-  right: 16px;
-  top: 64px;
-  width: min(440px, 92vw);
-  max-height: min(76vh, 560px);
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(344px, 92vw);
+  max-height: 100vh;
   z-index: 920;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(175deg, rgba(12, 15, 30, 0.90), rgba(7, 9, 20, 0.92));
-  border: 1px solid rgba(233, 196, 106, 0.52);
-  border-radius: 12px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  background: linear-gradient(180deg, rgba(10, 13, 26, 0.90), rgba(6, 8, 18, 0.93));
+  border-left: 1px solid rgba(233, 196, 106, 0.45);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55), 1px 0 0 rgba(255, 255, 255, 0.05) inset;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #efe8d8;
   overflow: hidden;
+  animation: tcpSlideIn 0.16s ease-out;
+}
+@keyframes tcpSlideIn {
+  from { transform: translateX(18px); opacity: 0.72; }
+  to { transform: translateX(0); opacity: 1; }
 }
 .team-cmd-panel.hidden { display: none; }
 .team-cmd-panel.is-dragging { user-select: none; -webkit-user-select: none; }
@@ -28,32 +33,33 @@
 }
 .tcp-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
-  background: linear-gradient(90deg, rgba(233, 196, 106, 0.16), rgba(16, 20, 38, 0.4));
-  border-bottom: 1px solid rgba(233, 196, 106, 0.25);
-  flex-wrap: wrap;
+  padding: 12px 14px 10px;
+  background: linear-gradient(90deg, rgba(233, 196, 106, 0.16), rgba(14, 18, 34, 0.45));
+  border-bottom: 1px solid rgba(233, 196, 106, 0.28);
   cursor: grab;
   touch-action: none;
 }
 .team-cmd-panel.is-dragging .tcp-head { cursor: grabbing; }
-.tcp-head b { font-family: var(--title); font-size: 18px; color: #e9c46a; letter-spacing: 0.05em; }
+.tcp-head b { font-family: var(--title); font-size: 17px; color: #e9c46a; letter-spacing: 0.05em; }
 .tcp-badge {
-  font-size: 12px;
+  display: inline-block;
+  font-size: 11px;
   padding: 2px 8px;
   border-radius: 99px;
   background: rgba(70, 211, 234, 0.16);
   border: 1px solid rgba(70, 211, 234, 0.45);
   color: #8fe8ff;
   margin-left: 6px;
+  vertical-align: middle;
 }
-.tcp-sub { display: block; font-size: 12px; color: rgba(239, 232, 216, 0.68); margin-top: 2px; }
+.tcp-sub { display: block; font-size: 11px; color: rgba(239, 232, 216, 0.64); margin-top: 3px; }
 .tcp-body {
   flex: 1;
   min-height: 0;
-  padding: 10px 12px 12px;
+  padding: 10px 12px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -62,34 +68,38 @@
   scrollbar-width: thin;
 }
 .tcp-sec {
-  padding: 9px 11px;
+  padding: 9px 10px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(239, 232, 216, 0.12);
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(239, 232, 216, 0.11);
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
+.tcp-sec-roster { flex: 1 1 auto; min-height: 0; }
 .tcp-sec-h {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 700;
   color: #e9c46a;
+  flex-wrap: wrap;
 }
-.tcp-sec-h small { font-weight: 400; font-size: 12px; color: rgba(239, 232, 216, 0.65); }
+.tcp-sub-h { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(239, 232, 216, 0.08); }
+.tcp-sec-h small { font-weight: 400; font-size: 11px; color: rgba(239, 232, 216, 0.60); }
 .tcp-auto-bar {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border-radius: 7px;
   background: rgba(233, 196, 106, 0.12);
-  border: 1px solid rgba(233, 196, 106, 0.35);
-  font-size: 12px;
+  border: 1px solid rgba(233, 196, 106, 0.34);
+  font-size: 11.5px;
   color: #f6e7c1;
+  line-height: 1.35;
 }
 .tcp-auto-dot {
   width: 7px;
@@ -99,6 +109,15 @@
   box-shadow: 0 0 8px #e9c46a;
   flex: 0 0 auto;
 }
+.tcp-auto-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(70, 211, 234, 0.15);
+  border: 1px solid rgba(70, 211, 234, 0.42);
+  color: #8fe8ff;
+}
 .tcp-tac-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -106,7 +125,7 @@
 }
 .tcp-tac-btn {
   justify-content: flex-start;
-  padding: 7px 9px;
+  padding: 6px 8px;
   text-align: left;
 }
 .tcp-tac-btn.is-sub {
@@ -117,37 +136,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: #ffeb96;
   flex: 0 0 auto;
 }
-.tcp-tac-txt { display: flex; flex-direction: column; line-height: 1.2; }
-.tcp-tac-txt b { font-size: 13px; }
-.tcp-tac-txt small { font-size: 12px; color: rgba(239, 232, 216, 0.72); font-weight: 400; }
+.tcp-tac-txt { display: flex; flex-direction: column; line-height: 1.18; }
+.tcp-tac-txt b { font-size: 12.5px; }
+.tcp-tac-txt small { font-size: 11px; color: rgba(239, 232, 216, 0.70); font-weight: 400; }
 .tcp-arch {
-  font-size: 12px;
+  font-size: 11px;
   padding: 1px 6px;
   border-radius: 99px;
-  background: rgba(233, 196, 106, 0.14);
+  background: rgba(233, 196, 106, 0.12);
   color: #e9c46a;
 }
-.tcp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.tcp-btns { display: flex; flex-wrap: wrap; gap: 5px; }
 .tcp-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid rgba(239, 232, 216, 0.18);
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 232, 216, 0.17);
   background: rgba(255, 255, 255, 0.05);
   color: #efe8d8;
-  font-size: 12px;
+  font-size: 11.5px;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
 }
@@ -157,25 +176,89 @@
   border-color: #e9c46a;
   color: #fff6d6;
   font-weight: 700;
-  box-shadow: 0 0 12px rgba(233, 196, 106, 0.22);
+  box-shadow: 0 0 10px rgba(233, 196, 106, 0.20);
 }
 .tcp-btn.dead { opacity: 0.45; cursor: not-allowed; }
-.tcp-mates { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow-y: auto; padding-right: 2px; }
+.tcp-mates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
 .tcp-mate-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.30);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: grab;
+  touch-action: none;
+}
+.tcp-mate-row.is-auto { cursor: default; }
+.tcp-mate-row.is-dead { opacity: 0.55; }
+.tcp-mate-row.tcp-dragging,
+.tcp-ov-row.tcp-dragging { opacity: 0.45; border-style: dashed; border-color: #e9c46a; }
+.tcp-mate-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  flex-wrap: wrap;
-  cursor: grab;
-  touch-action: none;
 }
-.tcp-mate-row.tcp-dragging,
-.tcp-ov-row.tcp-dragging { opacity: 0.45; border-style: dashed; border-color: #e9c46a; }
+.tcp-mate-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.tcp-hp-bar {
+  width: 54px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.tcp-hp-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #2fb896, #6fe0ff);
+  border-radius: 99px;
+}
+.tcp-mate-status {
+  color: rgba(239, 232, 216, 0.80);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+.tcp-role-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(233, 196, 106, 0.45);
+  background: rgba(233, 196, 106, 0.16);
+  color: #ffe9a8;
+  flex: 0 0 auto;
+}
+.tcp-role-pill.role-main    { background: rgba(255, 165, 100, 0.18); border-color: rgba(255, 165, 100, 0.55); color: #ffc594; }
+.tcp-role-pill.role-lure    { background: rgba(110, 231, 183, 0.16); border-color: rgba(110, 231, 183, 0.52); color: #8ff5cc; }
+.tcp-role-pill.role-peel    { background: rgba(255, 122, 138, 0.18); border-color: rgba(255, 122, 138, 0.55); color: #ffa3ae; }
+.tcp-role-pill.role-guard   { background: rgba(111, 224, 255, 0.16); border-color: rgba(111, 224, 255, 0.55); color: #9be8ff; }
+.tcp-role-pill.role-support { background: rgba(186, 148, 255, 0.18); border-color: rgba(186, 148, 255, 0.55); color: #d6beff; }
+.tcp-role-pill.role-execute { background: rgba(255, 92, 92, 0.20);   border-color: rgba(255, 92, 92, 0.58);   color: #ff9c9c; }
+.tcp-role-hint {
+  font-size: 11px;
+  color: rgba(239, 232, 216, 0.58);
+  text-align: center;
+  padding-top: 2px;
+}
 .tcp-drag-grip {
   color: rgba(233, 196, 106, 0.65);
   font-style: normal;
@@ -202,10 +285,10 @@
   background: rgba(233, 196, 106, 0.26) !important;
   box-shadow: 0 0 14px rgba(233, 196, 106, 0.38) !important;
 }
-.tcp-mate-info { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 120px; }
-.tcp-mate-hp { font-size: 12px; color: rgba(239, 232, 216, 0.68); font-variant-numeric: tabular-nums; }
-.tcp-role-grp { display: flex; gap: 4px; flex-wrap: wrap; }
-.tcp-role-grp .tcp-btn { padding: 3px 7px; font-size: 12px; }
+.tcp-mate-info { display: flex; align-items: center; gap: 5px; font-size: 12px; min-width: 0; }
+.tcp-mate-hp { font-size: 11px; color: rgba(239, 232, 216, 0.72); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tcp-role-grp { display: flex; gap: 3px; flex-wrap: wrap; padding-top: 2px; }
+.tcp-role-grp .tcp-btn { padding: 2px 6px; font-size: 11px; }
 
 /* Pre-match Default Tactic Selector in #single */
 .xiwu-tactic-row {
@@ -247,9 +330,6 @@
 .tcp-ov-row.tcp-enemy-drop { cursor: pointer; }
 .tcp-ov-row.tcp-enemy-drop:hover { background: rgba(255, 120, 120, 0.14); }
 .tcp-ov-row.is-focus { background: rgba(255, 120, 120, 0.22); border: 1px solid rgba(255, 120, 120, 0.55); }
-@media (max-width: 720px) {
-  .tcp-body { grid-template-columns: 1fr; }
-}
 
 /* Global In-Game Scroll Accessibility Fixes */
 .scr {
@@ -283,4 +363,3 @@
   min-height: 0;
   overscroll-behavior: contain;
 }
-

@@ -177,6 +177,7 @@ function squadAutoTick() {
   if (clock - (M.squadAutoT === undefined ? -9 : M.squadAutoT) < 0.5) return;
   M.squadAutoT = clock;
   for (let t = 0; t < teamCount(); t++) if ((M.squadOrders[t] || 'auto') === 'auto') squadAdaptiveEval(t);
+  if (typeof teamCmdOpen === 'function' && teamCmdOpen() && typeof renderTeamCmdPanel === 'function') renderTeamCmdPanel();
 }
 // 电脑统帅：找最近的、还有人的对手队伍，结合智策评估动态切换战术；难度越高越准
 function cmdAiEval(t) {

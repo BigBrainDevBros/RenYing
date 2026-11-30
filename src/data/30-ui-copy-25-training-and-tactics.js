@@ -86,4 +86,6 @@ Object.assign(UI_COPY_EN, {
   "控场支援": "CC Support",
   "残血收割": "Executing Low HP",
   "游走寻斩": "Hunting Finish",
+  "极速 · 破空！": "Hyper · Break!",
+  "高能 · 聚势": "Surge · Charged",
 });

@@ -383,49 +383,74 @@ function drawProjs(glowOnly) {
       ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
       ctx.fillStyle = '#ffdf7a'; ctx.fillRect(-10, -1.5, 20, 3);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(4, -1, 6, 2);
-    } else if (p.kind === 'ironball') {  // 千机：天工金丝傀丸（机关球）
+    } else if (p.kind === 'ironball') {  // 千机：天工金丝傀丸（四阶动能渐进光效与近光速音爆锥）
       const r = (p.w || 36) * 0.45;
+      const tier = p.kineticTier || (p.speedTier >= 3 ? 3 : p.speedTier >= 2 ? 2 : 1);
+      const energy = p.kineticEnergy || 0;
+      const tierCol = tier >= 4 ? '#e8d0ff' : tier === 3 ? '#ff9d5c' : tier === 2 ? '#ffd25a' : '#d49b42';
+      const tierRgb = tier >= 4 ? '205,155,255' : tier === 3 ? '255,120,65' : tier === 2 ? '255,205,80' : '235,165,70';
       const ownerF = fighterByIdx(p.owner);
       // 金丝牵引连线
       if (ownerF && !p.dead) {
         ctx.save();
-        const yoyoBurst = p.yoyoPhase === 'lash' || p.yoyoPhase === 'ult-pass' || p.yoyoPhase === 'ult-return';
+        const yoyoBurst = p.yoyoPhase === 'lash' || p.yoyoPhase === 'ult-pass' || p.yoyoPhase === 'ult-return' || tier >= 3;
         const tetherRange = Math.max(1, p.yoyoRange || 600);
         const tension = p.yoyo ? clamp(Math.abs(p.x - ownerF.x) / tetherRange, 0, 1) : 0;
         const anchorX = ownerF.x + (ownerF.face || 1) * 18;
         const anchorY = ownerF.y - 50;
-        ctx.strokeStyle = yoyoBurst ? 'rgba(255,225,120,0.92)' : `rgba(235,165,70,${0.38 + tension * 0.32})`;
-        ctx.lineWidth = yoyoBurst ? 2.4 : 1 + tension * 0.8;
-        if (yoyoBurst) { ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 8; }
+        ctx.strokeStyle = yoyoBurst ? `rgba(${tierRgb},0.92)` : `rgba(235,165,70,${0.38 + tension * 0.32})`;
+        ctx.lineWidth = yoyoBurst ? (1.8 + tier * 0.4) : 1 + tension * 0.8;
         ctx.beginPath(); ctx.moveTo(anchorX, anchorY);
         ctx.quadraticCurveTo((p.x + anchorX) / 2, Math.min(p.y, anchorY) - (p.recalling ? 5 : 30 * (1 - tension)), p.x, p.y);
         ctx.stroke();
-        if (tension > 0.82 && !yoyoBurst) {
-          ctx.globalAlpha = (tension - 0.82) * 3.5;
-          ctx.strokeStyle = 'rgba(255,232,175,0.8)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(anchorX, anchorY); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.restore();
+      }
+      // 高速残影流光（零数组分配，按速度方向拉伸）
+      const spd = Math.hypot(p.vx || 0, p.vy || 0);
+      if (spd > 1500) {
+        const ang = Math.atan2(p.vy || 0, p.vx || 1);
+        const streakLen = clamp(24 + energy * 1.45, 24, 170);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(${tierRgb},${0.22 + tier * 0.09})`;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.6, -r * (0.55 + tier * 0.08));
+        ctx.lineTo(-streakLen, 0);
+        ctx.lineTo(r * 0.6, r * (0.55 + tier * 0.08));
+        ctx.closePath();
+        ctx.fill();
+        // Tier 3-4 马赫音爆锥（Mach shock cones）
+        if (tier >= 3) {
+          ctx.strokeStyle = tier >= 4 ? 'rgba(255,255,255,0.88)' : 'rgba(255,230,150,0.75)';
+          ctx.lineWidth = tier >= 4 ? 2.4 : 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-r * 1.2, -r * 1.35); ctx.lineTo(r * 1.15, 0); ctx.lineTo(-r * 1.2, r * 1.35);
+          if (tier >= 4) { ctx.moveTo(-r * 2.5, -r * 1.9); ctx.lineTo(-r * 0.2, 0); ctx.lineTo(-r * 2.5, r * 1.9); }
+          ctx.stroke();
         }
         ctx.restore();
       }
       ctx.translate(p.x, p.y);
       ctx.rotate(p.age * (p.resting ? 0.5 : (p.vx * 0.015)));
-      // 外层青铜齿轮边缘与金属铆钉
-      ctx.fillStyle = p.speedTier === 3 ? '#ffcf56' : '#d49b42';
+      // 外层青铜/高能齿轮边缘
+      ctx.fillStyle = tierCol;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#261e17'; ctx.beginPath(); ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2); ctx.fill();
-      // 内部旋转十字金枢与铜心
-      ctx.strokeStyle = p.speedTier >= 2 ? '#fff' : '#e5a558'; ctx.lineWidth = 2.2;
+      ctx.fillStyle = tier >= 4 ? '#341e52' : '#261e17';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2); ctx.fill();
+      // 内部旋转十字金枢与核心
+      ctx.strokeStyle = tier >= 2 ? '#ffffff' : '#e5a558'; ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(-r * 0.7, 0); ctx.lineTo(r * 0.7, 0);
       ctx.moveTo(0, -r * 0.7); ctx.lineTo(0, r * 0.7);
       ctx.stroke();
-      ctx.fillStyle = p.speedTier === 3 ? '#fff' : '#e5a558';
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2); ctx.fill();
-      // 高速气流光环与拖尾光效
-      if (p.speedTier >= 2) {
-        ctx.strokeStyle = p.speedTier === 3 ? 'rgba(255,230,120,0.8)' : 'rgba(235,165,70,0.6)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = tier >= 3 ? '#ffffff' : '#e5a558';
+      ctx.beginPath(); ctx.arc(0, 0, r * (0.28 + tier * 0.04), 0, Math.PI * 2); ctx.fill();
+      // 渐进能量外环
+      if (tier >= 2) {
+        ctx.strokeStyle = `rgba(${tierRgb},${0.55 + tier * 0.1})`;
+        ctx.lineWidth = 1.8 + tier * 0.45;
+        ctx.beginPath(); ctx.arc(0, 0, r + 3 + tier * 1.2, 0, Math.PI * 2); ctx.stroke();
       }
     } else if (p.kind === 'trap') {
       const armed = p.delay <= 0, r = (p.w || 84) * 0.48, gy = p.groundY !== undefined ? p.groundY : 0;

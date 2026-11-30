@@ -132,46 +132,52 @@ function updateDecoys() {
 }
 // 攻击先打到假人：假人碎掉，这一刀作废
 function hitDecoy(att, box) { hitClones(box, att.idx); if (hitDecoyBox(box, att.idx)) { att.hitDone = true; return true; } return false; }
-// 击打场上的玄铁傀丸（击球加速与角度传动机制）
+// 击打场上的玄铁傀丸（保留既有动能、墙角连击蓄能与任意变向爆射）
 function hitBall(att, box, m) {
   for (const p of projs) {
     if (p.dead || p.kind !== 'ironball' || p.owner !== att.idx || !p.yoyo) continue;
-    const bBox = [p.x - 28, p.y - 28, p.x + 28, p.y + 28];
+    const bBox = [p.x - 32, p.y - 32, p.x + 32, p.y + 32];
     if (overlap(box, bBox)) {
       att.hitDone = true;
       const isDl = att.moveName === 'dl';
       const isCs = att.moveName === 'cs1' || att.moveName === 'cs2';
       const isAir = att.moveName === 'a1' || att.moveName === 'a2';
       const dir = att.face || 1;
+      const nearWall = p.x <= WALL + 150 || p.x >= STAGE_W - WALL - 150;
+      const baseAdd = isCs ? (att.moveName === 'cs2' ? 820 : 540) : (isDl || isAir) ? 420 : 380;
+      const bonus = nearWall ? Math.round(baseAdd * 1.25) : baseAdd;
+      const preservedSpd = typeof ironBallBoost === 'function'
+        ? ironBallBoost(p, 'bat', bonus)
+        : Math.min(6800, Math.max(Math.abs(p.vx || 0), p.kineticSpd || 1450) + bonus);
       p.resting = false; p.yoyoPhase = 'loop'; p.yoyoLeg = 'out'; p.yoyoDir = dir;
-      p.yoyoBoostT = 0.9; p.yoyoDmgT = 0.9; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
-      p.hitCD = 0.08; p.rehit = 0.15; p.unbreakable = true; p.g = 0;
+      p.yoyoBoostT = 1.1; p.yoyoDmgT = 1.2; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
+      p.hitCD = 0.06; p.rehit = 0.14; p.unbreakable = true; p.g = 0;
       if (isDl) {
-        // 下攻击挑球：高抛弧线球
-        p.vx = dir * 1750; p.vy = -120; p.speedTier = 2; p.dmg = 34;
+        // 下攻击挑球：高抛折射，可撞击上方平台或空中目标
+        p.vx = dir * preservedSpd; p.vy = -Math.min(720, 280 + preservedSpd * 0.08); p.dmg = 34;
       } else if (isAir) {
-        // 空中扣杀：斜向砸地剧烈反弹
-        p.vx = dir * 1800; p.vy = 140; p.speedTier = 2; p.dmg = 36;
+        // 空中扣杀：斜向砸地高速反弹
+        p.vx = dir * preservedSpd; p.vy = Math.min(760, 320 + preservedSpd * 0.08); p.dmg = 36;
       } else if (isCs) {
-        // 蓄力斩爆轰：高速重炮，贯穿力极强
-        const spd = att.moveName === 'cs2' ? 2400 : 2000;
-        p.vx = dir * spd; p.vy = 0; p.speedTier = 3; p.dmg = att.moveName === 'cs2' ? 48 : 40;
+        // 蓄力斩爆轰：保留全部动能并叠加巨额推进力，直逼近光速
+        const spd = Math.max(att.moveName === 'cs2' ? 2800 : 2200, preservedSpd);
+        p.kineticSpd = spd; p.vx = dir * spd; p.vy = 0; p.dmg = att.moveName === 'cs2' ? 48 : 40;
         shake = Math.max(shake, att.moveName === 'cs2' ? 14 : 9);
       } else {
-        // 普攻推打：平推强力传动加速
-        p.vx = dir * Math.min(2100, Math.max(1500, Math.abs(p.vx) + 300));
-        p.vy = 0; p.speedTier = 2; p.dmg = 34;
+        // 普攻变向击球：完整保留先前蓄积的动能并继续加速
+        p.vx = dir * Math.max(1650, preservedSpd); p.vy = 0; p.dmg = 34;
       }
-      if (scHas(att, 'qj_geardrive')) { p.yoyoBoostT = 1.1; p.yoyoGearBoost = true; p.dmg = Math.min(52, p.dmg * 1.2); p.yoyoDmgT = 1.1; }
+      if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(p, Math.hypot(p.vx, p.vy));
+      if (scHas(att, 'qj_geardrive')) { p.yoyoBoostT = 1.25; p.yoyoGearBoost = true; p.dmg = Math.min(54, p.dmg * 1.2); p.yoyoDmgT = 1.25; }
       else p.yoyoGearBoost = false;
-      p.bounceCount = 0;
-      ring(p.x, p.y, 65, att.look.slash || '235,165,70', 0.35);
-      for (let i = 0; i < 7; i++) {
-        const a = rand(0, Math.PI * 2), v = rand(120, 280);
-        addP({ type: 'spark', x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rgb: att.look.slash || '235,165,70', life: 0.2, max: 0.2 });
+      p.bounceCount = (p.bounceCount || 0) + 1;
+      if (!RESIM) {
+        const tier = p.kineticTier || 1;
+        const label = tier >= 4 ? '极速 · 破空！' : tier === 3 ? '高能 · 聚势' : '击丸 · 传动';
+        const rgb = tier >= 4 ? '210,175,255' : tier === 3 ? '255,145,85' : '255,215,110';
+        SFX.block();
+        addP({ type: 'text', text: label, x: p.x, y: p.y - 40, life: 0.65, max: 0.65, rgb });
       }
-      SFX.ballHit(); SFX.block();
-      addP({ type: 'text', text: '击丸 · 传动', x: p.x, y: p.y - 40, life: 0.6, max: 0.6, rgb: '255,215,110' });
       return true;
     }
   }

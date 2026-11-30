@@ -10,8 +10,9 @@ Object.assign(SKILLS, {
         spawnProj(f, {
           kind: 'ironball', yoyo: true, yoyoPhase: 'loop', yoyoLeg: 'out', yoyoDir: f.face,
           yoyoCycle: 0, yoyoHitAt: {}, x: f.x + f.face * 40, y: f.y - 58, vx: f.face * 1450, vy: 0,
+          kineticSpd: 1450, kineticEnergy: 0, kineticHoldT: 0, cornerChain: 0, bounceCount: 0, lastBounceAt: -9,
           g: 0, w: 36, h: 36, life: 999999, dmg: 24, kb: [180, -120], stun: 0.24, hs: 0.06, guardDamage: 34, blockGuardDamage: 12,
-          speedTier: 2, resting: false, unbreakable: true, pierce: true, rehit: 0.7
+          speedTier: 1, resting: false, unbreakable: true, pierce: true, rehit: 0.7
         });
         ring(f.x + f.face * 40, f.y - 58, 60, f.look.slash || '235,165,70', 0.3);
         SFX.gear(); SFX.heavy();
@@ -29,9 +30,16 @@ Object.assign(SKILLS, {
       const ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
       if (ball) {
         ball.yoyoPhase = 'lash'; ball.yoyoDir = f.face; ball.yoyoActionT = 0.42; ball.yoyoHitAt = {};
-        ball.dmg = 48; ball.yoyoDmgT = 0.8; ball.speedTier = 3; ball.vy = 0; ball.g = 0;
-        ring(ball.x, ball.y, 100, '255,220,110', 0.35); ring(ball.x, ball.y, 65, f.look.slash || '235,165,70', 0.3);
-        shake = Math.max(shake, 8); SFX.dash();
+        ball.dmg = 48; ball.yoyoDmgT = 0.8; ball.g = 0;
+        if (typeof ironBallBoost === 'function') {
+          const spd = Math.max(2700, ironBallBoost(ball, 'lash', 0));
+          ball.kineticSpd = spd; ball.vx = f.face * spd; ball.vy = clamp((f.y - 58 - ball.y) * 2.5, -240, 240);
+          ironBallSyncKinetic(ball);
+        } else {
+          ball.speedTier = 3; ball.vy = 0;
+        }
+        ring(ball.x, ball.y, 100, ball.speedTier >= 4 ? '230,210,255' : '255,220,110', 0.35); ring(ball.x, ball.y, 65, f.look.slash || '235,165,70', 0.3);
+        shake = Math.max(shake, ball.speedTier >= 4 ? 12 : 8); SFX.dash();
       }
     },
     update(f) { if (f.t >= 0.2) toNeutral(f); },

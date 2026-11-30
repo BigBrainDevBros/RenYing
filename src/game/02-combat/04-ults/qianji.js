@@ -11,10 +11,13 @@ Object.assign(ULTS, {
         ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
       }
       if (ball) {
+        const keepSpd = Math.min(6800, Math.max(2700, (ball.kineticSpd || 2700) + 420));
+        ball.kineticSpd = keepSpd; ball.kineticHoldT = 3.0;
+        if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(ball, keepSpd);
         ball.yoyo = true; ball.yoyoPhase = 'ult-pass'; ball.yoyoDir = f.face || 1; ball.yoyoPasses = 0;
         ball.yoyoArrived = false; ball.yoyoHitAt = {}; ball.yoyoUltDealt = {}; ball.yoyoRange = STAGE_W;
         ball.dmg = 40; ball.kb = [260, -300]; ball.stun = 0.32; ball.hs = 0.08;
-        ball.vx = ball.yoyoDir * 2700; ball.vy = 0; ball.g = 0; ball.unbreakable = true;
+        ball.vx = ball.yoyoDir * keepSpd; ball.vy = 0; ball.g = 0; ball.unbreakable = true;
         ring(ball.x, ball.y, 100, f.look.slash || '235,165,70', 0.4);
       }
       ring(f.x, f.y - 50, 130, '255,225,120', 0.35); SFX.superOn(); SFX.gear();

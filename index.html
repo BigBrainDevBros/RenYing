@@ -10162,7 +10162,8 @@ this.feint = { turn: clock + 0.14, end: clock + 0.34 }; this.dir = to; return;
 }
 const isMayhem = M.mode === 'mayhem' || (typeof mayhemOn === 'function' && mayhemOn());
 const ultWeight = aiModeActionWeight(me, foe, 'special', d) * (isMayhem ? 1.2 : 1) * (cm && cm.ultMul ? cm.ultMul : 1);
-if (me.meter >= 100 && this.ultWouldHit(me, foe, d, false) && Math.random() < Math.min(1, L.ult * (1 - g.ultSave * 0.6) * ultWeight)) { this.press('special'); return; }
+const ultOk = typeof teamUltAllowed !== 'function' || teamUltAllowed(me, foe);
+if (me.meter >= 100 && ultOk && this.ultWouldHit(me, foe, d, false) && Math.random() < Math.min(1, L.ult * (1 - g.ultSave * 0.6) * ultWeight)) { this.press('special'); return; }
 if (Math.random() > L.skill && Math.random() < 0.12) {
 const slot = Math.random() < 0.5 ? 'skill' : 'skill2', F = aiFrame(me, slot);
 const role = (AI_KIT[slot === 'skill' ? me.ch.skill : me.ch.skill2] || {}).role;
@@ -10526,13 +10527,18 @@ else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.
 }
 },
 aiTeamTactics(me, foe, d, to) {
-if (typeof isMulti !== 'function' || !isMulti() || (typeof isRaid === 'function' && isRaid())) return false;
-if (this.L.read < 0.3 || !me.onGround() || !AI_FREE.includes(me.state)) return false;
+if (typeof isMulti !== 'function' || !isMulti()) return false;
+if (this.L.read < 0.25 || !me.onGround() || !AI_FREE.includes(me.state)) return false;
 const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
 const allies = typeof sideFighters === 'function' ? sideFighters(myTeam).filter(a => a !== me && !a.hidden && a.hp > 0) : [];
 const foes = typeof foesOf === 'function' ? foesOf(me).filter(e => !e.hidden && e.hp > 0) : [];
 if (!allies.length) return false;
 const sameFloor = (a, b) => Math.abs(a.y - b.y) < 120;
+const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;
+const myDynRole = typeof teamRoleOf === 'function' ? teamRoleOf(me) : 'main';
+const prof = aiHeroTactic(me.ch.id), role = prof.teamRole || 'skirmisher';
+const hProf = typeof heroTacticProfile === 'function' ? heroTacticProfile(me) : null;
+const tags = (hProf && hProf.tags) || {};
 let foesNear = 0, alliesNear = 0, nearAlly = null, nearAllyD = Infinity;
 for (const e of foes) if (sameFloor(e, me) && Math.abs(e.x - me.x) < 320) foesNear++;
 for (const a of allies) {
@@ -10544,36 +10550,107 @@ if (foesNear >= 2 && alliesNear === 0 && me.hp < me.maxHp * 0.65 && nearAlly && 
 this.dir = Math.sign(nearAlly.x - me.x) || -to;
 return true;
 }
-if (this.L.read >= 0.45 && me.hp > me.maxHp * 0.35 && !this.queue.length) {
-const hurtMate = allies.find(a => sameFloor(a, me) && AI_HURT.includes(a.state) && Math.abs(a.x - me.x) < 280);
-if (hurtMate && Math.abs(foe.x - hurtMate.x) < 200 && d > 110 && this.chance(0.55 * this.L.read)) {
-this.dir = Math.sign(foe.x - me.x) || to;
-return true;
+if (bb && bb.allyUrgent && bb.allyUrgent.idx !== me.idx && me.hp > me.maxHp * 0.30 && !this.queue.length) {
+const urgentAlly = fighterByIdx(bb.allyUrgent.idx);
+const attacker = bb.allyUrgent.byIdx >= 0 ? fighterByIdx(bb.allyUrgent.byIdx) : null;
+if (urgentAlly && urgentAlly.hp > 0 && sameFloor(urgentAlly, me)) {
+const dAlly = Math.abs(urgentAlly.x - me.x);
+if (tags.heal && bb.allyUrgent.hpPct < 0.60) {
+if (me.ch.skill2 === 'luanheal' && me.skill2CD <= 0) {
+if (dAlly < 265) { this.stopAll(); this.press('skill2', 'team_heal_save'); return true; }
+if (dAlly < 620) { this.dir = Math.sign(urgentAlly.x - me.x); return true; }
+}
+if (me.meter >= 100 && (me.ch.ult === 'phoenixchorus' || me.ch.ult === 'moonflow') && dAlly < 340 && this.chance(0.75 * this.L.skill)) {
+this.stopAll(); this.press('special', 'team_ult_heal'); return true;
 }
 }
-const prof = aiHeroTactic(me.ch.id), role = prof.teamRole || 'skirmisher';
-if ((role === 'zoner' || role === 'support') && d < 250) {
+const isPeelOrGuard = myDynRole === 'peel' || myDynRole === 'guard' || dAlly < 280;
+if (isPeelOrGuard && attacker && attacker === foe && attacker.hp > 0 && aiInv(attacker, me) <= 0.05) {
+const foeComboing = ['attack', 'skill', 'charge'].includes(attacker.state) || AI_HURT.includes(urgentAlly.state);
+if (foeComboing && d < 360 && this.chance(0.65 * this.L.read)) {
+const peelSlot = this._pickTeamSkill(me, foe, d, 'peel');
+if (peelSlot) { this.stopAll(); this.press(peelSlot, 'team_peel_interrupt'); this.afterSkill(me, peelSlot); return true; }
+if (d < aiFrame(me, 'l1').max + 20) { this.stopAll(); this.press('light', 'team_peel_jab'); return true; }
+this.dir = to; return true;
+}
+}
+if (myDynRole === 'guard' && attacker && attacker.hp > 0 && dAlly > 130 && dAlly < 520) {
+const midX = (urgentAlly.x + attacker.x) * 0.5;
+if (Math.abs(me.x - midX) > 75) { this.dir = Math.sign(midX - me.x); return true; }
+}
+}
+}
+if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.1 && typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
+if (aiInv(foe, me) <= 0.05) {
+const synSlot = this._pickTeamSkill(me, foe, d, 'burst');
+if (synSlot && this.chance(0.70 * this.L.skill)) {
+this.stopAll(); this.press(synSlot, 'synergy_detonate'); this.afterSkill(me, synSlot); return true;
+}
+if (d <= aiFrame(me, 'l1').max + 10) { this.stopAll(); this.press('light', 'synergy_jab'); return true; }
+if (d < 360 && d > 85 && !this.queue.length) { this.dir = to; return true; }
+}
+}
+if (bb && bb.setupOpp && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx && aiInv(foe, me) <= 0.05 && !this.queue.length) {
+if ((myDynRole === 'main' || myDynRole === 'execute' || myDynRole === 'support') && d < 420 && this.chance(0.58 * this.L.skill)) {
+const followSlot = this._pickTeamSkill(me, foe, d, 'burst');
+if (followSlot) { this.stopAll(); this.press(followSlot, 'team_combo_followup'); this.afterSkill(me, followSlot); return true; }
+}
+}
+if ((myDynRole === 'support' || tags.pull || tags.cc) && !this.queue.length && d < 440 && aiInv(foe, me) <= 0.05) {
+const readyAlly = allies.some(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 340);
+if (readyAlly && this.chance(0.42 * this.L.skill)) {
+const setupSlot = this._pickTeamSkill(me, foe, d, 'setup');
+if (setupSlot) { this.stopAll(); this.press(setupSlot, 'team_setup_cc'); this.afterSkill(me, setupSlot); return true; }
+}
+}
+if (myDynRole === 'execute' && foe.hp < foe.maxHp * 0.34 && aiInv(foe, me) <= 0.05 && !this.queue.length) {
+const finSlot = this._pickTeamSkill(me, foe, d, 'burst');
+if (finSlot && this.chance(0.68 * this.L.skill)) {
+this.stopAll(); this.press(finSlot, 'team_execute_skill'); this.afterSkill(me, finSlot); return true;
+}
+}
+if ((role === 'zoner' || role === 'support' || myDynRole === 'support') && d < 245 && myDynRole !== 'guard') {
 const frontAlly = allies.find(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 210 && ['vanguard', 'skirmisher'].includes(aiHeroTactic(a.ch.id).teamRole));
 if (frontAlly && this.chance(0.55)) { this.dir = -to; return true; }
 }
 const cmT = typeof squadAiMod === 'function' ? squadAiMod(me, foe, d) : null;
 const flankP = 0.18 * this.L.read * (cmT && cmT.flankBias ? Math.max(0.6, cmT.flankBias) : 1);
-if ((role === 'assassin' || role === 'skirmisher' || (cmT && cmT.flankBias > 1.0)) && d > 70 && d < 230 && !this.queue.length && clock > (this.flankCd || 0)) {
+if ((role === 'assassin' || role === 'skirmisher' || myDynRole === 'lure' || myDynRole === 'execute' || (cmT && cmT.flankBias > 1.0)) && d > 70 && d < 230 && !this.queue.length && clock > (this.flankCd || 0)) {
 const sameSideAlly = allies.find(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 190 && Math.sign(a.x - foe.x) === Math.sign(me.x - foe.x));
 if (sameSideAlly && this.chance(Math.min(0.65, flankP))) {
 this.dir = to; this.plan([['jump', 0], ['light', 0.42]]); this.flankCd = clock + 2.2; return true;
 }
 }
-if ((foe.guard || 100) < 30 && d < 200 && this.L.punish >= 0.5 && foe.state === 'block' && this.chance(0.45)) {
+if ((foe.guard || 100) < 30 && d < 200 && this.L.punish >= 0.45 && foe.state === 'block' && this.chance(0.50)) {
 this.startCharge(me, foe, d, 'cs2'); return true;
 }
-if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.0 && typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
-if (d < 260 && me.skillCD <= 0 && this.chance(0.55 * this.L.skill)) {
-this.stopAll(); this.press('skill', 'synergy_detonate'); return true;
-}
-if (d < 340 && d > 90 && !this.queue.length) { this.dir = to; return true; }
-}
 return false;
+},
+_pickTeamSkill(me, foe, d, intent) {
+let best = null, bestScore = 0;
+for (const slot of ['skill', 'skill2']) {
+const id = slot === 'skill' ? me.ch.skill : me.ch.skill2;
+const cd = slot === 'skill' ? me.skillCD : me.skill2CD;
+const K = AI_KIT[id];
+if (!K || cd > 0 || K.role === 'self' || K.role === 'counter') continue;
+if (SKILLS[id] && SKILLS[id].can && !SKILLS[id].can(me)) continue;
+if (K.use && !K.use(me, foe, d, this)) continue;
+if (K.groundOnly && !foe.onGround()) continue;
+const F = aiFrame(me, slot);
+if (!aiInRange(F, d, foe, 20)) continue;
+let sc = (F.dmg || 20);
+if (intent === 'peel') {
+if (K.role === 'rush' || K.role === 'zone' || K.pull || K.anti) sc *= 1.5;
+else if (K.role === 'proj') sc *= 1.25;
+} else if (intent === 'setup') {
+if (K.jail || K.pull || K.role === 'trap' || K.role === 'zone') sc *= 1.8;
+else continue;
+} else if (intent === 'burst') {
+if (K.combo || K.role === 'rush' || K.role === 'proj') sc *= 1.4;
+}
+if (sc > bestScore) { bestScore = sc; best = slot; }
+}
+return best;
 },
 aiRelayAndInk(me, foe, d, to) {
 if (!me.onGround() || !AI_FREE.includes(me.state) || this.L.read < 0.35 || clock < (this.relayInkNext || 0)) return false;
@@ -28287,7 +28364,7 @@ const leaderTarget = playerF && (playerF.lockIdx >= 0 ? fighterByIdx(playerF.loc
 if ((order === 'focus' || roleId === 'main') && leaderTarget && !leaderTarget.hidden && leaderTarget.hp > 0 && list.includes(leaderTarget)) {
 f.target = leaderTarget; return leaderTarget;
 }
-if (order === 'protect' && playerF && !playerF.hidden && playerF.hp > 0) {
+if ((order === 'protect' || roleId === 'guard') && playerF && !playerF.hidden && playerF.hp > 0) {
 let nearP = list[0], minD = distance(nearP, playerF);
 for (let i = 1; i < list.length; i++) { const d = distance(list[i], playerF); if (d < minD) { nearP = list[i]; minD = d; } }
 f.target = nearP; return nearP;
@@ -28296,6 +28373,10 @@ if (order === 'spread') {
 const pick = list[(Math.floor(f.idx / 2)) % list.length];
 if (pick) { f.target = pick; return pick; }
 }
+}
+if (!isRaid() && typeof teamPickTarget === 'function') {
+const coopTgt = teamPickTarget(f, list);
+if (coopTgt) { f.target = coopTgt; return coopTgt; }
 }
 if (!isRaid()) {
 const mate = is2v2() ? fighterByIdx(f.idx ^ 2) : sideFighters(myTeam).find(m => m !== f && m.hp > 0 && m.hp < m.maxHp * 0.3);
@@ -28984,7 +29065,7 @@ M.stage = null;
 M.towerFloor = 0; M.towerHero = 0; M.towerDone = false; M.towerNext = null; M.towerStage = null;
 M.tag3Assist = null; M.tag3BenchHp = null;
 M.inkZones = []; M.synergyCount = 0;
-M.cmd = null; M.mapEnv = null; M.reviewReady = false;
+M.cmd = null; M.aiTeam = null; M.mapEnv = null; M.reviewReady = false;
 if (!keep.buffs) { M.hasBuffs = false; M.competitiveScrolls = null; }
 if (!keep.tournament) M.tournament = null;
 if (!keep.map) M.map = null;
@@ -29033,6 +29114,7 @@ const defOrd = ({ spear: 'focus', wall: 'protect', raid: 'spread', auto: 'auto' 
 M.squadOrders = [defOrd, 'auto', 'auto', 'auto'];
 M.squadAuto = [{}, {}, {}, {}];
 M.squadAutoT = -9;
+M.aiTeam = null;
 M.teamFormation = ['auto', 'auto', 'auto', 'auto'];
 M.teamFocus = [-1, -1, -1, -1];
 M.teamRoles = new Array(MAX_FIGHTERS).fill(0);
@@ -33231,6 +33313,7 @@ for (let i = 0; i < fs.length; i++) { const f = fs[i]; if (!f.hidden && f.hp > 0
 }
 if (M.cmd) cmdTick();   // 团战的统帅：观察对面、电脑统帅换战术（22-modes-17-command/）
 else if (typeof squadAutoTick === 'function') squadAutoTick();   // 没有统帅的多人局：「智策」自动战术每 0.5 秒重算一次
+if (typeof teamAiTick === 'function') teamAiTick();   // 全队共享战术黑板、六大职责动态分工与策略自适应（每 0.25 秒更新一次）
 if (!ROLL.on && !REPLAY.on) {
 for (let i = 0; i < fs.length; i++) { if (fs[i].ctrl === human[0]) { secretThink(fs[i]); break; } }
 }
@@ -52599,11 +52682,15 @@ const CMD_ORDER = ['spear', 'wall', 'raid'];
 const CMD_UI_ORDER = ['auto', 'spear', 'wall', 'raid'];
 const CMD_BEATEN_BY = { wall: 'spear', raid: 'wall', spear: 'raid' };   // 谁克它
 const CMD_ROLES = [
-{ id: 'auto', n: '自由', g: '' },
-{ id: 'main', n: '主攻', g: '攻' },
-{ id: 'lure', n: '牵制', g: '牵' },
-{ id: 'peel', n: '破连', g: '缠' },
+{ id: 'auto',    n: '自由', g: '' },
+{ id: 'main',    n: '主攻', g: '攻' },
+{ id: 'lure',    n: '牵制', g: '牵' },
+{ id: 'peel',    n: '破连', g: '破' },
+{ id: 'guard',   n: '保护', g: '护' },
+{ id: 'support', n: '支援', g: '援' },
+{ id: 'execute', n: '收割', g: '斩' },
 ];
+const CMD_ROLE_IDS = ['main', 'lure', 'peel', 'guard', 'support', 'execute'];
 const CMD_FORMATIONS = [
 { id: 'auto', n: '自由阵型', sub: '依战术自然站位' },
 { id: 'group', n: '抱团集结', sub: '全队向队伍中心靠拢' },
@@ -52613,30 +52700,34 @@ const CMD_FORMATIONS = [
 const CMD_HP_BONUS = 1.35;
 const CMD_BEAT_MUL = 1.18, CMD_BEATEN_MUL = 0.88;
 const HERO_TACTIC_PROFILE = {
-qingfeng:   { arch: 'skirmisher', prefRole: 'main', rangeBand: 0.96, peel: 0.55, burst: 0.82, flank: 0.68, retreatHp: 0.26, synergy: ['cc', 'vanguard'], stanceAggr: 1.08 },
-feiying:    { arch: 'assassin',   prefRole: 'lure', rangeBand: 0.86, peel: 0.35, burst: 0.90, flank: 0.96, retreatHp: 0.32, synergy: ['vanguard', 'cc'], stanceAggr: 1.12 },
-tieshan:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.82, peel: 0.94, burst: 0.66, flank: 0.25, retreatHp: 0.18, synergy: ['zoner', 'assassin'], stanceAggr: 0.92 },
-lingshuang: { arch: 'skirmisher', prefRole: 'peel', rangeBand: 1.12, peel: 0.78, burst: 0.72, flank: 0.52, retreatHp: 0.28, synergy: ['zoner', 'vanguard'], stanceAggr: 1.04 },
-liuyun:     { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.16, peel: 0.45, burst: 0.70, flank: 0.86, retreatHp: 0.34, synergy: ['vanguard', 'cc'], stanceAggr: 1.06 },
-leiming:    { arch: 'skirmisher', prefRole: 'main', rangeBand: 0.90, peel: 0.76, burst: 0.86, flank: 0.64, retreatHp: 0.22, synergy: ['cc', 'support'], stanceAggr: 1.10 },
-moyu:       { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.24, peel: 0.58, burst: 0.76, flank: 0.42, retreatHp: 0.36, synergy: ['vanguard', 'cc'], stanceAggr: 1.00 },
-yuehua:     { arch: 'support',    prefRole: 'peel', rangeBand: 1.08, peel: 0.86, burst: 0.56, flank: 0.40, retreatHp: 0.34, synergy: ['skirmisher', 'vanguard'], stanceAggr: 0.95 },
-yanling:    { arch: 'assassin',   prefRole: 'lure', rangeBand: 1.06, peel: 0.32, burst: 0.84, flank: 0.94, retreatHp: 0.35, synergy: ['vanguard', 'cc'], stanceAggr: 1.10 },
-yuxiao:     { arch: 'zoner',      prefRole: 'peel', rangeBand: 1.20, peel: 0.74, burst: 0.68, flank: 0.45, retreatHp: 0.36, synergy: ['vanguard', 'support'], stanceAggr: 0.98 },
-zuixian:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.90, peel: 0.88, burst: 0.74, flank: 0.46, retreatHp: 0.20, synergy: ['assassin', 'zoner'], stanceAggr: 1.02 },
-gouchen:    { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.95, peel: 0.90, burst: 0.78, flank: 0.55, retreatHp: 0.22, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.05 },
-lingque:    { arch: 'assassin',   prefRole: 'main', rangeBand: 1.00, peel: 0.42, burst: 0.95, flank: 0.90, retreatHp: 0.30, synergy: ['cc', 'vanguard'], stanceAggr: 1.12 },
-liying:     { arch: 'assassin',   prefRole: 'lure', rangeBand: 1.04, peel: 0.48, burst: 0.82, flank: 0.92, retreatHp: 0.32, synergy: ['vanguard', 'zoner'], stanceAggr: 1.06 },
-cixian:     { arch: 'controller', prefRole: 'peel', rangeBand: 1.08, peel: 0.84, burst: 0.80, flank: 0.56, retreatHp: 0.28, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.04 },
-qianji:     { arch: 'controller', prefRole: 'lure', rangeBand: 1.16, peel: 0.62, burst: 0.78, flank: 0.62, retreatHp: 0.30, synergy: ['vanguard', 'zoner'], stanceAggr: 1.05 },
-chixiao:    { arch: 'skirmisher', prefRole: 'main', rangeBand: 1.02, peel: 0.64, burst: 0.88, flank: 0.60, retreatHp: 0.24, synergy: ['cc', 'support'], stanceAggr: 1.10 },
-xuanji:     { arch: 'zoner',      prefRole: 'lure', rangeBand: 1.22, peel: 0.70, burst: 0.82, flank: 0.48, retreatHp: 0.34, synergy: ['vanguard', 'assassin'], stanceAggr: 1.02 },
-qingluan:   { arch: 'support',    prefRole: 'peel', rangeBand: 1.15, peel: 0.92, burst: 0.52, flank: 0.50, retreatHp: 0.38, synergy: ['vanguard', 'skirmisher'], stanceAggr: 0.90 },
-xuanwu:     { arch: 'vanguard',   prefRole: 'peel', rangeBand: 0.88, peel: 0.96, burst: 0.68, flank: 0.22, retreatHp: 0.16, synergy: ['zoner', 'support'], stanceAggr: 0.94 },
+qingfeng:   { arch: 'skirmisher', prefRole: 'main',    rangeBand: 0.96, peel: 0.68, burst: 0.84, flank: 0.68, retreatHp: 0.26, synergy: ['cc', 'vanguard'],    stanceAggr: 1.08, roles: { main: 0.92, lure: 0.68, peel: 0.68, guard: 0.52, support: 0.56, execute: 0.84 }, tags: { cc: 1, anti: 1, rush: 1 } },
+feiying:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 0.86, peel: 0.42, burst: 0.92, flank: 0.96, retreatHp: 0.32, synergy: ['vanguard', 'cc'],    stanceAggr: 1.12, roles: { main: 0.78, lure: 0.88, peel: 0.42, guard: 0.28, support: 0.36, execute: 0.96 }, tags: { rush: 1, proj: 1, burst: 1 } },
+tieshan:    { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.82, peel: 0.94, burst: 0.66, flank: 0.25, retreatHp: 0.18, synergy: ['zoner', 'assassin'], stanceAggr: 0.92, roles: { main: 0.72, lure: 0.36, peel: 0.92, guard: 0.96, support: 0.62, execute: 0.48 }, tags: { armor: 1, cc: 1, anti: 1 } },
+lingshuang: { arch: 'skirmisher', prefRole: 'peel',    rangeBand: 1.12, peel: 0.84, burst: 0.74, flank: 0.56, retreatHp: 0.28, synergy: ['zoner', 'vanguard'], stanceAggr: 1.04, roles: { main: 0.76, lure: 0.84, peel: 0.86, guard: 0.76, support: 0.64, execute: 0.70 }, tags: { reflect: 1, rush: 1, zone: 1 } },
+liuyun:     { arch: 'zoner',      prefRole: 'lure',    rangeBand: 1.16, peel: 0.52, burst: 0.72, flank: 0.86, retreatHp: 0.34, synergy: ['vanguard', 'cc'],    stanceAggr: 1.06, roles: { main: 0.68, lure: 0.92, peel: 0.52, guard: 0.38, support: 0.76, execute: 0.76 }, tags: { proj: 1, air: 1, rush: 1 } },
+leiming:    { arch: 'skirmisher', prefRole: 'main',    rangeBand: 0.90, peel: 0.84, burst: 0.88, flank: 0.64, retreatHp: 0.22, synergy: ['cc', 'support'],     stanceAggr: 1.10, roles: { main: 0.88, lure: 0.60, peel: 0.86, guard: 0.72, support: 0.58, execute: 0.82 }, tags: { counter: 1, reflect: 1, rush: 1 } },
+moyu:       { arch: 'zoner',      prefRole: 'lure',    rangeBand: 1.24, peel: 0.64, burst: 0.78, flank: 0.44, retreatHp: 0.36, synergy: ['vanguard', 'cc'],    stanceAggr: 1.00, roles: { main: 0.66, lure: 0.94, peel: 0.64, guard: 0.42, support: 0.84, execute: 0.72 }, tags: { trap: 1, proj: 1, cc: 1 } },
+yuehua:     { arch: 'support',    prefRole: 'support', rangeBand: 1.08, peel: 0.82, burst: 0.58, flank: 0.42, retreatHp: 0.34, synergy: ['skirmisher', 'vanguard'], stanceAggr: 0.95, roles: { main: 0.52, lure: 0.64, peel: 0.80, guard: 0.88, support: 0.94, execute: 0.48 }, tags: { heal: 1, counter: 1, proj: 1 } },
+yanling:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 1.06, peel: 0.38, burst: 0.86, flank: 0.94, retreatHp: 0.35, synergy: ['vanguard', 'cc'],    stanceAggr: 1.10, roles: { main: 0.72, lure: 0.86, peel: 0.38, guard: 0.26, support: 0.44, execute: 0.94 }, tags: { air: 1, rush: 1, proj: 1 } },
+yuxiao:     { arch: 'zoner',      prefRole: 'support', rangeBand: 1.20, peel: 0.82, burst: 0.70, flank: 0.46, retreatHp: 0.36, synergy: ['vanguard', 'support'], stanceAggr: 0.98, roles: { main: 0.60, lure: 0.86, peel: 0.84, guard: 0.70, support: 0.90, execute: 0.58 }, tags: { cc: 1, proj: 1, reflect: 1 } },
+zuixian:    { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.90, peel: 0.88, burst: 0.74, flank: 0.46, retreatHp: 0.20, synergy: ['assassin', 'zoner'], stanceAggr: 1.02, roles: { main: 0.70, lure: 0.52, peel: 0.88, guard: 0.90, support: 0.82, execute: 0.56 }, tags: { cc: 1, jail: 1, armor: 1 } },
+gouchen:    { arch: 'vanguard',   prefRole: 'peel',    rangeBand: 0.95, peel: 0.92, burst: 0.78, flank: 0.55, retreatHp: 0.22, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.05, roles: { main: 0.76, lure: 0.62, peel: 0.92, guard: 0.86, support: 0.84, execute: 0.66 }, tags: { pull: 1, cc: 1, reflect: 1 } },
+lingque:    { arch: 'assassin',   prefRole: 'execute', rangeBand: 1.00, peel: 0.46, burst: 0.96, flank: 0.90, retreatHp: 0.30, synergy: ['cc', 'vanguard'],    stanceAggr: 1.12, roles: { main: 0.90, lure: 0.74, peel: 0.46, guard: 0.30, support: 0.42, execute: 0.98 }, tags: { burst: 1, rush: 1, proj: 1 } },
+liying:     { arch: 'assassin',   prefRole: 'lure',    rangeBand: 1.04, peel: 0.64, burst: 0.82, flank: 0.94, retreatHp: 0.32, synergy: ['vanguard', 'zoner'], stanceAggr: 1.06, roles: { main: 0.74, lure: 0.94, peel: 0.68, guard: 0.40, support: 0.52, execute: 0.86 }, tags: { flank: 1, burst: 1 } },
+cixian:     { arch: 'controller', prefRole: 'support', rangeBand: 1.08, peel: 0.88, burst: 0.80, flank: 0.56, retreatHp: 0.28, synergy: ['assassin', 'skirmisher'], stanceAggr: 1.04, roles: { main: 0.74, lure: 0.82, peel: 0.90, guard: 0.74, support: 0.92, execute: 0.68 }, tags: { pull: 1, cc: 1, zone: 1 } },
+qianji:     { arch: 'controller', prefRole: 'lure',    rangeBand: 1.16, peel: 0.68, burst: 0.80, flank: 0.64, retreatHp: 0.30, synergy: ['vanguard', 'zoner'], stanceAggr: 1.05, roles: { main: 0.74, lure: 0.90, peel: 0.68, guard: 0.50, support: 0.84, execute: 0.80 }, tags: { proj: 1, cc: 1, guardBreak: 1 } },
+chixiao:    { arch: 'skirmisher', prefRole: 'main',    rangeBand: 1.02, peel: 0.70, burst: 0.90, flank: 0.62, retreatHp: 0.24, synergy: ['cc', 'support'],     stanceAggr: 1.10, roles: { main: 0.94, lure: 0.66, peel: 0.70, guard: 0.62, support: 0.56, execute: 0.86 }, tags: { rush: 1, burst: 1, anti: 1 } },
+xuanji:     { arch: 'zoner',      prefRole: 'support', rangeBand: 1.22, peel: 0.78, burst: 0.82, flank: 0.50, retreatHp: 0.34, synergy: ['vanguard', 'assassin'], stanceAggr: 1.02, roles: { main: 0.72, lure: 0.88, peel: 0.80, guard: 0.54, support: 0.90, execute: 0.76 }, tags: { pull: 1, cc: 1, proj: 1 } },
+qingluan:   { arch: 'support',    prefRole: 'support', rangeBand: 1.15, peel: 0.80, burst: 0.52, flank: 0.50, retreatHp: 0.38, synergy: ['vanguard', 'skirmisher'], stanceAggr: 0.90, roles: { main: 0.44, lure: 0.66, peel: 0.78, guard: 0.90, support: 0.98, execute: 0.42 }, tags: { heal: 1, proj: 1, cc: 1 } },
+xuanwu:     { arch: 'vanguard',   prefRole: 'guard',   rangeBand: 0.88, peel: 0.94, burst: 0.68, flank: 0.22, retreatHp: 0.16, synergy: ['zoner', 'support'],  stanceAggr: 0.94, roles: { main: 0.68, lure: 0.34, peel: 0.94, guard: 0.98, support: 0.66, execute: 0.44 }, tags: { armor: 1, guardBreak: 1, cc: 1 } },
+};
+const _DEFAULT_TACTIC_PROFILE = {
+arch: 'skirmisher', prefRole: 'main', rangeBand: 1.0, peel: 0.55, burst: 0.72, flank: 0.55, retreatHp: 0.28, synergy: [], stanceAggr: 1.0,
+roles: { main: 0.75, lure: 0.65, peel: 0.60, guard: 0.55, support: 0.55, execute: 0.65 }, tags: {},
 };
 function heroTacticProfile(f) {
 const id = f && f.ch && f.ch.id;
-return HERO_TACTIC_PROFILE[id] || { arch: 'skirmisher', prefRole: 'main', rangeBand: 1.0, peel: 0.55, burst: 0.72, flank: 0.55, retreatHp: 0.28, synergy: [], stanceAggr: 1.0 };
+return HERO_TACTIC_PROFILE[id] || _DEFAULT_TACTIC_PROFILE;
 }
 let defaultTeamTactic = 'auto';
 try {
@@ -53157,6 +53248,12 @@ sc.spear += 1.9;
 if (reason === '均衡协同') reason = '锋矢破壁';
 }
 }
+const adapt = typeof teamAdaptBias === 'function' ? teamAdaptBias(t) : null;
+if (adapt) {
+if (adapt.posture === 'regroup') { sc.wall += 1.65; if (reason === '均衡协同') reason = adapt.reason; }
+else if (adapt.posture === 'counter') { sc.raid += 1.45; if (reason === '均衡协同') reason = adapt.reason; }
+else if (adapt.posture === 'press') { sc.spear += 1.25; }
+}
 let best = 'spear';
 if (sc.wall > sc[best]) best = 'wall';
 if (sc.raid > sc[best]) best = 'raid';
@@ -53227,24 +53324,19 @@ const C = M.cmd; if (!C) return 'auto';
 if (C.role[f.idx]) return CMD_ROLES[C.role[f.idx]].id;
 const t = fighterTeam(f), tac = cmdTacticOf(t);
 if (!tac) return 'auto';
+if (typeof teamAiBoard === 'function') {
+const bb = teamAiBoard(t);
+if (bb && bb.roles && bb.roles[f.idx]) return bb.roles[f.idx];
+}
 const prof = heroTacticProfile(f);
 const hpPct = f.hp / Math.max(1, f.maxHp);
 if (hpPct < prof.retreatHp + 0.08 && prof.arch !== 'vanguard') return 'lure';
 const cmdr = cmdFighter(t);
 const allyInDanger = sideFighters(t).some(m => m !== f && !m.hidden && m.hp > 0 && (clock - (m.cmdHitT || -99) < 0.85) && (m === cmdr || m.hp < m.maxHp * 0.45 || heroTacticProfile(m).arch === 'support'));
 if (allyInDanger && prof.peel >= 0.72) return 'peel';
-if (tac === 'spear') {
-if (prof.burst >= 0.78 || prof.arch === 'skirmisher' || prof.arch === 'assassin') return 'main';
-return prof.peel >= 0.80 ? 'peel' : 'main';
-}
-if (tac === 'wall') {
-if (prof.peel >= 0.68 || prof.arch === 'vanguard' || prof.arch === 'support' || prof.arch === 'controller') return 'peel';
-return 'lure';
-}
-if (tac === 'raid') {
-if (prof.flank >= 0.62 || prof.arch === 'assassin' || prof.arch === 'zoner') return 'lure';
-return prof.peel >= 0.82 ? 'peel' : 'main';
-}
+if (tac === 'spear') return prof.prefRole === 'execute' ? 'execute' : (prof.burst >= 0.76 ? 'main' : (prof.arch === 'support' ? 'support' : 'main'));
+if (tac === 'wall') return prof.arch === 'vanguard' ? 'guard' : (prof.arch === 'support' ? 'support' : (prof.peel >= 0.68 ? 'peel' : 'lure'));
+if (tac === 'raid') return prof.prefRole === 'execute' ? 'execute' : (prof.flank >= 0.62 || prof.arch === 'zoner' ? 'lure' : 'main');
 return prof.prefRole || 'auto';
 }
 const cmdAlive = (e, list) => e && !e.hidden && e.hp > 0 && list.includes(e);
@@ -53339,9 +53431,15 @@ const tac = cmdTacticOf(t), role = cmdRoleOf(f);
 if (!tac && role === 'auto') return null;
 if (f.cmdTgt >= 0 && clock < f.cmdTgtT) { const c = FIGHTERS[f.cmdTgt]; if (cmdAlive(c, list)) return c; }
 const focus = cmdFocusOf(t, list, distance);
+const manualRole = C.role[f.idx] ? CMD_ROLES[C.role[f.idx]].id : '';
+const bb = typeof teamAiBoard === 'function' ? teamAiBoard(t) : null;
+const bbPick = (!manualRole && typeof teamPickTarget === 'function') ? teamPickTarget(f, list) : null;
 let pick = null;
 if (role === 'main') pick = focus;
-else if (role === 'peel') pick = cmdPeelTarget(f, list, distance) || (tac === 'wall' ? cmdWallTarget(f, list, distance) : null) || focus;
+else if (role === 'peel') pick = cmdPeelTarget(f, list, distance) || (bb && bb.allyUrgent && bb.allyUrgent.byIdx >= 0 && cmdAlive(FIGHTERS[bb.allyUrgent.byIdx], list) ? FIGHTERS[bb.allyUrgent.byIdx] : null) || (tac === 'wall' ? cmdWallTarget(f, list, distance) : null) || focus;
+else if (role === 'guard') pick = cmdPeelTarget(f, list, distance) || cmdWallTarget(f, list, distance) || bbPick || focus;
+else if (role === 'execute') pick = (bb && bb.execTarget >= 0 && cmdAlive(FIGHTERS[bb.execTarget], list) ? FIGHTERS[bb.execTarget] : null) || bbPick || focus;
+else if (role === 'support') pick = bbPick || cmdPeelTarget(f, list, distance) || focus;
 else if (role === 'lure') pick = cmdLureTarget(f, list, focus, distance);
 else if (tac === 'spear') pick = focus;
 else if (tac === 'raid') pick = cmdRaidTarget(f, list, distance);
@@ -53389,22 +53487,59 @@ m.skillMul *= 1.24;
 m.ultMul *= 1.08;
 m.flankBias *= 1.45;
 }
+const tIdx = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+const bb = typeof teamAiBoard === 'function' ? teamAiBoard(tIdx) : null;
 if (role === 'main') {
-m.aggr *= 1.14;
-m.skillMul *= 1.14;
+m.aggr *= 1.16;
+m.range *= 0.94;
+m.skillMul *= 1.16;
 m.comboSync = true;
 } else if (role === 'lure') {
 m.aggr *= 0.88;
-m.range *= 1.14;
+m.range *= 1.16;
 m.block += 0.14;
-m.flankBias *= 1.25;
+m.flankBias *= 1.28;
 } else if (role === 'peel') {
-m.aggr *= 1.18;
+m.aggr *= 1.20;
 m.block += 0.12;
 m.peelUrgent = true;
-if (foe && allies.some(a => a !== me && !a.hidden && a.hp > 0 && clock - (a.cmdHitT || -99) < 0.85 && a.cmdHitBy === foe.idx)) {
-m.skillMul *= 1.35;
-m.aggr *= 1.2;
+const hittingAlly = foe && ((bb && bb.allyUrgent && bb.allyUrgent.byIdx === foe.idx) || allies.some(a => a !== me && !a.hidden && a.hp > 0 && clock - (a.cmdHitT || -99) < 0.85 && a.cmdHitBy === foe.idx));
+if (hittingAlly) {
+m.skillMul *= 1.38;
+m.aggr *= 1.22;
+}
+} else if (role === 'guard') {
+m.aggr *= 0.96;
+m.block += 0.24;
+m.peelUrgent = true;
+const prot = (bb && bb.allyUrgent && bb.allyUrgent.idx !== me.idx) ? fighterByIdx(bb.allyUrgent.idx) : anchor;
+if (prot && prot !== me && prot.hp > 0 && !prot.hidden && Math.abs(me.x - prot.x) > 230 && d > 190) {
+m.dir = Math.sign(prot.x - me.x);
+}
+} else if (role === 'support') {
+m.aggr *= 0.94;
+m.range *= 1.10;
+m.skillMul *= 1.26;
+m.comboSync = true;
+if (bb && bb.setupOpp && foe && bb.setupOpp.foeIdx === foe.idx) m.skillMul *= 1.22;
+} else if (role === 'execute') {
+m.aggr *= 1.24;
+m.range *= 0.88;
+m.skillMul *= 1.26;
+m.ultMul *= 1.32;
+m.flankBias *= 1.30;
+m.comboSync = true;
+if (foe && foe.hp < foe.maxHp * 0.36) { m.aggr *= 1.15; m.skillMul *= 1.20; }
+}
+if (bb && bb.setupOpp && foe && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx) {
+m.skillMul *= 1.24;
+m.comboSync = true;
+}
+if (bb && bb.adapt && bb.adapt.posture === 'regroup' && !m.dir && d > 260) {
+const aliveM = allies.filter(x => !x.hidden && x.hp > 0);
+if (aliveM.length > 1) {
+const cx = aliveM.reduce((s, x) => s + x.x, 0) / aliveM.length;
+if (Math.abs(me.x - cx) > 220) m.dir = Math.sign(cx - me.x);
 }
 }
 const retreatTh = prof.retreatHp * (tac === 'wall' ? 1.28 : tac === 'raid' ? 1.15 : 0.65);
@@ -53455,8 +53590,8 @@ let tac = ({ focus: 'spear', protect: 'wall', spread: 'raid' }[ord]) || null;
 if (ord === 'auto') {
 const cached = M.squadAuto && M.squadAuto[t] && M.squadAuto[t].sub ? M.squadAuto[t] : squadAdaptiveCompute(t);   // 只读：重算在 squadAutoTick
 tac = cached.sub || 'spear';
-if (role === 'auto') role = heroTacticProfile(me).prefRole;
 }
+if (role === 'auto') role = typeof teamRoleOf === 'function' ? teamRoleOf(me) : heroTacticProfile(me).prefRole;
 const allies = sideFighters(t);
 const leader = allies.find(x => !x.hidden && x.hp > 0 && !cpuTeamwork(x)) || allies[0];
 return buildTacticAiMod(me, foe, d, tac, role, fm, leader, allies);
@@ -53550,6 +53685,444 @@ const roleId = sel ? C.role[sel.idx] : (C.role.some((r, i) => r && fighterTeam(F
 ctx.fillStyle = '#ffeb96';
 ctx.fillText(`[Y] ${sel ? cvT(sel.look.name) : cvT('全队')}  [N] ${roleId >= 0 ? cvT(CMD_ROLES[roleId].n) : cvT('各异')}`, px + 8, py + 66);
 ctx.restore();
+}
+const TEAM_AI_INTERVAL = 0.25;
+const TEAM_ADAPT_WINDOW = 3.5;
+const TEAM_HURT_STATES = ['hitstun', 'launched', 'knockdown', 'held'];
+function teamAiCreateSlot() {
+return {
+roles: {},        // fighterIdx -> roleId ('main'|'lure'|'peel'|'guard'|'support'|'execute')
+roleAt: {},       // fighterIdx -> last role switch clock
+targets: {},      // fighterIdx -> enemyIdx
+load: {},         // enemyIdx -> number of AI teammates assigned
+ultReserved: {},  // enemyIdx -> allyIdx currently casting ult on this foe
+allyUrgent: null, // { idx, byIdx, reason, hpPct, score }
+setupOpp: null,   // { foeIdx, byIdx, heroId, kind, score }
+execTarget: -1,   // enemyIdx best for 'execute' (收割)
+focusTarget: -1,  // enemyIdx primary focus for 'main' (主攻)
+adapt: {
+t: 0,
+prevDiff: 0,
+delta: 0,
+stalled: 0,
+posture: 'balanced', // 'press' | 'balanced' | 'regroup' | 'counter'
+reason: '均衡协同',
+},
+};
+}
+function teamAiEnsure() {
+if (!M.aiTeam || !Array.isArray(M.aiTeam.teams)) {
+M.aiTeam = { t: -9, teams: [teamAiCreateSlot(), teamAiCreateSlot(), teamAiCreateSlot(), teamAiCreateSlot()] };
+}
+return M.aiTeam;
+}
+function teamAiBoard(t) {
+if (!M || !M.aiTeam || !Array.isArray(M.aiTeam.teams)) return null;
+return M.aiTeam.teams[t] || null;
+}
+function teamManualRoleIdx(f) {
+if (!f) return 0;
+if (M.cmd && M.cmd.role && M.cmd.role[f.idx]) return M.cmd.role[f.idx];
+if (M.teamRoles && M.teamRoles[f.idx]) return M.teamRoles[f.idx];
+return 0;
+}
+function teamRoleOf(f) {
+if (!f) return 'main';
+const manual = teamManualRoleIdx(f);
+if (manual && CMD_ROLES[manual]) return CMD_ROLES[manual].id;
+const t = typeof fighterTeam === 'function' ? fighterTeam(f) : (f.idx % 2);
+const bb = teamAiBoard(t);
+if (bb && bb.roles && bb.roles[f.idx]) return bb.roles[f.idx];
+return heroTacticProfile(f).prefRole || 'main';
+}
+function teamActiveTactic(t) {
+if (M.cmd && typeof cmdTacticOf === 'function') return cmdTacticOf(t) || 'spear';
+if (typeof isRaid === 'function' && isRaid()) return 'spear';
+const ord = (M.squadOrders && M.squadOrders[t]) || 'auto';
+if (ord === 'focus') return 'spear';
+if (ord === 'protect') return 'wall';
+if (ord === 'spread') return 'raid';
+return (M.squadAuto && M.squadAuto[t] && M.squadAuto[t].sub) || 'spear';
+}
+function teamAdaptBias(t) {
+const bb = teamAiBoard(t);
+if (!bb || !bb.adapt) return null;
+return bb.adapt;
+}
+function teamDist(a, b, layered) {
+return layered ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 2 : Math.abs(a.x - b.x);
+}
+function teamScoreRoles(f, prof, bb, tac, demand, mates, foes, layered) {
+const base = prof.roles || _DEFAULT_TACTIC_PROFILE.roles;
+const tags = prof.tags || {};
+const hpPct = f.hp / Math.max(1, f.maxHp);
+const guardPct = (f.guard || 0) / Math.max(1, f.maxGuard || 100);
+const qReady = (f.skillCD || 0) <= 0.35;
+const rReady = (f.skill2CD || 0) <= 0.35;
+const ultReady = (f.meter || 0) >= 85;
+const qKit = (typeof AI_KIT !== 'undefined' && f.ch && AI_KIT[f.ch.skill]) || {};
+const rKit = (typeof AI_KIT !== 'undefined' && f.ch && AI_KIT[f.ch.skill2]) || {};
+const hasReadyPeel = (qReady && (qKit.role === 'counter' || qKit.role === 'zone' || qKit.pull || qKit.anti || tags.cc))
+|| (rReady && (rKit.role === 'counter' || rKit.role === 'zone' || rKit.pull || rKit.anti || tags.cc));
+const hasReadyHeal = (tags.heal && (rReady || ultReady));
+const hasReadySetup = (qReady && (qKit.jail || qKit.pull || qKit.role === 'trap' || tags.cc))
+|| (rReady && (rKit.jail || rKit.pull || rKit.role === 'zone' || tags.cc));
+const hasReadyBurst = (qReady && (qKit.role === 'rush' || qKit.role === 'proj'))
+|| (rReady && (rKit.role === 'rush' || rKit.role === 'proj')) || ultReady;
+const hasSynergyMate = typeof hasCrossHeroSynergyPair === 'function'
+&& mates.some(m => m !== f && m.ch && f.ch && hasCrossHeroSynergyPair(f.ch.id, m.ch.id));
+const scores = {
+main:    (base.main || 0.7) * (demand.main || 1),
+lure:    (base.lure || 0.6) * (demand.lure || 1),
+peel:    (base.peel || 0.6) * (demand.peel || 1),
+guard:   (base.guard || 0.55) * (demand.guard || 1),
+support: (base.support || 0.55) * (demand.support || 1),
+execute: (base.execute || 0.65) * (demand.execute || 1),
+};
+if (hpPct < prof.retreatHp + 0.10) {
+scores.main -= 0.34;
+scores.guard -= (prof.arch === 'vanguard' ? 0.08 : 0.30);
+scores.lure += 0.24;
+if (tags.heal || prof.arch === 'support') scores.support += 0.20;
+} else if (hpPct > 0.70 && guardPct > 0.55) {
+scores.main += 0.08;
+if (prof.arch === 'vanguard') scores.guard += 0.14;
+}
+if (hasReadyPeel) scores.peel += 0.18;
+if (hasReadyHeal) scores.support += 0.32;
+if (hasReadySetup) scores.support += 0.14;
+if (hasSynergyMate) scores.support += 0.12;
+if (hasReadyBurst && bb.execTarget >= 0) scores.execute += 0.20;
+if (ultReady) { scores.main += 0.10; scores.execute += 0.12; }
+if (tags.armor && (qReady || rReady)) scores.guard += 0.16;
+if (bb.allyUrgent && bb.allyUrgent.idx !== f.idx) {
+const ally = fighterByIdx(bb.allyUrgent.idx);
+if (ally && ally.hp > 0) {
+const da = teamDist(f, ally, layered);
+if (da < 360) {
+scores.peel += 0.24;
+scores.guard += 0.20;
+if (tags.heal) scores.support += 0.22;
+}
+}
+}
+if (bb.execTarget >= 0) {
+const ex = fighterByIdx(bb.execTarget);
+if (ex && ex.hp > 0 && teamDist(f, ex, layered) < 480) {
+scores.execute += 0.26;
+}
+}
+if (bb.setupOpp && bb.setupOpp.kind === 'cross_synergy' && typeof hasCrossHeroSynergyPair === 'function'
+&& f.ch && hasCrossHeroSynergyPair(f.ch.id, bb.setupOpp.heroId)) {
+scores.support += 0.22;
+scores.main += 0.18;
+}
+const prevRole = bb.roles[f.idx];
+const emergency = (bb.allyUrgent && bb.allyUrgent.score >= 65) || (bb.execTarget >= 0 && hpPct > 0.45);
+if (prevRole && scores[prevRole] !== undefined && !emergency && (clock - (bb.roleAt[f.idx] || -9) < 1.6)) {
+scores[prevRole] += 0.16;
+}
+return scores;
+}
+function teamAssignRoles(t, mates, foes, bb, layered) {
+const tac = teamActiveTactic(t);
+const posture = bb.adapt.posture;
+const foeS = typeof cmdCompStats === 'function' ? cmdCompStats(foes) : { assassin: 0, zoner: 0, support: 0, vanguard: 0, n: foes.length };
+const demand = { main: 1.0, lure: 0.92, peel: 0.95, guard: 0.90, support: 0.92, execute: 0.85 };
+if (tac === 'spear') { demand.main += 0.28; demand.execute += 0.20; demand.guard -= 0.10; }
+else if (tac === 'wall') { demand.guard += 0.30; demand.peel += 0.26; demand.support += 0.18; demand.lure -= 0.08; }
+else if (tac === 'raid') { demand.lure += 0.30; demand.execute += 0.22; demand.guard -= 0.12; }
+if (posture === 'regroup') { demand.guard += 0.24; demand.peel += 0.24; demand.support += 0.20; demand.main -= 0.12; }
+else if (posture === 'counter') { demand.lure += 0.20; demand.peel += 0.18; demand.support += 0.16; }
+else if (posture === 'press') { demand.main += 0.20; demand.execute += 0.26; }
+if (bb.allyUrgent) {
+const urg = bb.allyUrgent.score >= 60 ? 0.34 : 0.20;
+demand.peel += urg;
+demand.guard += urg * 0.85;
+if (bb.allyUrgent.hpPct < 0.55) demand.support += 0.24;
+}
+if (bb.execTarget >= 0) demand.execute += 0.36;
+if (bb.setupOpp) { demand.support += 0.18; demand.main += 0.14; }
+if (foeS.assassin >= 2) { demand.guard += 0.18; demand.peel += 0.18; }
+if (foeS.zoner + foeS.support >= 2) { demand.lure += 0.18; demand.execute += 0.14; }
+const assignedCount = { main: 0, lure: 0, peel: 0, guard: 0, support: 0, execute: 0 };
+const aiMates = [];
+for (let i = 0; i < mates.length; i++) {
+const f = mates[i];
+const manual = teamManualRoleIdx(f);
+if (manual && CMD_ROLES[manual]) {
+const rid = CMD_ROLES[manual].id;
+bb.roles[f.idx] = rid;
+if (assignedCount[rid] !== undefined) assignedCount[rid]++;
+continue;
+}
+if (typeof cpuTeamwork === 'function' && cpuTeamwork(f)) aiMates.push(f);
+}
+if (!aiMates.length) return;
+const diversityPenalty = aiMates.length <= 3 ? 0.28 : aiMates.length <= 6 ? 0.22 : 0.15;
+for (let i = 0; i < aiMates.length; i++) {
+const f = aiMates[i];
+const prof = heroTacticProfile(f);
+const sc = teamScoreRoles(f, prof, bb, tac, demand, mates, foes, layered);
+let bestRole = 'main', bestVal = -1e9;
+for (let r = 0; r < CMD_ROLE_IDS.length; r++) {
+const rid = CMD_ROLE_IDS[r];
+const v = sc[rid] - assignedCount[rid] * diversityPenalty;
+if (v > bestVal) { bestVal = v; bestRole = rid; }
+}
+if (bb.roles[f.idx] !== bestRole) bb.roleAt[f.idx] = clock;
+bb.roles[f.idx] = bestRole;
+assignedCount[bestRole]++;
+}
+}
+function teamAssignTargets(t, mates, foes, bb, layered) {
+bb.targets = {};
+bb.load = {};
+if (!foes.length) return;
+if (foes.length === 1) {
+const only = foes[0].idx;
+for (let i = 0; i < mates.length; i++) {
+bb.targets[mates[i].idx] = only;
+bb.load[only] = (bb.load[only] || 0) + 1;
+}
+bb.focusTarget = only;
+return;
+}
+const tac = teamActiveTactic(t);
+const cmdr = (M.cmd && typeof cmdFighter === 'function') ? cmdFighter(t) : null;
+const leader = (cmdr && cmdr.hp > 0) ? cmdr : (mates.find(m => typeof cpuTeamwork === 'function' && !cpuTeamwork(m)) || mates[0]);
+const explicitIdx = (M.teamFocus && M.teamFocus[t] >= 0) ? M.teamFocus[t] : -1;
+const explicitFoe = explicitIdx >= 0 ? foes.find(e => e.idx === explicitIdx) : null;
+const ctfActive = typeof ctfOn === 'function' && ctfOn() && M.ctf && M.ctf.flags;
+const myFlag = ctfActive ? M.ctf.flags[t] : null;
+let focus = explicitFoe || null;
+if (!focus && leader && typeof cmdIsPlayerCtrl === 'function' && cmdIsPlayerCtrl(leader.ctrl)) {
+const lk = leader.lockIdx >= 0 ? fighterByIdx(leader.lockIdx) : leader.target;
+if (lk && foes.includes(lk)) focus = lk;
+}
+if (!focus) {
+let bestF = foes[0], bestS = Infinity;
+for (let i = 0; i < foes.length; i++) {
+const e = foes[i];
+const ep = heroTacticProfile(e);
+const hpPct = e.hp / Math.max(1, e.maxHp);
+const isCC = TEAM_HURT_STATES.includes(e.state) || (e.jailT || 0) > 0 || (e.rooted ? 1 : 0);
+let s = teamDist(e, leader, layered)
+- (1 - hpPct) * 380
+- (isCC ? 190 : 0)
+- ((e.guard || 100) < 28 ? 130 : 0)
+- (myFlag && myFlag.carrier === e.idx ? 540 : 0)
+- (M.cmd && typeof cmdIs === 'function' && cmdIs(e) ? 150 : 0);
+if (bb.adapt.posture === 'counter' && (ep.arch === 'support' || ep.arch === 'zoner')) s -= 240;
+else if (ep.arch === 'support') s -= 110;
+if (s < bestS) { bestS = s; bestF = e; }
+}
+focus = bestF;
+}
+bb.focusTarget = focus ? focus.idx : foes[0].idx;
+const aiMates = mates.filter(m => typeof cpuTeamwork === 'function' && cpuTeamwork(m));
+const softCap = tac === 'spear'
+? Math.max(2, Math.ceil(aiMates.length * 0.6))
+: Math.max(1, Math.ceil(aiMates.length / Math.max(1, foes.length)));
+const scoreForRole = (f, role, e) => {
+const ep = heroTacticProfile(e);
+const hpPct = e.hp / Math.max(1, e.maxHp);
+const isCC = TEAM_HURT_STATES.includes(e.state) || (e.jailT || 0) > 0 || !!e.rooted;
+const load = bb.load[e.idx] || 0;
+let s = teamDist(f, e, layered);
+if (load >= softCap && !(role === 'main' && tac === 'spear')) s += (load - softCap + 1) * 210;
+if (hpPct < 0.16 && load >= 2) s += 260;
+if (myFlag && myFlag.carrier === e.idx) s -= 440;
+if (role === 'main') {
+if (focus && e.idx === focus.idx) s -= 420;
+if (isCC) s -= 160;
+if ((e.guard || 100) < 28) s -= 110;
+if (bb.setupOpp && bb.setupOpp.foeIdx === e.idx) s -= 200;
+} else if (role === 'execute') {
+if (e.idx === bb.execTarget) s -= 480;
+s -= (1 - hpPct) * 440;
+if (hpPct < 0.30) s -= 240;
+if (isCC || (e.guard || 100) < 28) s -= 140;
+if (ep.arch === 'zoner' || ep.arch === 'support') s -= 100;
+} else if (role === 'peel') {
+if (bb.allyUrgent && bb.allyUrgent.byIdx === e.idx) s -= 560;
+for (let j = 0; j < mates.length; j++) {
+const a = mates[j];
+if (a === f) continue;
+const hitRecent = (clock - (a.cmdHitT || -99) < 1.35 && a.cmdHitBy === e.idx)
+|| (clock - (a.lastHitByT || -99) < 1.35 && a.lastHitByIdx === e.idx);
+if (hitRecent) {
+s -= 340 + (a === leader ? 160 : 0) + (a.hp < a.maxHp * 0.45 ? 140 : 0);
+break;
+}
+}
+} else if (role === 'guard') {
+const protectee = (bb.allyUrgent && bb.allyUrgent.idx !== f.idx) ? fighterByIdx(bb.allyUrgent.idx) : leader;
+if (protectee && protectee.hp > 0) {
+const de = teamDist(e, protectee, layered);
+s = de * 1.15 + teamDist(f, e, layered) * 0.35;
+if (de < 340) s -= 320;
+if (bb.allyUrgent && bb.allyUrgent.byIdx === e.idx) s -= 280;
+}
+} else if (role === 'support') {
+if (e.synTag && e.synTag.team === t && (clock - e.synTag.t) < 2.2
+&& typeof hasCrossHeroSynergyPair === 'function' && f.ch && hasCrossHeroSynergyPair(f.ch.id, e.synTag.heroId)) {
+s -= 460;
+}
+if (bb.setupOpp && bb.setupOpp.foeIdx === e.idx) s -= 220;
+if (focus && e.idx === focus.idx) s -= 180;
+if (bb.allyUrgent && bb.allyUrgent.byIdx === e.idx) s -= 220;
+} else if (role === 'lure') {
+if (focus && e.idx === focus.idx && foes.length > 1) s += 260;
+if (ep.arch === 'zoner' || ep.arch === 'support') s -= 230;
+let iso = 600;
+for (let k = 0; k < foes.length; k++) {
+if (foes[k] !== e) iso = Math.min(iso, Math.abs(foes[k].x - e.x));
+}
+s -= iso * 0.35;
+s += load * 150;
+}
+return s;
+};
+for (let i = 0; i < aiMates.length; i++) {
+const f = aiMates[i];
+const role = bb.roles[f.idx] || 'main';
+let bestE = foes[0], bestS = Infinity;
+for (let j = 0; j < foes.length; j++) {
+const e = foes[j];
+const sc = scoreForRole(f, role, e);
+if (sc < bestS) { bestS = sc; bestE = e; }
+}
+bb.targets[f.idx] = bestE.idx;
+bb.load[bestE.idx] = (bb.load[bestE.idx] || 0) + 1;
+}
+}
+function teamAiTick() {
+if (typeof isMulti !== 'function' || !isMulti() || M.phase !== 'fight') return;
+const st = teamAiEnsure();
+if (clock - st.t < TEAM_AI_INTERVAL && clock >= st.t) return;
+st.t = clock;
+const tc = typeof teamCount === 'function' ? teamCount() : 2;
+const layered = typeof battleMapOn === 'function' && battleMapOn();
+for (let t = 0; t < tc; t++) {
+const bb = st.teams[t] || (st.teams[t] = teamAiCreateSlot());
+const mates = sideFighters(t).filter(f => !f.hidden && f.hp > 0);
+if (!mates.length) continue;
+const foes = foesOf(mates[0]).filter(e => !e.hidden && e.hp > 0);
+if (!foes.length) continue;
+let myHpSum = 0, foeHpSum = 0;
+for (let i = 0; i < mates.length; i++) myHpSum += mates[i].hp / Math.max(1, mates[i].maxHp);
+for (let i = 0; i < foes.length; i++) foeHpSum += foes[i].hp / Math.max(1, foes[i].maxHp);
+const myHpAvg = myHpSum / mates.length;
+const foeHpAvg = foeHpSum / foes.length;
+const hpDiff = myHpAvg - foeHpAvg;
+if (clock - bb.adapt.t >= TEAM_ADAPT_WINDOW || clock < bb.adapt.t) {
+const delta = bb.adapt.t > 0 ? (hpDiff - bb.adapt.prevDiff) : 0;
+bb.adapt.t = clock;
+bb.adapt.prevDiff = hpDiff;
+bb.adapt.delta = delta;
+if (delta < -0.055 || (delta < -0.02 && hpDiff < -0.10)) {
+bb.adapt.stalled++;
+bb.adapt.posture = (myHpAvg < 0.52 || bb.adapt.stalled >= 2) ? 'regroup' : 'counter';
+bb.adapt.reason = bb.adapt.posture === 'regroup' ? '局势不利·收拢重整' : '战术受阻·转切破局';
+} else if (delta > 0.045 && hpDiff > 0.05) {
+bb.adapt.stalled = 0;
+bb.adapt.posture = 'press';
+bb.adapt.reason = '攻势占优·乘胜收割';
+} else {
+bb.adapt.stalled = Math.max(0, bb.adapt.stalled - 1);
+bb.adapt.posture = 'balanced';
+bb.adapt.reason = '均衡协同';
+}
+}
+bb.ultReserved = {};
+for (let i = 0; i < mates.length; i++) {
+const m = mates[i];
+if (m.state === 'special' && m.target && m.target.hp > 0) {
+bb.ultReserved[m.target.idx] = m.idx;
+}
+}
+const cmdr = (M.cmd && typeof cmdFighter === 'function') ? cmdFighter(t) : null;
+let urgent = null;
+for (let i = 0; i < mates.length; i++) {
+const m = mates[i];
+const hpPct = m.hp / Math.max(1, m.maxHp);
+const guardPct = (m.guard || 0) / Math.max(1, m.maxGuard || 100);
+const isHurt = TEAM_HURT_STATES.includes(m.state) || (m.jailT || 0) > 0;
+const recentHit = (clock - (m.cmdHitT || -99) < 1.1) || (clock - (m.lastHitByT || -99) < 1.1);
+let foesNear = 0, nearFoe = null, nearD = 320;
+for (let j = 0; j < foes.length; j++) {
+const e = foes[j];
+const d = teamDist(e, m, layered);
+if (d < 300) foesNear++;
+if (d < nearD) { nearD = d; nearFoe = e; }
+}
+if (!isHurt && !recentHit && hpPct > 0.48 && guardPct > 0.30 && foesNear < 2) continue;
+let sc = (isHurt ? 40 : 0) + (recentHit ? 22 : 0) + (hpPct < 0.36 ? 38 : hpPct < 0.52 ? 18 : 0)
++ (guardPct < 0.28 ? 22 : 0) + (foesNear >= 2 ? 22 : 0)
++ (m === cmdr ? 32 : 0) + (heroTacticProfile(m).arch === 'support' ? 18 : 0);
+let byIdx = -1;
+if (clock - (m.cmdHitT || -99) < 1.35 && m.cmdHitBy >= 0) byIdx = m.cmdHitBy;
+else if (clock - (m.lastHitByT || -99) < 1.35 && m.lastHitByIdx >= 0) byIdx = m.lastHitByIdx;
+else if (nearFoe) byIdx = nearFoe.idx;
+const byF = byIdx >= 0 ? fighterByIdx(byIdx) : null;
+if (!byF || byF.hidden || byF.hp <= 0 || !foes.includes(byF)) byIdx = nearFoe ? nearFoe.idx : -1;
+if (!urgent || sc > urgent.score) {
+urgent = { idx: m.idx, byIdx, hpPct, reason: isHurt ? 'combo' : hpPct < 0.36 ? 'lowhp' : 'pressure', score: sc };
+}
+}
+bb.allyUrgent = urgent;
+let bestSetup = null, bestExec = -1, bestExecScore = 0;
+for (let j = 0; j < foes.length; j++) {
+const e = foes[j];
+const hpPct = e.hp / Math.max(1, e.maxHp);
+const isCC = TEAM_HURT_STATES.includes(e.state) || (e.jailT || 0) > 0 || !!e.rooted || (e.hookedT || 0) > 0;
+const lowGuard = (e.guard || 100) < 28;
+if (e.synTag && e.synTag.team === t && (clock - e.synTag.t) < 2.1 && typeof hasCrossHeroSynergyPair === 'function') {
+const hasPartner = mates.some(m => m.idx !== e.synTag.attIdx && m.ch && hasCrossHeroSynergyPair(m.ch.id, e.synTag.heroId));
+if (hasPartner) {
+const sc = 95 + (1 - hpPct) * 30;
+if (!bestSetup || sc > bestSetup.score) bestSetup = { foeIdx: e.idx, byIdx: e.synTag.attIdx, heroId: e.synTag.heroId, kind: 'cross_synergy', score: sc };
+}
+}
+if (isCC || lowGuard) {
+const sc = (isCC ? 72 : 54) + (1 - hpPct) * 25;
+if (!bestSetup || sc > bestSetup.score) {
+bestSetup = { foeIdx: e.idx, byIdx: e.lastHitByIdx >= 0 ? e.lastHitByIdx : -1, heroId: '', kind: isCC ? 'combo_chain' : 'guard_break', score: sc };
+}
+}
+if (hpPct < 0.38 || (hpPct < 0.50 && (isCC || lowGuard))) {
+const es = (1 - hpPct) * 100 + (isCC ? 24 : 0) + (lowGuard ? 16 : 0);
+if (es > bestExecScore) { bestExecScore = es; bestExec = e.idx; }
+}
+}
+bb.setupOpp = bestSetup;
+bb.execTarget = bestExec;
+teamAssignRoles(t, mates, foes, bb, layered);
+teamAssignTargets(t, mates, foes, bb, layered);
+}
+}
+function teamUltAllowed(me, foe) {
+if (!me || !foe || typeof isMulti !== 'function' || !isMulti()) return true;
+const U = (typeof AI_ULT !== 'undefined' && me.ch && AI_ULT[me.ch.ult]) || {};
+if (U.heal) return true; // 团队治疗奥义不受重叠限制
+const t = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+const bb = teamAiBoard(t);
+if (!bb || !bb.ultReserved) return true;
+const holder = bb.ultReserved[foe.idx];
+if (holder !== undefined && holder !== me.idx && foe.hp < foe.maxHp * 0.48) return false;
+return true;
+}
+function teamPickTarget(f, list) {
+if (!f || !list || !list.length) return null;
+const t = typeof fighterTeam === 'function' ? fighterTeam(f) : (f.idx % 2);
+const bb = teamAiBoard(t);
+if (!bb || !bb.targets) return null;
+const idx = bb.targets[f.idx];
+if (idx === undefined || idx < 0) return null;
+const tgt = fighterByIdx(idx);
+if (tgt && !tgt.hidden && tgt.hp > 0 && list.includes(tgt)) return tgt;
+return null;
 }
 const SPEC_HUD = { focusIdx: -1, clean: false, stage: false, lastDraw: 0, liveSpecs: 0, liveTitle: '', bcastAcc: 0 };
 const TOUR_PERSIST_KEY = 'renying-tournament-active';

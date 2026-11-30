@@ -240,7 +240,7 @@ const foeOf = f => {
       if ((order === 'focus' || roleId === 'main') && leaderTarget && !leaderTarget.hidden && leaderTarget.hp > 0 && list.includes(leaderTarget)) {
         f.target = leaderTarget; return leaderTarget;
       }
-      if (order === 'protect' && playerF && !playerF.hidden && playerF.hp > 0) {
+      if ((order === 'protect' || roleId === 'guard') && playerF && !playerF.hidden && playerF.hp > 0) {
         let nearP = list[0], minD = distance(nearP, playerF);
         for (let i = 1; i < list.length; i++) { const d = distance(list[i], playerF); if (d < minD) { nearP = list[i]; minD = d; } }
         f.target = nearP; return nearP;
@@ -249,6 +249,10 @@ const foeOf = f => {
         const pick = list[(Math.floor(f.idx / 2)) % list.length];
         if (pick) { f.target = pick; return pick; }
       }
+    }
+    if (!isRaid() && typeof teamPickTarget === 'function') {
+      const coopTgt = teamPickTarget(f, list);
+      if (coopTgt) { f.target = coopTgt; return coopTgt; }
     }
     if (!isRaid()) {
       const mate = is2v2() ? fighterByIdx(f.idx ^ 2) : sideFighters(myTeam).find(m => m !== f && m.hp > 0 && m.hp < m.maxHp * 0.3);

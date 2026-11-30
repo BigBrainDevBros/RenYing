@@ -122,6 +122,14 @@ function cmdComputeAdaptive(t, mates, foes, rivalObs, cmdr, rivalCmdr) {
     }
   }
 
+  // 6. 策略自适应反馈：若当前战术连续掉血/僵持，主动偏置向稳守重整或切后破局
+  const adapt = typeof teamAdaptBias === 'function' ? teamAdaptBias(t) : null;
+  if (adapt) {
+    if (adapt.posture === 'regroup') { sc.wall += 1.65; if (reason === '均衡协同') reason = adapt.reason; }
+    else if (adapt.posture === 'counter') { sc.raid += 1.45; if (reason === '均衡协同') reason = adapt.reason; }
+    else if (adapt.posture === 'press') { sc.spear += 1.25; }
+  }
+
   let best = 'spear';
   if (sc.wall > sc[best]) best = 'wall';
   if (sc.raid > sc[best]) best = 'raid';
@@ -193,33 +201,25 @@ function cmdAiEval(t) {
   cmdSet(t, next, false);
 }
 
-// ----- 队友智能分工（基于20侠客画像 + 实时血线 + 队友受击求援 + 战术协同） -----
+// ----- 队友智能分工（六大职责：主攻/牵制/破连/保护/支援/收割，优先采用共享战术黑板动态分工） -----
 function cmdRoleOf(f) {
   const C = M.cmd; if (!C) return 'auto';
   if (C.role[f.idx]) return CMD_ROLES[C.role[f.idx]].id;
   const t = fighterTeam(f), tac = cmdTacticOf(t);
   if (!tac) return 'auto';
+  if (typeof teamAiBoard === 'function') {
+    const bb = teamAiBoard(t);
+    if (bb && bb.roles && bb.roles[f.idx]) return bb.roles[f.idx];
+  }
   const prof = heroTacticProfile(f);
   const hpPct = f.hp / Math.max(1, f.maxHp);
-  // 1. 残血保护：低血量前排/刺客自动转为牵制或破连，避免无脑送头
   if (hpPct < prof.retreatHp + 0.08 && prof.arch !== 'vanguard') return 'lure';
-  // 2. 紧急护卫：若统帅或高价值辅助正在挨打，擅长破连的队友立即补位破连
   const cmdr = cmdFighter(t);
   const allyInDanger = sideFighters(t).some(m => m !== f && !m.hidden && m.hp > 0 && (clock - (m.cmdHitT || -99) < 0.85) && (m === cmdr || m.hp < m.maxHp * 0.45 || heroTacticProfile(m).arch === 'support'));
   if (allyInDanger && prof.peel >= 0.72) return 'peel';
-  // 3. 按当前生效战术与侠客画像自然分工
-  if (tac === 'spear') {
-    if (prof.burst >= 0.78 || prof.arch === 'skirmisher' || prof.arch === 'assassin') return 'main';
-    return prof.peel >= 0.80 ? 'peel' : 'main';
-  }
-  if (tac === 'wall') {
-    if (prof.peel >= 0.68 || prof.arch === 'vanguard' || prof.arch === 'support' || prof.arch === 'controller') return 'peel';
-    return 'lure';
-  }
-  if (tac === 'raid') {
-    if (prof.flank >= 0.62 || prof.arch === 'assassin' || prof.arch === 'zoner') return 'lure';
-    return prof.peel >= 0.82 ? 'peel' : 'main';
-  }
+  if (tac === 'spear') return prof.prefRole === 'execute' ? 'execute' : (prof.burst >= 0.76 ? 'main' : (prof.arch === 'support' ? 'support' : 'main'));
+  if (tac === 'wall') return prof.arch === 'vanguard' ? 'guard' : (prof.arch === 'support' ? 'support' : (prof.peel >= 0.68 ? 'peel' : 'lure'));
+  if (tac === 'raid') return prof.prefRole === 'execute' ? 'execute' : (prof.flank >= 0.62 || prof.arch === 'zoner' ? 'lure' : 'main');
   return prof.prefRole || 'auto';
 }
 const cmdAlive = (e, list) => e && !e.hidden && e.hp > 0 && list.includes(e);
@@ -320,9 +320,15 @@ function cmdPickTarget(f, list, distance) {
   if (!tac && role === 'auto') return null;
   if (f.cmdTgt >= 0 && clock < f.cmdTgtT) { const c = FIGHTERS[f.cmdTgt]; if (cmdAlive(c, list)) return c; }
   const focus = cmdFocusOf(t, list, distance);
+  const manualRole = C.role[f.idx] ? CMD_ROLES[C.role[f.idx]].id : '';
+  const bb = typeof teamAiBoard === 'function' ? teamAiBoard(t) : null;
+  const bbPick = (!manualRole && typeof teamPickTarget === 'function') ? teamPickTarget(f, list) : null;
   let pick = null;
   if (role === 'main') pick = focus;
-  else if (role === 'peel') pick = cmdPeelTarget(f, list, distance) || (tac === 'wall' ? cmdWallTarget(f, list, distance) : null) || focus;
+  else if (role === 'peel') pick = cmdPeelTarget(f, list, distance) || (bb && bb.allyUrgent && bb.allyUrgent.byIdx >= 0 && cmdAlive(FIGHTERS[bb.allyUrgent.byIdx], list) ? FIGHTERS[bb.allyUrgent.byIdx] : null) || (tac === 'wall' ? cmdWallTarget(f, list, distance) : null) || focus;
+  else if (role === 'guard') pick = cmdPeelTarget(f, list, distance) || cmdWallTarget(f, list, distance) || bbPick || focus;
+  else if (role === 'execute') pick = (bb && bb.execTarget >= 0 && cmdAlive(FIGHTERS[bb.execTarget], list) ? FIGHTERS[bb.execTarget] : null) || bbPick || focus;
+  else if (role === 'support') pick = bbPick || cmdPeelTarget(f, list, distance) || focus;
   else if (role === 'lure') pick = cmdLureTarget(f, list, focus, distance);
   else if (tac === 'spear') pick = focus;
   else if (tac === 'raid') pick = cmdRaidTarget(f, list, distance);
@@ -375,23 +381,61 @@ function buildTacticAiMod(me, foe, d, tac, role, fm, anchor, allies) {
     m.flankBias *= 1.45;
   }
 
-  // 2. 队友职责细化修正
+  // 2. 六大职责细化修正（主攻 / 牵制 / 破连 / 保护 / 支援 / 收割）
+  const tIdx = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+  const bb = typeof teamAiBoard === 'function' ? teamAiBoard(tIdx) : null;
   if (role === 'main') {
-    m.aggr *= 1.14;
-    m.skillMul *= 1.14;
+    m.aggr *= 1.16;
+    m.range *= 0.94;
+    m.skillMul *= 1.16;
     m.comboSync = true;
   } else if (role === 'lure') {
     m.aggr *= 0.88;
-    m.range *= 1.14;
+    m.range *= 1.16;
     m.block += 0.14;
-    m.flankBias *= 1.25;
+    m.flankBias *= 1.28;
   } else if (role === 'peel') {
-    m.aggr *= 1.18;
+    m.aggr *= 1.20;
     m.block += 0.12;
     m.peelUrgent = true;
-    if (foe && allies.some(a => a !== me && !a.hidden && a.hp > 0 && clock - (a.cmdHitT || -99) < 0.85 && a.cmdHitBy === foe.idx)) {
-      m.skillMul *= 1.35;
-      m.aggr *= 1.2;
+    const hittingAlly = foe && ((bb && bb.allyUrgent && bb.allyUrgent.byIdx === foe.idx) || allies.some(a => a !== me && !a.hidden && a.hp > 0 && clock - (a.cmdHitT || -99) < 0.85 && a.cmdHitBy === foe.idx));
+    if (hittingAlly) {
+      m.skillMul *= 1.38;
+      m.aggr *= 1.22;
+    }
+  } else if (role === 'guard') {
+    m.aggr *= 0.96;
+    m.block += 0.24;
+    m.peelUrgent = true;
+    const prot = (bb && bb.allyUrgent && bb.allyUrgent.idx !== me.idx) ? fighterByIdx(bb.allyUrgent.idx) : anchor;
+    if (prot && prot !== me && prot.hp > 0 && !prot.hidden && Math.abs(me.x - prot.x) > 230 && d > 190) {
+      m.dir = Math.sign(prot.x - me.x);
+    }
+  } else if (role === 'support') {
+    m.aggr *= 0.94;
+    m.range *= 1.10;
+    m.skillMul *= 1.26;
+    m.comboSync = true;
+    if (bb && bb.setupOpp && foe && bb.setupOpp.foeIdx === foe.idx) m.skillMul *= 1.22;
+  } else if (role === 'execute') {
+    m.aggr *= 1.24;
+    m.range *= 0.88;
+    m.skillMul *= 1.26;
+    m.ultMul *= 1.32;
+    m.flankBias *= 1.30;
+    m.comboSync = true;
+    if (foe && foe.hp < foe.maxHp * 0.36) { m.aggr *= 1.15; m.skillMul *= 1.20; }
+  }
+  // 共享黑板连携窗口与自适应重整偏置
+  if (bb && bb.setupOpp && foe && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx) {
+    m.skillMul *= 1.24;
+    m.comboSync = true;
+  }
+  if (bb && bb.adapt && bb.adapt.posture === 'regroup' && !m.dir && d > 260) {
+    const aliveM = allies.filter(x => !x.hidden && x.hp > 0);
+    if (aliveM.length > 1) {
+      const cx = aliveM.reduce((s, x) => s + x.x, 0) / aliveM.length;
+      if (Math.abs(me.x - cx) > 220) m.dir = Math.sign(cx - me.x);
     }
   }
 
@@ -447,8 +491,8 @@ function squadAiMod(me, foe, d) {
   if (ord === 'auto') {
     const cached = M.squadAuto && M.squadAuto[t] && M.squadAuto[t].sub ? M.squadAuto[t] : squadAdaptiveCompute(t);   // 只读：重算在 squadAutoTick
     tac = cached.sub || 'spear';
-    if (role === 'auto') role = heroTacticProfile(me).prefRole;
   }
+  if (role === 'auto') role = typeof teamRoleOf === 'function' ? teamRoleOf(me) : heroTacticProfile(me).prefRole;
   const allies = sideFighters(t);
   const leader = allies.find(x => !x.hidden && x.hp > 0 && !cpuTeamwork(x)) || allies[0];
   return buildTacticAiMod(me, foe, d, tac, role, fm, leader, allies);

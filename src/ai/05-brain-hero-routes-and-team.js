@@ -216,15 +216,21 @@ Object.assign(AIBrain.prototype, {
       else if (goal && Math.abs(goal.x - me.x) > 35) this.dir = Math.sign(goal.x - me.x);
     }
   },
-  // 多人团战协同战术：受围攻撤退靠拢队友、刺客/游斗双面夹击、远程/辅助后排站位、残架势压制破防
+  // 多人团战协同战术：动态六大职责执行、主动破连救驾、技能连携/跨侠客共鸣、治疗支援与抗围攻重整
   aiTeamTactics(me, foe, d, to) {
-    if (typeof isMulti !== 'function' || !isMulti() || (typeof isRaid === 'function' && isRaid())) return false;
-    if (this.L.read < 0.3 || !me.onGround() || !AI_FREE.includes(me.state)) return false;
+    if (typeof isMulti !== 'function' || !isMulti()) return false;
+    if (this.L.read < 0.25 || !me.onGround() || !AI_FREE.includes(me.state)) return false;
     const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
     const allies = typeof sideFighters === 'function' ? sideFighters(myTeam).filter(a => a !== me && !a.hidden && a.hp > 0) : [];
     const foes = typeof foesOf === 'function' ? foesOf(me).filter(e => !e.hidden && e.hp > 0) : [];
     if (!allies.length) return false;
     const sameFloor = (a, b) => Math.abs(a.y - b.y) < 120;
+    const bb = typeof teamAiBoard === 'function' ? teamAiBoard(myTeam) : null;
+    const myDynRole = typeof teamRoleOf === 'function' ? teamRoleOf(me) : 'main';
+    const prof = aiHeroTactic(me.ch.id), role = prof.teamRole || 'skirmisher';
+    const hProf = typeof heroTacticProfile === 'function' ? heroTacticProfile(me) : null;
+    const tags = (hProf && hProf.tags) || {};
+
     let foesNear = 0, alliesNear = 0, nearAlly = null, nearAllyD = Infinity;
     for (const e of foes) if (sameFloor(e, me) && Math.abs(e.x - me.x) < 320) foesNear++;
     for (const a of allies) {
@@ -232,46 +238,131 @@ Object.assign(AIBrain.prototype, {
       if (sameFloor(a, me) && Math.abs(a.x - me.x) < 360) alliesNear++;
       if (da < nearAllyD) { nearAllyD = da; nearAlly = a; }
     }
-    // 1. 孤立受围攻且血量不健康：向最近队友靠拢
+
+    // 1. 孤立受围攻且血量不健康：向最近健康队友或队伍中心靠拢重整
     if (foesNear >= 2 && alliesNear === 0 && me.hp < me.maxHp * 0.65 && nearAlly && nearAllyD > 200) {
       this.dir = Math.sign(nearAlly.x - me.x) || -to;
       return true;
     }
-    // 1b. 队友正在挨打/被挑飞且在支援范围内：主动贴近打断施压的敌人
-    if (this.L.read >= 0.45 && me.hp > me.maxHp * 0.35 && !this.queue.length) {
-      const hurtMate = allies.find(a => sameFloor(a, me) && AI_HURT.includes(a.state) && Math.abs(a.x - me.x) < 280);
-      if (hurtMate && Math.abs(foe.x - hurtMate.x) < 200 && d > 110 && this.chance(0.55 * this.L.read)) {
-        this.dir = Math.sign(foe.x - me.x) || to;
-        return true;
+
+    // 2. 队友救援与主动破连（保护 / 破连 / 就近队友）：识别受控、残血或遭围攻的队友，打断施压敌人
+    if (bb && bb.allyUrgent && bb.allyUrgent.idx !== me.idx && me.hp > me.maxHp * 0.30 && !this.queue.length) {
+      const urgentAlly = fighterByIdx(bb.allyUrgent.idx);
+      const attacker = bb.allyUrgent.byIdx >= 0 ? fighterByIdx(bb.allyUrgent.byIdx) : null;
+      if (urgentAlly && urgentAlly.hp > 0 && sameFloor(urgentAlly, me)) {
+        const dAlly = Math.abs(urgentAlly.x - me.x);
+        // 2a. 治疗型支援主动靠拢残血队友施放群体治疗（青鸾鸾羽 / 月华·青鸾奥义）
+        if (tags.heal && bb.allyUrgent.hpPct < 0.60) {
+          if (me.ch.skill2 === 'luanheal' && me.skill2CD <= 0) {
+            if (dAlly < 265) { this.stopAll(); this.press('skill2', 'team_heal_save'); return true; }
+            if (dAlly < 620) { this.dir = Math.sign(urgentAlly.x - me.x); return true; }
+          }
+          if (me.meter >= 100 && (me.ch.ult === 'phoenixchorus' || me.ch.ult === 'moonflow') && dAlly < 340 && this.chance(0.75 * this.L.skill)) {
+            this.stopAll(); this.press('special', 'team_ult_heal'); return true;
+          }
+        }
+        // 2b. 破连 / 保护角色立刻用快速打断技或普攻切入，打断正在连击队友的敌手
+        const isPeelOrGuard = myDynRole === 'peel' || myDynRole === 'guard' || dAlly < 280;
+        if (isPeelOrGuard && attacker && attacker === foe && attacker.hp > 0 && aiInv(attacker, me) <= 0.05) {
+          const foeComboing = ['attack', 'skill', 'charge'].includes(attacker.state) || AI_HURT.includes(urgentAlly.state);
+          if (foeComboing && d < 360 && this.chance(0.65 * this.L.read)) {
+            const peelSlot = this._pickTeamSkill(me, foe, d, 'peel');
+            if (peelSlot) { this.stopAll(); this.press(peelSlot, 'team_peel_interrupt'); this.afterSkill(me, peelSlot); return true; }
+            if (d < aiFrame(me, 'l1').max + 20) { this.stopAll(); this.press('light', 'team_peel_jab'); return true; }
+            this.dir = to; return true;
+          }
+        }
+        // 2c. 保护角色（护）主动卡位在残血队友与来犯敌人之间
+        if (myDynRole === 'guard' && attacker && attacker.hp > 0 && dAlly > 130 && dAlly < 520) {
+          const midX = (urgentAlly.x + attacker.x) * 0.5;
+          if (Math.abs(me.x - midX) > 75) { this.dir = Math.sign(midX - me.x); return true; }
+        }
       }
     }
-    const prof = aiHeroTactic(me.ch.id), role = prof.teamRole || 'skirmisher';
-    // 2. 远程/辅助职业：前排队友正在贴身牵制目标时保持后排安全输出距离
-    if ((role === 'zoner' || role === 'support') && d < 250) {
+
+    // 3. 跨侠客武学共鸣与技能连携窗口（Skill Synergy & Combo Chaining）
+    if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.1 && typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
+      if (aiInv(foe, me) <= 0.05) {
+        const synSlot = this._pickTeamSkill(me, foe, d, 'burst');
+        if (synSlot && this.chance(0.70 * this.L.skill)) {
+          this.stopAll(); this.press(synSlot, 'synergy_detonate'); this.afterSkill(me, synSlot); return true;
+        }
+        if (d <= aiFrame(me, 'l1').max + 10) { this.stopAll(); this.press('light', 'synergy_jab'); return true; }
+        if (d < 360 && d > 85 && !this.queue.length) { this.dir = to; return true; }
+      }
+    }
+    // 3b. 队友刚控住/挑飞/定身/破防目标时，主攻/收割/支援立刻衔接技能追击
+    if (bb && bb.setupOpp && bb.setupOpp.foeIdx === foe.idx && bb.setupOpp.byIdx !== me.idx && aiInv(foe, me) <= 0.05 && !this.queue.length) {
+      if ((myDynRole === 'main' || myDynRole === 'execute' || myDynRole === 'support') && d < 420 && this.chance(0.58 * this.L.skill)) {
+        const followSlot = this._pickTeamSkill(me, foe, d, 'burst');
+        if (followSlot) { this.stopAll(); this.press(followSlot, 'team_combo_followup'); this.afterSkill(me, followSlot); return true; }
+      }
+    }
+    // 3c. 支援/控场角色在主攻/收割队友位于跟进距离内时，优先释放拉人/禁锢/控场技创造团队集火机会
+    if ((myDynRole === 'support' || tags.pull || tags.cc) && !this.queue.length && d < 440 && aiInv(foe, me) <= 0.05) {
+      const readyAlly = allies.some(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 340);
+      if (readyAlly && this.chance(0.42 * this.L.skill)) {
+        const setupSlot = this._pickTeamSkill(me, foe, d, 'setup');
+        if (setupSlot) { this.stopAll(); this.press(setupSlot, 'team_setup_cc'); this.afterSkill(me, setupSlot); return true; }
+      }
+    }
+
+    // 4. 收割角色（斩）：面对残血或低架势敌人果断用突进/爆发技斩杀
+    if (myDynRole === 'execute' && foe.hp < foe.maxHp * 0.34 && aiInv(foe, me) <= 0.05 && !this.queue.length) {
+      const finSlot = this._pickTeamSkill(me, foe, d, 'burst');
+      if (finSlot && this.chance(0.68 * this.L.skill)) {
+        this.stopAll(); this.press(finSlot, 'team_execute_skill'); this.afterSkill(me, finSlot); return true;
+      }
+    }
+
+    // 5. 远程/辅助职业：前排队友正在贴身牵制目标时保持后排安全输出距离
+    if ((role === 'zoner' || role === 'support' || myDynRole === 'support') && d < 245 && myDynRole !== 'guard') {
       const frontAlly = allies.find(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 210 && ['vanguard', 'skirmisher'].includes(aiHeroTactic(a.ch.id).teamRole));
       if (frontAlly && this.chance(0.55)) { this.dir = -to; return true; }
     }
-    // 3. 刺客/游斗职业：队友已在一侧压制目标时，结合游袭/包抄权重跳越夹击形成左右包抄
+
+    // 6. 刺客/牵制/游斗职业：队友已在一侧压制目标时，跳越夹击形成左右包抄
     const cmT = typeof squadAiMod === 'function' ? squadAiMod(me, foe, d) : null;
     const flankP = 0.18 * this.L.read * (cmT && cmT.flankBias ? Math.max(0.6, cmT.flankBias) : 1);
-    if ((role === 'assassin' || role === 'skirmisher' || (cmT && cmT.flankBias > 1.0)) && d > 70 && d < 230 && !this.queue.length && clock > (this.flankCd || 0)) {
+    if ((role === 'assassin' || role === 'skirmisher' || myDynRole === 'lure' || myDynRole === 'execute' || (cmT && cmT.flankBias > 1.0)) && d > 70 && d < 230 && !this.queue.length && clock > (this.flankCd || 0)) {
       const sameSideAlly = allies.find(a => sameFloor(a, foe) && Math.abs(a.x - foe.x) < 190 && Math.sign(a.x - foe.x) === Math.sign(me.x - foe.x));
       if (sameSideAlly && this.chance(Math.min(0.65, flankP))) {
         this.dir = to; this.plan([['jump', 0], ['light', 0.42]]); this.flankCd = clock + 2.2; return true;
       }
     }
-    // 4. 目标架势见底且在近身距离：果断施压破防
-    if ((foe.guard || 100) < 30 && d < 200 && this.L.punish >= 0.5 && foe.state === 'block' && this.chance(0.45)) {
+
+    // 7. 目标架势见底且在近身距离：果断施压破防
+    if ((foe.guard || 100) < 30 && d < 200 && this.L.punish >= 0.45 && foe.state === 'block' && this.chance(0.50)) {
       this.startCharge(me, foe, d, 'cs2'); return true;
     }
-    // 5. 跨侠客武学共鸣窗口：队友刚挂上可触发共鸣的标记时主动跟进引爆
-    if (foe.synTag && foe.synTag.team === myTeam && (clock - foe.synTag.t) < 2.0 && typeof hasCrossHeroSynergyPair === 'function' && hasCrossHeroSynergyPair(me.ch.id, foe.synTag.heroId)) {
-      if (d < 260 && me.skillCD <= 0 && this.chance(0.55 * this.L.skill)) {
-        this.stopAll(); this.press('skill', 'synergy_detonate'); return true;
-      }
-      if (d < 340 && d > 90 && !this.queue.length) { this.dir = to; return true; }
-    }
     return false;
+  },
+  // 根据团队意图（peel 打断 / setup 控场起手 / burst 连携爆发）挑选当前冷却就绪且距离命中的技能槽
+  _pickTeamSkill(me, foe, d, intent) {
+    let best = null, bestScore = 0;
+    for (const slot of ['skill', 'skill2']) {
+      const id = slot === 'skill' ? me.ch.skill : me.ch.skill2;
+      const cd = slot === 'skill' ? me.skillCD : me.skill2CD;
+      const K = AI_KIT[id];
+      if (!K || cd > 0 || K.role === 'self' || K.role === 'counter') continue;
+      if (SKILLS[id] && SKILLS[id].can && !SKILLS[id].can(me)) continue;
+      if (K.use && !K.use(me, foe, d, this)) continue;
+      if (K.groundOnly && !foe.onGround()) continue;
+      const F = aiFrame(me, slot);
+      if (!aiInRange(F, d, foe, 20)) continue;
+      let sc = (F.dmg || 20);
+      if (intent === 'peel') {
+        if (K.role === 'rush' || K.role === 'zone' || K.pull || K.anti) sc *= 1.5;
+        else if (K.role === 'proj') sc *= 1.25;
+      } else if (intent === 'setup') {
+        if (K.jail || K.pull || K.role === 'trap' || K.role === 'zone') sc *= 1.8;
+        else continue;
+      } else if (intent === 'burst') {
+        if (K.combo || K.role === 'rush' || K.role === 'proj') sc *= 1.4;
+      }
+      if (sc > bestScore) { bestScore = sc; best = slot; }
+    }
+    return best;
   },
   // 3v3 援护出招 / 换阵热切 + 残墨战场拼刀（墨爆）感知
   aiRelayAndInk(me, foe, d, to) {

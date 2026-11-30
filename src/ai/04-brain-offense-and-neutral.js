@@ -464,10 +464,11 @@ Object.assign(AIBrain.prototype, {
       && d < aiFrame(me, 'l1').max + 110 && d > aiFrame(me, 'l1').max - 10 && Math.random() < 0.05 * L.bait) {
       this.feint = { turn: clock + 0.14, end: clock + 0.34 }; this.dir = to; return;
     }
-    // 大招：确定打得到就放（结合团队战术 ultMul 与集火受控协同）
+    // 大招：确定打得到就放（结合团队战术 ultMul、集火受控协同与防奥义重叠机制）
     const isMayhem = M.mode === 'mayhem' || (typeof mayhemOn === 'function' && mayhemOn());
     const ultWeight = aiModeActionWeight(me, foe, 'special', d) * (isMayhem ? 1.2 : 1) * (cm && cm.ultMul ? cm.ultMul : 1);
-    if (me.meter >= 100 && this.ultWouldHit(me, foe, d, false) && Math.random() < Math.min(1, L.ult * (1 - g.ultSave * 0.6) * ultWeight)) { this.press('special'); return; }
+    const ultOk = typeof teamUltAllowed !== 'function' || teamUltAllowed(me, foe);
+    if (me.meter >= 100 && ultOk && this.ultWouldHit(me, foe, d, false) && Math.random() < Math.min(1, L.ult * (1 - g.ultSave * 0.6) * ultWeight)) { this.press('special'); return; }
     // 低难度：技能乱放
     if (Math.random() > L.skill && Math.random() < 0.12) {
       const slot = Math.random() < 0.5 ? 'skill' : 'skill2', F = aiFrame(me, slot);

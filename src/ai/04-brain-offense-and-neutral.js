@@ -31,6 +31,8 @@ Object.assign(AIBrain.prototype, {
     if (me.ch.id === 'xuanji' && this.xuanjiRoute(me, foe, d, to)) return;
     if (me.ch.id === 'qingluan' && this.qingluanRoute(me, foe, d, to)) return;
     if (me.ch.id === 'xuanwu' && this.xuanwuRoute(me, foe, d, to)) return;
+    // 多人团战全 20 侠客进攻特化路线（含其余 11 位侠客的技能衔接、控场与千机控球）
+    if (typeof isMulti === 'function' && isMulti() && typeof this.heroTeamOffenseRoute === 'function' && this.heroTeamOffenseRoute(me, foe, d, to)) return;
     // 局势
     this.updateMode(me, foe, d);
     // 抓破绽（对手收招、落地、被打僵直）
@@ -43,7 +45,8 @@ Object.assign(AIBrain.prototype, {
     // 空中
     if (!me.onGround()) return this.inAir(me, foe, d, to);
     if (clock < this.next || this.queue.length || this.holdDown > 0.05) return;
-    this.next = clock + rand(L.think[0], L.think[1]);
+    const teamCadence = (typeof isMulti === 'function' && isMulti()) ? 0.82 : 1;
+    this.next = clock + rand(L.think[0], L.think[1]) * teamCadence;
     if (this.mode === 'keep') return this.keepAway(me, foe, d, to);
     this.neutral(me, foe, d, to);
   },
@@ -541,9 +544,11 @@ Object.assign(AIBrain.prototype, {
     // 时间快到了还落后：必须抢攻（时间到按血量判负）；领先就稳着打
     const rushing = L.lead > 0 && hpRatio < -0.03 && !M.ot && M.timer < 18;
     const riskMod = rushing ? 1.6 : hpRatio < -0.2 ? 1.25 : hpRatio > 0.25 ? 0.85 : 1.0;
-    const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * (cm ? cm.aggr : 1));
+    const teamOffenseMul = (typeof isMulti === 'function' && isMulti()) ? 1.18 : 1;
+    const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * (cm ? cm.aggr : 1) * teamOffenseMul);
     const foeBusy = foe.state === 'walk' || (foe.state === 'attack' && foe.t > foe.move.su) || foe.state === 'air';
-    const go = bestKey && aiInv(foe, me) <= 0.05 && Math.random() < aggr * (foeBusy ? 1 : 0.7) && bv > 18 * (1.2 - aggr);
+    const bvFloor = (typeof isMulti === 'function' && isMulti()) ? 14 : 18;
+    const go = bestKey && aiInv(foe, me) <= 0.05 && Math.random() < aggr * (foeBusy ? 1 : 0.74) && bv > bvFloor * (1.2 - aggr);
     if (go) { this.attacks++; return this.doAct(me, foe, d, to, bestKey); }
     // 站位：往理想距离走，偶尔后撤诱招、原地格挡
     const profile = aiHeroTactic(me.ch.id);

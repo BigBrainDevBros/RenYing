@@ -136,6 +136,73 @@ Object.assign(AIBrain.prototype, {
     }
     return false;
   },
+  // 全 20 侠客团战专属进攻路线：保留各自武学特色，提升出招频率、站位连携、破局压制与技能衔接
+  heroTeamOffenseRoute(me, foe, d, to) {
+    const L = this.L, free = AI_FREE.includes(me.state) && me.onGround();
+    if (!free || foe.hp <= 0 || aiInv(foe, me) > 0.04 || !this.seen || clock < (this.heroTeamNext || 0)) return false;
+    const id = me.ch.id, sameY = Math.abs(foe.y - me.y) < 125;
+    const myTeam = typeof fighterTeam === 'function' ? fighterTeam(me) : (me.idx % 2);
+    const allies = typeof sideFighters === 'function' ? sideFighters(myTeam).filter(a => a !== me && !a.hidden && a.hp > 0) : [];
+    const allyEngaged = allies.some(a => Math.abs(a.y - foe.y) < 125 && Math.abs(a.x - foe.x) < 280);
+    const foeOpen = AI_HURT.includes(foe.state) || foe.rooted || foe.jailT > 0 || (foe.state === 'attack' && foe.move && foe.t > foe.move.su) || allyEngaged;
+    const act = (slot, tag, wait) => {
+      this.stopAll(); this.press(slot, tag);
+      if (slot === 'skill' || slot === 'skill2') this.afterSkill(me, slot);
+      this.heroTeamNext = clock + (wait || 0.42);
+      return true;
+    };
+    if (id === 'qianji') {
+      const ball = projs.find(p => p.kind === 'ironball' && p.owner === me.idx && !p.dead);
+      if (!ball && me.skillCD <= 0 && this.chance(Math.max(0.75, L.skill))) return act('skill', 'qianji_throw', 0.45);
+      if (ball) {
+        const dxB = Math.abs(ball.x - me.x), dyB = Math.abs(ball.y - (me.y - 58));
+        const nearWall = me.x < WALL + 200 || me.x > STAGE_W - WALL - 200;
+        if (dxB < 120 && dyB < 95 && this.chance(Math.max(0.68, L.aggr))) {
+          this.stopAll(); this.dir = nearWall && (ball.kineticEnergy || 0) < 60 ? (me.x < STAGE_W / 2 ? -1 : 1) : to;
+          this.holdDown = nearWall ? 0.06 : 0; this.press('light', 'qianji_bat'); this.heroTeamNext = clock + 0.28; return true;
+        }
+        if (me.skill2CD <= 0 && sameY && Math.abs(foe.x - ball.x) < 580 && ((ball.kineticEnergy || 0) >= 28 || foeOpen) && this.chance(Math.max(0.62, L.skill))) {
+          this.dir = Math.sign(foe.x - ball.x) || to;
+          return act('skill2', 'qianji_spike', 0.48);
+        }
+      }
+      return false;
+    }
+    if (!sameY) return false;
+    if (id === 'feiying') {
+      if (me.skillCD <= 0 && d > 110 && d < 360 && foeOpen && this.chance(L.skill * 0.85)) return act('skill', 'feiying_blink', 0.45);
+      if (me.skill2CD <= 0 && d > 140 && d < 520 && this.chance(L.skill * 0.78)) return act('skill2', 'feiying_shuriken', 0.42);
+    } else if (id === 'tieshan') {
+      if (me.skillCD <= 0 && d < 230 && (foeOpen || foe.state === 'attack' || foe.state === 'block') && this.chance(L.skill * 0.88)) return act('skill', 'tieshan_smash', 0.48);
+      if (me.skill2CD <= 0 && d > 110 && d < 340 && foe.onGround() && this.chance(L.skill * 0.78)) return act('skill2', 'tieshan_avalanche', 0.55);
+    } else if (id === 'lingshuang') {
+      if (me.skillCD <= 0 && d > 115 && d < 320 && this.chance(L.skill * 0.86)) return act('skill', 'lingshuang_thrust', 0.42);
+      if (me.skill2CD <= 0 && d > 130 && d < 430 && foe.onGround() && (allyEngaged || foeOpen) && this.chance(L.skill * 0.8)) return act('skill2', 'lingshuang_frost', 0.48);
+    } else if (id === 'liuyun') {
+      if (me.skill2CD <= 0 && d > 80 && d < 270 && foeOpen && this.chance(L.skill * 0.86)) return act('skill2', 'liuyun_whirl', 0.45);
+      if (me.skillCD <= 0 && d > 150 && d < 490 && this.chance(L.skill * 0.78)) return act('skill', 'liuyun_wind', 0.42);
+    } else if (id === 'leiming') {
+      if (me.skillCD <= 0 && d > 95 && d < 330 && (foeOpen || allyEngaged) && this.chance(L.skill * 0.88)) return act('skill', 'leiming_fist', 0.45);
+      if (me.skill2CD <= 0 && d < 240 && foe.state === 'attack' && this.chance(L.skill * 0.72)) return act('skill2', 'leiming_guard', 0.5);
+    } else if (id === 'moyu') {
+      if (me.skillCD <= 0 && d > 130 && d < 480 && this.chance(L.skill * 0.84)) return act('skill', 'moyu_ink', 0.44);
+      if (me.skill2CD <= 0 && d > 110 && d < 360 && (allyEngaged || foe.onGround()) && this.chance(L.skill * 0.78)) return act('skill2', 'moyu_trap', 0.48);
+      if ((me.ink || 0) >= INK_COST && d > 160 && d < 460 && allyEngaged && this.chance(L.aggr * 0.75)) { this.stopAll(); this.press('light', 'moyu_shot'); this.heroTeamNext = clock + 0.34; return true; }
+    } else if (id === 'yuehua') {
+      if (me.skillCD <= 0 && d > 130 && d < 460 && this.chance(L.skill * 0.85)) return act('skill', 'yuehua_ring', 0.46);
+      if (me.skill2CD <= 0 && d < 185 && foe.state === 'attack' && this.chance(L.skill * 0.74)) return act('skill2', 'yuehua_mirror', 0.48);
+    } else if (id === 'yanling') {
+      if (me.skillCD <= 0 && d > 150 && d < 520 && this.chance(L.skill * 0.84)) return act('skill', 'yanling_feather', 0.42);
+      if (me.skill2CD <= 0 && d > 120 && d < 360 && foeOpen && this.chance(L.skill * 0.78)) return act('skill2', 'yanling_dive', 0.46);
+    } else if (id === 'zuixian') {
+      if (me.skill2CD <= 0 && d > 95 && d < 340 && (allyEngaged || foeOpen) && this.chance(L.skill * 0.86)) return act('skill2', 'zuixian_pavilion', 0.52);
+      if (me.skillCD <= 0 && d > 110 && d < 400 && this.chance(L.skill * 0.82)) return act('skill', 'zuixian_gourd', 0.45);
+    } else if (id === 'gouchen') {
+      if (me.skillCD <= 0 && d > 140 && d < 460 && (allyEngaged || foe.state !== 'block') && this.chance(L.skill * 0.88)) return act('skill', 'gouchen_hook', 0.46);
+      if (me.skill2CD <= 0 && d < 260 && foeOpen && this.chance(L.skill * 0.8)) return act('skill2', 'gouchen_chain', 0.48);
+    }
+    return false;
+  },
   // 器灵双境自适应切换：血线/架势危急或被围攻切【守境】(2)，压制/追击/破防切【攻境】(1)
   aiAdaptStance(me, foe, d) {
     if (!me.relicStanceUnlocked || (me.relicStanceCd || 0) > 0 || !me.onGround() || !AI_FREE.includes(me.state)) return;

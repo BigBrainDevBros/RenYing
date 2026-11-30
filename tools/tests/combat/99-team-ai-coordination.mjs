@@ -354,4 +354,81 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Qianji Dynamic 2D Physics: hero-movement steering, multi-layer reach, uncapped kinetic damage, momentum preservation, and 32000 px/s swept CCD',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      // 1. 五层大型战场（8v8 BATTLE_MAP）：验证球可到达每一层高度（含顶层 -528 与高空 -800+）且受英雄移动/方向键二维控制
+      startMelee(8, CHAR_IDX.qianji, 'hard', 'normal');
+      M.phase = 'fight';
+      A.x = 1200; A.y = 0; A.face = 1; A.skillCD = 0; A.skill2CD = 0;
+      startSkill(A, foesOf(A)[0], 1);
+      for (let i = 0; i < 20; i++) { updateFighter(A, foesOf(A)[0]); updateProjs(); clock += STEP; }
+      const ball = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+      if (!ball) return fail('Failed to spawn ironball on 5-layer BATTLE_MAP');
+      if (ironBallCeilingY() > -800) return fail('Dynamic ceiling did not expand above 5-layer arena top deck: ' + ironBallCeilingY());
+      // 按住上跳键向上击球：应垂直/斜上飞行并穿过单向平台直达最高层（y < -528）
+      A.ctrl = new Ctrl();
+      A.ctrl.held.jump = true; A.ctrl.held.right = true;
+      ball.x = A.x + 40; ball.y = A.y - 58; ball.kineticSpd = 3800; ball.vx = 3800; ball.vy = 0;
+      const spdBeforeAim = ball.kineticSpd;
+      hitBall(A, [A.x - 10, A.y - 120, A.x + 110, A.y], { dmg: 20 });
+      if (ball.vy >= -800) return fail('Holding jump during hitBall did not redirect ball upward: vy=' + ball.vy);
+      if (Math.hypot(ball.vx, ball.vy) < spdBeforeAim) return fail('hitBall directional change lost momentum');
+      let minY = ball.y;
+      for (let i = 0; i < 45; i++) { updateProjs(); clock += STEP; if (ball.y < minY) minY = ball.y; }
+      if (minY > -540) return fail('Upward-steered ball failed to reach top 5th arena layer (-528): minY=' + minY);
+      // 英雄垂直移动动态牵引：千机起跳上升时，自由飞行中的球应产生向上速度响应且总动能不降
+      A.ctrl.held.jump = false; A.ctrl.held.right = false;
+      ball.y = -240; ball.vx = 3200; ball.vy = 0; ball.kineticSpd = 3200; ball.yoyoFreeT = 1.0;
+      A.vy = -780;
+      updateProjs(); clock += STEP;
+      if (!(ball.vy < 0)) return fail('Ball did not respond vertically to rising hero movement: vy=' + ball.vy);
+      if (Math.hypot(ball.vx, ball.vy) < 3199) return fail('Hero movement steering reduced ball momentum');
+      toMenu();
+
+      // 2. 移除伤害上限 + 反弹 100% 动能保留 + 32000 px/s 极速扫掠 CCD 稳定性验证
+      startMatch('cpu', 'hard', [CHAR_IDX.qianji, CHAR_IDX.qingfeng]);
+      M.phase = 'fight';
+      A.x = 300; A.y = 0; A.face = 1; A.skillCD = 0;
+      startSkill(A, B, 1);
+      for (let i = 0; i < 20; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const b2 = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+      if (!b2) return fail('Failed to spawn ironball in 1v1');
+      // 伤害无上限：6200 px/s vs 18000 px/s（远高于旧 3.25x 上限）
+      B.x = 800; B.y = 0; B.state = 'idle'; B.invul = 0; B.hp = B.maxHp = 5000;
+      b2.yoyoPhase = 'loop'; b2.yoyoHitAt = {}; b2.dmg = 24;
+      b2.kineticSpd = 6200; b2.vx = 6200; b2.vy = 0; ironBallSyncKinetic(b2, 6200);
+      b2.x = B.x; b2.y = B.y - 58;
+      const hp6 = B.hp; resolveYoyoBallHits(b2, A, projBox(b2)); const dmg6k = hp6 - B.hp;
+      B.hp = 5000; B.state = 'idle'; B.invul = 0; B.guard = B.maxGuard;
+      b2.yoyoHitAt = {}; b2.kineticSpd = 18000; b2.vx = 18000; b2.vy = 0; ironBallSyncKinetic(b2, 18000);
+      b2.x = B.x; b2.y = B.y - 58;
+      const hp18 = B.hp; resolveYoyoBallHits(b2, A, projBox(b2)); const dmg18k = hp18 - B.hp;
+      if (!(dmg18k > dmg6k * 2.2)) return fail('Damage cap not removed: dmg@6200=' + dmg6k + ', dmg@18000=' + dmg18k);
+      // 连续触地/撞墙反弹：速度严格递增，不流失动能
+      b2.x = STAGE_W - WALL - 30; b2.y = -25; b2.kineticSpd = 12000; b2.kineticHoldT = 2.5; b2.yoyoFreeT = 1.0;
+      ironBallSetVel(b2, 1, 0.5, 12000);
+      const spdPreBounce = Math.hypot(b2.vx, b2.vy);
+      updateProjs(); clock += STEP;
+      const spdPostBounce = Math.hypot(b2.vx, b2.vy);
+      if (spdPostBounce <= spdPreBounce) return fail('Rebound lost momentum: ' + spdPreBounce + ' -> ' + spdPostBounce);
+      // 32000 px/s 极速扫掠 CCD：单帧飞越 266px 仍精准命中 36px 宽对手，无穿透、无 NaN
+      B.x = 760; B.y = 0; B.state = 'idle'; B.invul = 0; B.hp = 5000;
+      b2.yoyoPhase = 'loop'; b2.yoyoLeg = 'out'; b2.yoyoDir = 1; b2.yoyoHitAt = {};
+      b2.yoyoFreeT = 1.0; b2.kineticHoldT = 2.5; b2.kineticSpd = 32000;
+      ironBallSetVel(b2, 1, 0, 32000);
+      b2.x = B.x - 140; b2.y = B.y - 58;
+      updateProjs(); clock += STEP;
+      if (B.hp >= 5000) return fail('32000 px/s extreme-velocity ball tunneled through opponent');
+      if (!Number.isFinite(b2.x) || !Number.isFinite(b2.y) || !Number.isFinite(b2.vx) || !Number.isFinite(b2.vy)) {
+        return fail('Numerical instability (NaN/Infinity) at extreme velocity');
+      }
+      if (b2.x < WALL + 18 || b2.x > STAGE_W - WALL - 18 || b2.y < ironBallCeilingY() || b2.y > -20) {
+        return fail('Ball clipped outside arena bounds at extreme velocity');
+      }
+      toMenu();
+      return { pass: true };
+    })()`
+  },
 ];

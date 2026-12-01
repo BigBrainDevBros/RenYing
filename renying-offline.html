@@ -18513,6 +18513,7 @@ spawnProj(f, {
 kind: 'ironball', yoyo: true, yoyoPhase: 'loop', yoyoLeg: 'out', yoyoDir: f.face,
 yoyoCycle: 0, yoyoHitAt: {}, x: f.x + f.face * 40, y: f.y - 58, vx: f.face * 1450, vy: 0,
 kineticSpd: 1450, kineticEnergy: 0, kineticHoldT: 0, cornerChain: 0, bounceCount: 0, lastBounceAt: -9,
+spin: f.face * 10, ang: 0,
 g: 0, w: 36, h: 36, life: 999999, dmg: 24, kb: [180, -120], stun: 0.24, hs: 0.06, guardDamage: 34, blockGuardDamage: 12,
 speedTier: 1, resting: false, unbreakable: true, pierce: true, rehit: 0.7
 });
@@ -18533,6 +18534,7 @@ const aim = typeof ironBallAimVec === 'function' ? ironBallAimVec(f, f.face || 1
 ball.yoyoPhase = 'lash'; ball.yoyoDir = Math.abs(aim[0]) > 0.08 ? Math.sign(aim[0]) : (f.face || 1);
 ball.yoyoActionT = 0.42; ball.yoyoFreeT = 1.1; ball.yoyoHitAt = {};
 ball.dmg = 48; ball.yoyoDmgT = 0.8; ball.g = 0;
+ball.spin = clamp((ball.spin || 0) * 0.4 + ball.yoyoDir * 24, -48, 48);
 if (typeof ironBallBoost === 'function') {
 const spd = Math.max(2700, ironBallBoost(ball, 'lash', 0));
 if (typeof ironBallSetVel === 'function') ironBallSetVel(ball, aim[0], aim[1], spd);
@@ -30211,9 +30213,13 @@ if (owner.x - arenaMin < 170 || arenaMax - owner.x < 170) ironBallBoost(p, 'surf
 }
 if (p.yoyoLeg === 'out' && Math.abs(p.x - owner.x) >= qRange - 8) p.yoyoLeg = 'return';
 const effSpd = clamp(Math.max(loopSpeed, p.kineticSpd || loopSpeed), loopSpeed, IRONBALL_NUM_LIMIT);
+p.spin = clamp((Number.isFinite(p.spin) ? p.spin : 0) * (1 - 0.55 * STEP), -48, 48);
 if (p.yoyoFreeT > 0) {
-const nvx = (p.vx || p.yoyoDir * effSpd) + ovx * 0.55 * STEP;
-const nvy = (p.vy || 0) + ovy * 1.45 * STEP;
+const curVx = p.vx || p.yoyoDir * effSpd, curVy = p.vy || 0;
+const curMag = Math.hypot(curVx, curVy) || effSpd;
+const magAccel = clamp((p.spin || 0) * 14, -620, 620);
+const nvx = curVx + ovx * 0.55 * STEP + (-curVy / curMag) * magAccel * STEP;
+const nvy = curVy + ovy * 1.45 * STEP + (curVx / curMag) * magAccel * STEP;
 ironBallSetVel(p, nvx, nvy, effSpd);
 if (Math.abs(p.vx) > 60) p.yoyoDir = Math.sign(p.vx);
 } else {
@@ -30226,6 +30232,7 @@ ironBallSetVel(p, moveDir * vxMag, nvy, effSpd);
 } else if (phase === 'lash') {
 p.yoyoRange = qRange;
 const lashSpd = clamp(Math.max(2700, p.kineticSpd || 2700), 2700, IRONBALL_NUM_LIMIT);
+p.spin = clamp((Number.isFinite(p.spin) ? p.spin : 0) * (1 - 0.35 * STEP), -48, 48);
 const nvx = p.yoyoFreeT > 0 ? (p.vx || (p.yoyoDir || owner.face) * lashSpd) : ((p.yoyoDir || owner.face) * lashSpd);
 const nvy = p.yoyoFreeT > 0 ? ((p.vy || 0) + ovy * 0.65 * STEP) : clamp((owner.y - 58 - p.y) * 4 + ovy * 0.45, -lashSpd * 0.7, lashSpd * 0.7);
 ironBallSetVel(p, nvx, nvy, lashSpd);
@@ -30244,22 +30251,28 @@ ironBallSetVel(p, dx || (p.yoyoDir || 1), dy, ultSpd);
 if (Math.abs(dx) < 48 && Math.abs(dy) < 90) { p.yoyoArrived = true; p.vx = 0; p.vy = 0; }
 }
 p.g = 0; p.resting = false; ironBallSyncKinetic(p);
+p.ang = (Number.isFinite(p.ang) ? p.ang : 0) + ((Number.isFinite(p.spin) && Math.abs(p.spin) > 0.5) ? p.spin : (p.vx || 0) * 0.015) * STEP;
 const stepDist = Math.hypot((p.vx || 0) * STEP, (p.vy || 0) * STEP);
 const subSteps = clamp(Math.ceil(stepDist / 16), 1, 24);
 const subDt = STEP / subSteps;
 const surfaces = ironBallSurfaceList();
 const range = p.yoyoRange || qRange;
+const surfGrip = ice ? 0.14 : 0.34;
 for (let s = 0; s < subSteps; s++) {
 const prevX = p.x, prevY = p.y;
 p.x += p.vx * subDt; p.y += p.vy * subDt;
 if (p.y >= -20 && p.vy > 0) {
 p.y = -20;
 const boosted = ironBallBoost(p, 'surface', 0);
-ironBallSetVel(p, p.vx, -Math.max(240, Math.abs(p.vy)), boosted);
+const spinKick = clamp((p.spin || 0) * 18 * surfGrip, -420, 420);
+p.spin = clamp((p.spin || 0) * (1 - surfGrip) + clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+ironBallSetVel(p, p.vx + spinKick, -Math.max(240, Math.abs(p.vy)), boosted);
 } else if (p.y <= ceilY && p.vy < 0) {
 p.y = ceilY;
 const boosted = ironBallBoost(p, 'surface', 0);
-ironBallSetVel(p, p.vx, Math.max(240, Math.abs(p.vy)), boosted);
+const spinKick = clamp(-(p.spin || 0) * 18 * surfGrip, -420, 420);
+p.spin = clamp((p.spin || 0) * (1 - surfGrip) - clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+ironBallSetVel(p, p.vx + spinKick, Math.max(240, Math.abs(p.vy)), boosted);
 }
 if (p.x <= arenaMin && p.vx < 0) {
 p.x = arenaMin;
@@ -30267,7 +30280,9 @@ if (p.yoyoPhase === 'loop') { p.yoyoLeg = 'return'; p.yoyoDir = Math.sign(owner.
 else if (p.yoyoPhase === 'lash') { p.yoyoPhase = 'loop'; p.yoyoLeg = 'return'; p.yoyoActionT = 0; p.yoyoDir = Math.sign(owner.x - p.x) || 1; }
 else if (p.yoyoPhase === 'ult-pass') { p.yoyoPasses = (p.yoyoPasses || 0) + 1; if (p.yoyoPasses >= 3) p.yoyoPhase = 'ult-return'; else p.yoyoDir = 1; }
 const boosted = ironBallBoost(p, 'wall', 0);
-ironBallSetVel(p, Math.max(240, Math.abs(p.vx)), p.vy, boosted);
+const wallKickY = p.yoyoFreeT > 0 ? clamp((p.spin || 0) * 16 * surfGrip, -380, 380) : 0;
+p.spin = clamp(-(p.spin || 0) * 0.72 + clamp(p.vy * 0.009 * surfGrip, -16, 16), -48, 48);
+ironBallSetVel(p, Math.max(240, Math.abs(p.vx)), p.vy + wallKickY, boosted);
 if (!p.fx && p.dmg > 0) { const box = projBox(p); resolveYoyoBallHits(p, owner, box, prevX, prevY); hitClones(box, p.owner, p.dmg); }
 break;
 } else if (p.x >= arenaMax && p.vx > 0) {
@@ -30276,7 +30291,9 @@ if (p.yoyoPhase === 'loop') { p.yoyoLeg = 'return'; p.yoyoDir = Math.sign(owner.
 else if (p.yoyoPhase === 'lash') { p.yoyoPhase = 'loop'; p.yoyoLeg = 'return'; p.yoyoActionT = 0; p.yoyoDir = Math.sign(owner.x - p.x) || -1; }
 else if (p.yoyoPhase === 'ult-pass') { p.yoyoPasses = (p.yoyoPasses || 0) + 1; if (p.yoyoPasses >= 3) p.yoyoPhase = 'ult-return'; else p.yoyoDir = -1; }
 const boosted = ironBallBoost(p, 'wall', 0);
-ironBallSetVel(p, -Math.max(240, Math.abs(p.vx)), p.vy, boosted);
+const wallKickY = p.yoyoFreeT > 0 ? clamp(-(p.spin || 0) * 16 * surfGrip, -380, 380) : 0;
+p.spin = clamp(-(p.spin || 0) * 0.72 - clamp(p.vy * 0.009 * surfGrip, -16, 16), -48, 48);
+ironBallSetVel(p, -Math.max(240, Math.abs(p.vx)), p.vy + wallKickY, boosted);
 if (!p.fx && p.dmg > 0) { const box = projBox(p); resolveYoyoBallHits(p, owner, box, prevX, prevY); hitClones(box, p.owner, p.dmg); }
 break;
 }
@@ -30287,7 +30304,9 @@ if (p.x < sf.l - 14 || p.x > sf.r + 14) continue;
 if (prevY <= sf.y - 12 && p.y >= sf.y - 12) {
 p.y = sf.y - 12;
 const boosted = ironBallBoost(p, 'surface', 40);
-ironBallSetVel(p, p.vx, -Math.max(220, Math.abs(p.vy)), boosted);
+const spinKick = clamp((p.spin || 0) * 18 * surfGrip, -420, 420);
+p.spin = clamp((p.spin || 0) * (1 - surfGrip) + clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+ironBallSetVel(p, p.vx + spinKick, -Math.max(220, Math.abs(p.vy)), boosted);
 break;
 }
 }
@@ -30722,6 +30741,8 @@ p.dmg = 34;
 }
 if (typeof ironBallSetVel === 'function') ironBallSetVel(p, ax, ay, spd);
 else { const mag = Math.hypot(ax, ay) || 1; p.vx = (ax / mag) * spd; p.vy = (ay / mag) * spd; p.kineticSpd = spd; }
+const strikeSpin = isDl ? -dir * 26 : isAir ? dir * 28 : isCs ? dir * 32 : (dir * 14 + clamp((att.vx || 0) * 0.025, -14, 14));
+p.spin = clamp((p.spin || 0) * 0.35 + strikeSpin, -48, 48);
 if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(p, spd);
 if (scHas(att, 'qj_geardrive')) { p.yoyoBoostT = 1.25; p.yoyoGearBoost = true; p.dmg = Math.min(54, p.dmg * 1.2); p.yoyoDmgT = 1.25; }
 else p.yoyoGearBoost = false;
@@ -40204,7 +40225,19 @@ ctx.stroke();
 ctx.restore();
 }
 ctx.translate(p.x, p.y);
-ctx.rotate(p.age * (p.resting ? 0.5 : (p.vx * 0.015)));
+const spinVisual = Math.abs(p.spin || 0);
+if (spinVisual >= 16) {
+ctx.save();
+ctx.strokeStyle = `rgba(${tierRgb},0.55)`;
+ctx.lineWidth = 1.6;
+const sa = Number.isFinite(p.ang) ? p.ang : p.age * 12;
+const dirS = Math.sign(p.spin || 1);
+ctx.beginPath();
+ctx.arc(0, 0, r + 6.5, sa, sa + dirS * 1.6, dirS < 0);
+ctx.stroke();
+ctx.restore();
+}
+ctx.rotate(Number.isFinite(p.ang) ? p.ang : p.age * (p.resting ? 0.5 : (p.vx * 0.015)));
 ctx.fillStyle = tierCol;
 ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
 ctx.fillStyle = tier >= 4 ? '#341e52' : '#261e17';
@@ -49609,10 +49642,17 @@ BAR: 14,          // 横梁厚度
 target: 3,        // 默认先进几球获胜
 time: 150,        // 一局多少秒
 pause: 2.2,       // 进球后停多久再开球
-floorE: 0.55,     // 落地弹性
-wallE: 0.62,      // 撞墙弹性
+floorE: 0.58,     // 落地弹性（速度自适应：高速弹跳脆，低速平滑贴地不抖动）
+wallE: 0.66,      // 撞墙弹性
+barE: 0.64,       // 撞横梁弹性
 maxV: 2300,       // 墨球最快速度
 roll: 1.6,        // 地上滚动的阻力：越大停得越快（轻击一脚大约滚四五百）
+airLin: 0.24,     // 线性空气阻力
+airQuad: 0.00009, // 二次气动阻力（高速下形成自然弧线）
+magnus: 0.00024,  // 二维马格努斯旋球偏移系数
+friction: 0.34,   // 触地/撞墙切向摩擦与自旋扭矩耦合系数
+restV: 115,       // 低速休眠弹跳阈值（消除贴地微抖）
+sleepV: 14,       // 静止吸附阈值
 ceil: -1150,      // 天顶
 };
 const CUJU_CHAOS_LIST = [
@@ -49630,7 +49670,7 @@ const cujuAttackDir = f => cujuSide(f) === 0 ? 1 : -1;
 const cujuFighters = () => (typeof allFighters === 'function' ? allFighters() : [A, B]);
 const CUJU_TRAIL = [];   // 墨球的拖影：只是画面，不进存档
 function cujuNewBall() {
-return { x: STAGE_W / 2, y: -320, vx: 0, vy: 0, spin: 0, spinV: 0, iced: 0, last: -1, cd: [0, 0, 0, 0], held: 0 };
+return { x: STAGE_W / 2, y: -320, vx: 0, vy: 0, spin: 0, spinV: 0, iced: 0, last: -1, cd: [0, 0, 0, 0], held: 0, resting: false };
 }
 function cujuPickChaos() {
 if (!M.cuju || !M.cujuChaos) return;
@@ -49716,10 +49756,16 @@ const goalY = -CUJU.GH * 0.5;
 vy = lerp(vy, (goalY - b.y) * 1.4, 0.35);
 }
 const maxV = M.cuju.chaos === 'fire' ? 2700 : CUJU.maxV;
-power = Math.min(power, maxV);
+const strikeVx = clamp((f.vx || 0) * 0.35, -240, 240);
+const volleyBoost = (b.vx * dir < -260) ? Math.min(340, Math.abs(b.vx) * 0.2) : 0;
+const offCenter = clamp((b.y - (hb[1] + hb[3]) * 0.5) / Math.max(12, R), -1.2, 1.2);
+power = Math.min(power + volleyBoost, maxV);
 if (power > 1200) spinV = dir * 14;
-b.vx = dir * power; b.vy = clamp(vy, -1500, 1500);
+spinV = clamp(spinV + offCenter * dir * 6, -24, 24);
+b.vx = clamp(dir * power + strikeVx, -maxV, maxV);
+b.vy = clamp(vy + clamp((f.vy || 0) * 0.22, -220, 220), -1500, 1500);
 b.spinV = spinV;
+b.resting = false;
 b.last = f.idx; b.cd[f.idx] = 0.14; b.held = 0;
 M.cuju.touches[f.idx] = (M.cuju.touches[f.idx] || 0) + 1;
 const meterGain = M.cuju.chaos === 'fastmeter' ? 6 : 3;
@@ -49885,32 +49931,94 @@ function cujuBallStep(b) {
 const R = cujuBallR();
 const grav = M.cuju && M.cuju.chaos === 'lowg' ? 950 : CUJU.G;
 const maxV = M.cuju && M.cuju.chaos === 'fire' ? 2700 : CUJU.maxV;
+if (!Number.isFinite(b.x)) b.x = STAGE_W / 2;
+if (!Number.isFinite(b.y)) b.y = -320;
+if (!Number.isFinite(b.vx)) b.vx = 0;
+if (!Number.isFinite(b.vy)) b.vy = 0;
+if (!Number.isFinite(b.spinV)) b.spinV = 0;
 for (let i = 0; i < b.cd.length; i++) if (b.cd[i] > 0) b.cd[i] -= STEP;
 if (b.iced > 0) b.iced = Math.max(0, b.iced - STEP);
+if (b.resting && b.y >= -R - 0.5 && Math.abs(b.vx) < CUJU.sleepV && Math.abs(b.vy) < 1 && Math.abs(b.spinV) < 0.25) {
+b.y = -R; b.vx = 0; b.vy = 0; b.spinV = 0;
+return;
+}
+b.resting = false;
 b.vy += grav * STEP;
-b.vy += (b.spinV || 0) * b.vx * 0.00018 * STEP;   // 马格努斯旋球升力/下坠
-b.spinV = (b.spinV || 0) * (1 - 0.6 * STEP);
-b.vx *= 1 - 0.3 * STEP;   // 空气阻力
+const magK = CUJU.magnus;
+const sp0 = Math.hypot(b.vx, b.vy);
+const axMag = -b.spinV * b.vy * magK;
+const ayMag = b.spinV * b.vx * magK;
+b.vx += axMag * STEP;
+b.vy += ayMag * STEP;
+b.spinV = clamp(b.spinV * Math.exp(-0.55 * STEP), -26, 26);
+const dragMul = Math.exp(-(CUJU.airLin + CUJU.airQuad * sp0) * STEP);
+b.vx *= dragMul;
+b.vy *= dragMul;
 const sp = Math.hypot(b.vx, b.vy);
 if (sp > maxV) { b.vx *= maxV / sp; b.vy *= maxV / sp; }
-b.x += b.vx * STEP; b.y += b.vy * STEP;
-if (b.y > -R) {
+const stepDist = Math.hypot(b.vx * STEP, b.vy * STEP);
+const subSteps = clamp(Math.ceil(stepDist / 8), 1, 8);
+const subDt = STEP / subSteps;
+const bars = cujuBars();
+const mu = b.iced > 0 ? CUJU.friction * 0.35 : CUJU.friction;
+let barHitFx = false;
+for (let s = 0; s < subSteps; s++) {
+b.x += b.vx * subDt; b.y += b.vy * subDt;
+if (b.y >= -R) {
 b.y = -R;
-if (b.vy > 150) { b.vy = -b.vy * CUJU.floorE; if (!RESIM && b.vy < -260) { dust(b.x, 0, 4); SFX.thud(); } }
-else b.vy = 0;
+const vn = b.vy;
+if (vn > CUJU.restV) {
+const effE = CUJU.floorE * clamp((vn - CUJU.restV * 0.5) / 220, 0.45, 1);
+b.vy = -vn * effE;
+const vSlip = b.vx - b.spinV * R;
+const jTan = clamp(-vSlip * mu * 0.45, -vn * mu * 1.4, vn * mu * 1.4);
+b.vx += jTan;
+b.spinV = clamp(b.spinV - (jTan / Math.max(12, R)) * 1.6, -26, 26);
+if (!RESIM && b.vy < -260) { dust(b.x, 0, 4); SFX.thud(); }
+} else {
+b.vy = 0;
 const rollF = b.iced > 0 ? CUJU.roll * 0.35 : CUJU.roll;
-b.vx = damp(b.vx, 0, rollF, STEP);   // 地上滚：慢慢停下
+b.vx = damp(b.vx, 0, rollF, subDt);
+b.spinV = damp(b.spinV, b.vx / Math.max(12, R), b.iced > 0 ? 3 : 10, subDt);
 }
-if (b.y < CUJU.ceil) { b.y = CUJU.ceil; b.vy = Math.abs(b.vy) * 0.5; }
-if (b.x < WALL + R) { b.x = WALL + R; b.vx = Math.abs(b.vx) * CUJU.wallE; }
-if (b.x > STAGE_W - WALL - R) { b.x = STAGE_W - WALL - R; b.vx = -Math.abs(b.vx) * CUJU.wallE; }
-for (const bar of cujuBars()) {
-if (cujuRect(b, bar, 0.6) && !RESIM && sp > 400) {
+}
+if (b.y < CUJU.ceil) { b.y = CUJU.ceil; b.vy = Math.abs(b.vy) * 0.55; }
+if (b.x < WALL + R) {
+b.x = WALL + R;
+const vn = -b.vx;
+if (vn > 0) {
+const effE = vn < CUJU.restV * 0.7 ? 0.25 : CUJU.wallE;
+b.vx = vn * effE;
+const kickY = clamp(b.spinV * R * mu * 0.5, -240, 240);
+b.vy += kickY;
+b.spinV = clamp(-b.spinV * 0.65 + (b.vy / Math.max(12, R)) * mu * 0.4, -26, 26);
+}
+} else if (b.x > STAGE_W - WALL - R) {
+b.x = STAGE_W - WALL - R;
+const vn = b.vx;
+if (vn > 0) {
+const effE = vn < CUJU.restV * 0.7 ? 0.25 : CUJU.wallE;
+b.vx = -vn * effE;
+const kickY = clamp(-b.spinV * R * mu * 0.5, -240, 240);
+b.vy += kickY;
+b.spinV = clamp(-b.spinV * 0.65 - (b.vy / Math.max(12, R)) * mu * 0.4, -26, 26);
+}
+}
+for (let bi = 0; bi < bars.length; bi++) {
+if (cujuRect(b, bars[bi], CUJU.barE)) {
+b.spinV = clamp(b.spinV * 0.7 + (b.vx / Math.max(12, R)) * 0.25, -26, 26);
+barHitFx = true;
+}
+}
+}
+if (barHitFx && !RESIM && sp > 400) {
 SFX.wood(); ring(b.x, b.y, 50, '255,230,180', 0.25);
 if (sp > 900) addP({ type: 'text', text: '横梁!', x: b.x, y: b.y - 40, life: 0.6, max: 0.6, rgb: '255,230,150' });
 }
+if (b.y >= -R - 0.5 && Math.abs(b.vy) < 1 && Math.abs(b.vx) < CUJU.sleepV && Math.abs(b.spinV) < 0.25) {
+b.y = -R; b.vx = 0; b.vy = 0; b.spinV = 0; b.resting = true;
 }
-b.spin += b.vx * STEP / R;
+b.spin += (Math.abs(b.spinV) > 0.2 ? b.spinV : b.vx / Math.max(12, R)) * STEP;
 }
 function cujuGoalCheck(b) {
 const R = cujuBallR();

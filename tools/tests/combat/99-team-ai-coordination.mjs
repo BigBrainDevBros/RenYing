@@ -431,4 +431,67 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Ball Physics Polish: Qianji Magnus spin/torque & Cuju sub-stepped CCD, spin-friction bounce, drag, and zero resting jitter',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      // 1. 千机傀丸：自旋马格努斯弧线 + 撞地切向摩擦扭矩耦合且 100% 保留动能
+      startMatch('cpu', 'hard', [CHAR_IDX.qianji, CHAR_IDX.qingfeng]);
+      M.phase = 'fight';
+      A.x = 500; A.y = 0; A.face = 1; A.skillCD = 0;
+      startSkill(A, B, 1);
+      for (let i = 0; i < 20; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const qBall = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+      if (!qBall) return fail('Qianji ironball failed to spawn');
+      qBall.x = 600; qBall.y = -260; qBall.yoyoFreeT = 1.2; qBall.kineticHoldT = 2.5;
+      qBall.kineticSpd = 3200; qBall.spin = 32; qBall.ang = 0;
+      ironBallSetVel(qBall, 1, 0, 3200);
+      for (let i = 0; i < 10; i++) { updateProjs(); clock += STEP; }
+      if (!(qBall.vy > 15)) return fail('Qianji ironball Magnus curve did not bend trajectory: vy=' + qBall.vy);
+      if (Math.hypot(qBall.vx, qBall.vy) < 3198) return fail('Magnus curve lost kinetic speed');
+      if (!Number.isFinite(qBall.ang) || Math.abs(qBall.ang) < 0.1) return fail('Qianji ironball angular rotation did not integrate');
+      toMenu();
+
+      // 2. 墨球争锋（Cuju）：高速横梁子步 CCD、上旋/下旋触地摩擦差异、静止零抖动休眠与回滚确定性
+      M.mode = 'cuju';
+      cujuRoundInit();
+      M.phase = 'fight';
+      M.cuju.chaos = 'fire';
+      const b = M.cuju.ball;
+      const R = cujuBallR();
+      // 2a. 高速（2700 px/s）直射 14px 门框横梁中心：不得穿透横梁
+      const barY = -CUJU.GH - CUJU.BAR * 0.5;
+      b.x = STAGE_W - WALL - CUJU.GD - R - 4;
+      b.y = barY;
+      b.vx = 2700; b.vy = 0; b.spinV = 0; b.resting = false;
+      cujuBallStep(b);
+      if (b.vx >= 0) return fail('Cuju 2700 px/s shot tunneled through 14px crossbar: vx=' + b.vx + ', x=' + b.x);
+      // 2b. 上旋 vs 下旋触地摩擦耦合：相同水平速度下，上旋落地前冲速度大于下旋
+      b.x = STAGE_W / 2; b.y = -R - 2; b.vx = 600; b.vy = 420; b.spinV = 18; b.resting = false; b.iced = 0;
+      cujuBallStep(b);
+      const vxTopspin = b.vx;
+      b.x = STAGE_W / 2; b.y = -R - 2; b.vx = 600; b.vy = 420; b.spinV = -18; b.resting = false; b.iced = 0;
+      cujuBallStep(b);
+      const vxBackspin = b.vx;
+      if (!(vxTopspin > vxBackspin + 20)) return fail('Cuju spin-friction bounce coupling too weak: top=' + vxTopspin + ', back=' + vxBackspin);
+      // 2c. 低速贴地静止零微抖（Resting Sleep Snap）
+      b.x = STAGE_W / 2; b.y = -R - 1; b.vx = 8; b.vy = 30; b.spinV = 0.1; b.resting = false;
+      for (let i = 0; i < 20; i++) cujuBallStep(b);
+      if (!b.resting || b.vx !== 0 || b.vy !== 0 || b.spinV !== 0 || b.y !== -R) {
+        return fail('Cuju ball did not settle cleanly without jitter: ' + JSON.stringify({ resting: b.resting, vx: b.vx, vy: b.vy, spinV: b.spinV, y: b.y }));
+      }
+      // 2d. 静止球受击立即唤醒并继承侠客速度
+      A.x = b.x - 36; A.y = 0; A.face = 1; A.vx = 320; A.vy = 0; b.cd[A.idx] = 0;
+      const struck = cujuHit(A, [b.x - 40, b.y - 40, b.x + 40, b.y + 40], { dmg: 20, kb: [240, -160], dir: 1 });
+      if (!struck || b.resting || b.vx <= 600) return fail('Cuju hit did not wake resting ball with striker momentum');
+      // 2e. 回滚快照确定性
+      const snap = capState();
+      const h1 = hashState(snap);
+      restState(snap);
+      const h2 = hashState(capState());
+      if (h1 !== h2) return fail('Cuju upgraded ball state broke rollback determinism');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
 ];

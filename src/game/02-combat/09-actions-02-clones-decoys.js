@@ -172,6 +172,8 @@ function hitBall(att, box, m) {
       }
       if (typeof ironBallSetVel === 'function') ironBallSetVel(p, ax, ay, spd);
       else { const mag = Math.hypot(ax, ay) || 1; p.vx = (ax / mag) * spd; p.vy = (ay / mag) * spd; p.kineticSpd = spd; }
+      const strikeSpin = isDl ? -dir * 26 : isAir ? dir * 28 : isCs ? dir * 32 : (dir * 14 + clamp((att.vx || 0) * 0.025, -14, 14));
+      p.spin = clamp((p.spin || 0) * 0.35 + strikeSpin, -48, 48);
       if (typeof ironBallSyncKinetic === 'function') ironBallSyncKinetic(p, spd);
       if (scHas(att, 'qj_geardrive')) { p.yoyoBoostT = 1.25; p.yoyoGearBoost = true; p.dmg = Math.min(54, p.dmg * 1.2); p.yoyoDmgT = 1.25; }
       else p.yoyoGearBoost = false;

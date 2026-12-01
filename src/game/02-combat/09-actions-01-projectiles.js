@@ -272,10 +272,14 @@ function updateProjs() {
         }
         if (p.yoyoLeg === 'out' && Math.abs(p.x - owner.x) >= qRange - 8) p.yoyoLeg = 'return';
         const effSpd = clamp(Math.max(loopSpeed, p.kineticSpd || loopSpeed), loopSpeed, IRONBALL_NUM_LIMIT);
+        p.spin = clamp((Number.isFinite(p.spin) ? p.spin : 0) * (1 - 0.55 * STEP), -48, 48);
         if (p.yoyoFreeT > 0) {
-          // Free 2D flight: responds dynamically to hero horizontal & vertical movement while preserving 100% kinetic speed.
-          const nvx = (p.vx || p.yoyoDir * effSpd) + ovx * 0.55 * STEP;
-          const nvy = (p.vy || 0) + ovy * 1.45 * STEP;
+          // Free 2D flight: responds dynamically to hero movement + Magnus curve from spin while preserving 100% kinetic speed.
+          const curVx = p.vx || p.yoyoDir * effSpd, curVy = p.vy || 0;
+          const curMag = Math.hypot(curVx, curVy) || effSpd;
+          const magAccel = clamp((p.spin || 0) * 14, -620, 620);
+          const nvx = curVx + ovx * 0.55 * STEP + (-curVy / curMag) * magAccel * STEP;
+          const nvy = curVy + ovy * 1.45 * STEP + (curVx / curMag) * magAccel * STEP;
           ironBallSetVel(p, nvx, nvy, effSpd);
           if (Math.abs(p.vx) > 60) p.yoyoDir = Math.sign(p.vx);
         } else {
@@ -289,6 +293,7 @@ function updateProjs() {
       } else if (phase === 'lash') {
         p.yoyoRange = qRange;
         const lashSpd = clamp(Math.max(2700, p.kineticSpd || 2700), 2700, IRONBALL_NUM_LIMIT);
+        p.spin = clamp((Number.isFinite(p.spin) ? p.spin : 0) * (1 - 0.35 * STEP), -48, 48);
         const nvx = p.yoyoFreeT > 0 ? (p.vx || (p.yoyoDir || owner.face) * lashSpd) : ((p.yoyoDir || owner.face) * lashSpd);
         const nvy = p.yoyoFreeT > 0 ? ((p.vy || 0) + ovy * 0.65 * STEP) : clamp((owner.y - 58 - p.y) * 4 + ovy * 0.45, -lashSpd * 0.7, lashSpd * 0.7);
         ironBallSetVel(p, nvx, nvy, lashSpd);
@@ -307,23 +312,29 @@ function updateProjs() {
         if (Math.abs(dx) < 48 && Math.abs(dy) < 90) { p.yoyoArrived = true; p.vx = 0; p.vy = 0; }
       }
       p.g = 0; p.resting = false; ironBallSyncKinetic(p);
+      p.ang = (Number.isFinite(p.ang) ? p.ang : 0) + ((Number.isFinite(p.spin) && Math.abs(p.spin) > 0.5) ? p.spin : (p.vx || 0) * 0.015) * STEP;
       // Bounded adaptive sub-stepping + swept segment-vs-AABB CCD: zero tunneling and O(1) cost even at extreme velocity.
       const stepDist = Math.hypot((p.vx || 0) * STEP, (p.vy || 0) * STEP);
       const subSteps = clamp(Math.ceil(stepDist / 16), 1, 24);
       const subDt = STEP / subSteps;
       const surfaces = ironBallSurfaceList();
       const range = p.yoyoRange || qRange;
+      const surfGrip = ice ? 0.14 : 0.34;
       for (let s = 0; s < subSteps; s++) {
         const prevX = p.x, prevY = p.y;
         p.x += p.vx * subDt; p.y += p.vy * subDt;
         if (p.y >= -20 && p.vy > 0) {
           p.y = -20;
           const boosted = ironBallBoost(p, 'surface', 0);
-          ironBallSetVel(p, p.vx, -Math.max(240, Math.abs(p.vy)), boosted);
+          const spinKick = clamp((p.spin || 0) * 18 * surfGrip, -420, 420);
+          p.spin = clamp((p.spin || 0) * (1 - surfGrip) + clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+          ironBallSetVel(p, p.vx + spinKick, -Math.max(240, Math.abs(p.vy)), boosted);
         } else if (p.y <= ceilY && p.vy < 0) {
           p.y = ceilY;
           const boosted = ironBallBoost(p, 'surface', 0);
-          ironBallSetVel(p, p.vx, Math.max(240, Math.abs(p.vy)), boosted);
+          const spinKick = clamp(-(p.spin || 0) * 18 * surfGrip, -420, 420);
+          p.spin = clamp((p.spin || 0) * (1 - surfGrip) - clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+          ironBallSetVel(p, p.vx + spinKick, Math.max(240, Math.abs(p.vy)), boosted);
         }
         if (p.x <= arenaMin && p.vx < 0) {
           p.x = arenaMin;
@@ -331,7 +342,9 @@ function updateProjs() {
           else if (p.yoyoPhase === 'lash') { p.yoyoPhase = 'loop'; p.yoyoLeg = 'return'; p.yoyoActionT = 0; p.yoyoDir = Math.sign(owner.x - p.x) || 1; }
           else if (p.yoyoPhase === 'ult-pass') { p.yoyoPasses = (p.yoyoPasses || 0) + 1; if (p.yoyoPasses >= 3) p.yoyoPhase = 'ult-return'; else p.yoyoDir = 1; }
           const boosted = ironBallBoost(p, 'wall', 0);
-          ironBallSetVel(p, Math.max(240, Math.abs(p.vx)), p.vy, boosted);
+          const wallKickY = p.yoyoFreeT > 0 ? clamp((p.spin || 0) * 16 * surfGrip, -380, 380) : 0;
+          p.spin = clamp(-(p.spin || 0) * 0.72 + clamp(p.vy * 0.009 * surfGrip, -16, 16), -48, 48);
+          ironBallSetVel(p, Math.max(240, Math.abs(p.vx)), p.vy + wallKickY, boosted);
           if (!p.fx && p.dmg > 0) { const box = projBox(p); resolveYoyoBallHits(p, owner, box, prevX, prevY); hitClones(box, p.owner, p.dmg); }
           break;
         } else if (p.x >= arenaMax && p.vx > 0) {
@@ -340,11 +353,13 @@ function updateProjs() {
           else if (p.yoyoPhase === 'lash') { p.yoyoPhase = 'loop'; p.yoyoLeg = 'return'; p.yoyoActionT = 0; p.yoyoDir = Math.sign(owner.x - p.x) || -1; }
           else if (p.yoyoPhase === 'ult-pass') { p.yoyoPasses = (p.yoyoPasses || 0) + 1; if (p.yoyoPasses >= 3) p.yoyoPhase = 'ult-return'; else p.yoyoDir = -1; }
           const boosted = ironBallBoost(p, 'wall', 0);
-          ironBallSetVel(p, -Math.max(240, Math.abs(p.vx)), p.vy, boosted);
+          const wallKickY = p.yoyoFreeT > 0 ? clamp(-(p.spin || 0) * 16 * surfGrip, -380, 380) : 0;
+          p.spin = clamp(-(p.spin || 0) * 0.72 - clamp(p.vy * 0.009 * surfGrip, -16, 16), -48, 48);
+          ironBallSetVel(p, -Math.max(240, Math.abs(p.vx)), p.vy + wallKickY, boosted);
           if (!p.fx && p.dmg > 0) { const box = projBox(p); resolveYoyoBallHits(p, owner, box, prevX, prevY); hitClones(box, p.owner, p.dmg); }
           break;
         }
-        // Platforms/decks: bounce cleanly off tops on descent (preserving 100% momentum) while letting rising shots reach upper layers.
+        // Platforms/decks: bounce cleanly off tops on descent (preserving 100% momentum + spin kick) while letting rising shots reach upper layers.
         if (p.vy > 0 && (p.yoyoFreeT > 0 || p.yoyoPhase === 'lash' || Math.abs(owner.y - p.y) < 110)) {
           for (let pi = 0; pi < surfaces.length; pi++) {
             const sf = surfaces[pi];
@@ -352,7 +367,9 @@ function updateProjs() {
             if (prevY <= sf.y - 12 && p.y >= sf.y - 12) {
               p.y = sf.y - 12;
               const boosted = ironBallBoost(p, 'surface', 40);
-              ironBallSetVel(p, p.vx, -Math.max(220, Math.abs(p.vy)), boosted);
+              const spinKick = clamp((p.spin || 0) * 18 * surfGrip, -420, 420);
+              p.spin = clamp((p.spin || 0) * (1 - surfGrip) + clamp(p.vx * 0.008 * surfGrip, -18, 18), -48, 48);
+              ironBallSetVel(p, p.vx + spinKick, -Math.max(220, Math.abs(p.vy)), boosted);
               break;
             }
           }

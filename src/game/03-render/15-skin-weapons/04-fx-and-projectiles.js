@@ -432,7 +432,19 @@ function drawProjs(glowOnly) {
         ctx.restore();
       }
       ctx.translate(p.x, p.y);
-      ctx.rotate(p.age * (p.resting ? 0.5 : (p.vx * 0.015)));
+      const spinVisual = Math.abs(p.spin || 0);
+      if (spinVisual >= 16) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(${tierRgb},0.55)`;
+        ctx.lineWidth = 1.6;
+        const sa = Number.isFinite(p.ang) ? p.ang : p.age * 12;
+        const dirS = Math.sign(p.spin || 1);
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6.5, sa, sa + dirS * 1.6, dirS < 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.rotate(Number.isFinite(p.ang) ? p.ang : p.age * (p.resting ? 0.5 : (p.vx * 0.015)));
       // 外层青铜/高能齿轮边缘
       ctx.fillStyle = tierCol;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();

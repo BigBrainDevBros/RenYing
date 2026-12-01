@@ -16,10 +16,17 @@ const CUJU = {
   target: 3,        // 默认先进几球获胜
   time: 150,        // 一局多少秒
   pause: 2.2,       // 进球后停多久再开球
-  floorE: 0.55,     // 落地弹性
-  wallE: 0.62,      // 撞墙弹性
+  floorE: 0.58,     // 落地弹性（速度自适应：高速弹跳脆，低速平滑贴地不抖动）
+  wallE: 0.66,      // 撞墙弹性
+  barE: 0.64,       // 撞横梁弹性
   maxV: 2300,       // 墨球最快速度
   roll: 1.6,        // 地上滚动的阻力：越大停得越快（轻击一脚大约滚四五百）
+  airLin: 0.24,     // 线性空气阻力
+  airQuad: 0.00009, // 二次气动阻力（高速下形成自然弧线）
+  magnus: 0.00024,  // 二维马格努斯旋球偏移系数
+  friction: 0.34,   // 触地/撞墙切向摩擦与自旋扭矩耦合系数
+  restV: 115,       // 低速休眠弹跳阈值（消除贴地微抖）
+  sleepV: 14,       // 静止吸附阈值
   ceil: -1150,      // 天顶
 };
 const CUJU_CHAOS_LIST = [
@@ -38,7 +45,7 @@ const cujuFighters = () => (typeof allFighters === 'function' ? allFighters() : 
 const CUJU_TRAIL = [];   // 墨球的拖影：只是画面，不进存档
 
 function cujuNewBall() {
-  return { x: STAGE_W / 2, y: -320, vx: 0, vy: 0, spin: 0, spinV: 0, iced: 0, last: -1, cd: [0, 0, 0, 0], held: 0 };
+  return { x: STAGE_W / 2, y: -320, vx: 0, vy: 0, spin: 0, spinV: 0, iced: 0, last: -1, cd: [0, 0, 0, 0], held: 0, resting: false };
 }
 function cujuPickChaos() {
   if (!M.cuju || !M.cujuChaos) return;
@@ -133,10 +140,17 @@ function cujuHit(f, hb, m) {
     vy = lerp(vy, (goalY - b.y) * 1.4, 0.35);
   }
   const maxV = M.cuju.chaos === 'fire' ? 2700 : CUJU.maxV;
-  power = Math.min(power, maxV);
+  // 继承击球侠客自身速度与迎球凌空反冲动能，并按击球偏移高度施加真实自旋扭矩
+  const strikeVx = clamp((f.vx || 0) * 0.35, -240, 240);
+  const volleyBoost = (b.vx * dir < -260) ? Math.min(340, Math.abs(b.vx) * 0.2) : 0;
+  const offCenter = clamp((b.y - (hb[1] + hb[3]) * 0.5) / Math.max(12, R), -1.2, 1.2);
+  power = Math.min(power + volleyBoost, maxV);
   if (power > 1200) spinV = dir * 14;
-  b.vx = dir * power; b.vy = clamp(vy, -1500, 1500);
+  spinV = clamp(spinV + offCenter * dir * 6, -24, 24);
+  b.vx = clamp(dir * power + strikeVx, -maxV, maxV);
+  b.vy = clamp(vy + clamp((f.vy || 0) * 0.22, -220, 220), -1500, 1500);
   b.spinV = spinV;
+  b.resting = false;
   b.last = f.idx; b.cd[f.idx] = 0.14; b.held = 0;
   M.cuju.touches[f.idx] = (M.cuju.touches[f.idx] || 0) + 1;
   const meterGain = M.cuju.chaos === 'fastmeter' ? 6 : 3;
@@ -308,32 +322,102 @@ function cujuBallStep(b) {
   const R = cujuBallR();
   const grav = M.cuju && M.cuju.chaos === 'lowg' ? 950 : CUJU.G;
   const maxV = M.cuju && M.cuju.chaos === 'fire' ? 2700 : CUJU.maxV;
+  if (!Number.isFinite(b.x)) b.x = STAGE_W / 2;
+  if (!Number.isFinite(b.y)) b.y = -320;
+  if (!Number.isFinite(b.vx)) b.vx = 0;
+  if (!Number.isFinite(b.vy)) b.vy = 0;
+  if (!Number.isFinite(b.spinV)) b.spinV = 0;
   for (let i = 0; i < b.cd.length; i++) if (b.cd[i] > 0) b.cd[i] -= STEP;
   if (b.iced > 0) b.iced = Math.max(0, b.iced - STEP);
+  // 静止休眠态：贴地且速度/自旋均极低时零微抖；受外力（击球/磁力/碰人）后自动唤醒
+  if (b.resting && b.y >= -R - 0.5 && Math.abs(b.vx) < CUJU.sleepV && Math.abs(b.vy) < 1 && Math.abs(b.spinV) < 0.25) {
+    b.y = -R; b.vx = 0; b.vy = 0; b.spinV = 0;
+    return;
+  }
+  b.resting = false;
+  // 重力 + 真二维马格努斯旋球升力/弧线 + 各向同性线性/二次气动阻力
   b.vy += grav * STEP;
-  b.vy += (b.spinV || 0) * b.vx * 0.00018 * STEP;   // 马格努斯旋球升力/下坠
-  b.spinV = (b.spinV || 0) * (1 - 0.6 * STEP);
-  b.vx *= 1 - 0.3 * STEP;   // 空气阻力
+  const magK = CUJU.magnus;
+  const sp0 = Math.hypot(b.vx, b.vy);
+  const axMag = -b.spinV * b.vy * magK;
+  const ayMag = b.spinV * b.vx * magK;
+  b.vx += axMag * STEP;
+  b.vy += ayMag * STEP;
+  b.spinV = clamp(b.spinV * Math.exp(-0.55 * STEP), -26, 26);
+  const dragMul = Math.exp(-(CUJU.airLin + CUJU.airQuad * sp0) * STEP);
+  b.vx *= dragMul;
+  b.vy *= dragMul;
   const sp = Math.hypot(b.vx, b.vy);
   if (sp > maxV) { b.vx *= maxV / sp; b.vy *= maxV / sp; }
-  b.x += b.vx * STEP; b.y += b.vy * STEP;
-  if (b.y > -R) {
-    b.y = -R;
-    if (b.vy > 150) { b.vy = -b.vy * CUJU.floorE; if (!RESIM && b.vy < -260) { dust(b.x, 0, 4); SFX.thud(); } }
-    else b.vy = 0;
-    const rollF = b.iced > 0 ? CUJU.roll * 0.35 : CUJU.roll;
-    b.vx = damp(b.vx, 0, rollF, STEP);   // 地上滚：慢慢停下
-  }
-  if (b.y < CUJU.ceil) { b.y = CUJU.ceil; b.vy = Math.abs(b.vy) * 0.5; }
-  if (b.x < WALL + R) { b.x = WALL + R; b.vx = Math.abs(b.vx) * CUJU.wallE; }
-  if (b.x > STAGE_W - WALL - R) { b.x = STAGE_W - WALL - R; b.vx = -Math.abs(b.vx) * CUJU.wallE; }
-  for (const bar of cujuBars()) {
-    if (cujuRect(b, bar, 0.6) && !RESIM && sp > 400) {
-      SFX.wood(); ring(b.x, b.y, 50, '255,230,180', 0.25);
-      if (sp > 900) addP({ type: 'text', text: '横梁!', x: b.x, y: b.y - 40, life: 0.6, max: 0.6, rgb: '255,230,150' });
+  // 连续碰撞检测子步（每子步 <= 8px，防止高速穿透 14px 横梁或墙壁）
+  const stepDist = Math.hypot(b.vx * STEP, b.vy * STEP);
+  const subSteps = clamp(Math.ceil(stepDist / 8), 1, 8);
+  const subDt = STEP / subSteps;
+  const bars = cujuBars();
+  const mu = b.iced > 0 ? CUJU.friction * 0.35 : CUJU.friction;
+  let barHitFx = false;
+  for (let s = 0; s < subSteps; s++) {
+    b.x += b.vx * subDt; b.y += b.vy * subDt;
+    // 地面碰撞：速度自适应弹性 + 切向摩擦与自旋扭矩耦合（上旋前冲、下旋刹停、滚转贴合）
+    if (b.y >= -R) {
+      b.y = -R;
+      const vn = b.vy;
+      if (vn > CUJU.restV) {
+        const effE = CUJU.floorE * clamp((vn - CUJU.restV * 0.5) / 220, 0.45, 1);
+        b.vy = -vn * effE;
+        const vSlip = b.vx - b.spinV * R;
+        const jTan = clamp(-vSlip * mu * 0.45, -vn * mu * 1.4, vn * mu * 1.4);
+        b.vx += jTan;
+        b.spinV = clamp(b.spinV - (jTan / Math.max(12, R)) * 1.6, -26, 26);
+        if (!RESIM && b.vy < -260) { dust(b.x, 0, 4); SFX.thud(); }
+      } else {
+        b.vy = 0;
+        const rollF = b.iced > 0 ? CUJU.roll * 0.35 : CUJU.roll;
+        b.vx = damp(b.vx, 0, rollF, subDt);
+        // 贴地滚转时自旋与线速度自然同步
+        b.spinV = damp(b.spinV, b.vx / Math.max(12, R), b.iced > 0 ? 3 : 10, subDt);
+      }
+    }
+    if (b.y < CUJU.ceil) { b.y = CUJU.ceil; b.vy = Math.abs(b.vy) * 0.55; }
+    // 墙壁碰撞：切向摩擦 + 自旋竖向弹偏
+    if (b.x < WALL + R) {
+      b.x = WALL + R;
+      const vn = -b.vx;
+      if (vn > 0) {
+        const effE = vn < CUJU.restV * 0.7 ? 0.25 : CUJU.wallE;
+        b.vx = vn * effE;
+        const kickY = clamp(b.spinV * R * mu * 0.5, -240, 240);
+        b.vy += kickY;
+        b.spinV = clamp(-b.spinV * 0.65 + (b.vy / Math.max(12, R)) * mu * 0.4, -26, 26);
+      }
+    } else if (b.x > STAGE_W - WALL - R) {
+      b.x = STAGE_W - WALL - R;
+      const vn = b.vx;
+      if (vn > 0) {
+        const effE = vn < CUJU.restV * 0.7 ? 0.25 : CUJU.wallE;
+        b.vx = -vn * effE;
+        const kickY = clamp(-b.spinV * R * mu * 0.5, -240, 240);
+        b.vy += kickY;
+        b.spinV = clamp(-b.spinV * 0.65 - (b.vy / Math.max(12, R)) * mu * 0.4, -26, 26);
+      }
+    }
+    // 球门横梁碰撞
+    for (let bi = 0; bi < bars.length; bi++) {
+      if (cujuRect(b, bars[bi], CUJU.barE)) {
+        b.spinV = clamp(b.spinV * 0.7 + (b.vx / Math.max(12, R)) * 0.25, -26, 26);
+        barHitFx = true;
+      }
     }
   }
-  b.spin += b.vx * STEP / R;
+  if (barHitFx && !RESIM && sp > 400) {
+    SFX.wood(); ring(b.x, b.y, 50, '255,230,180', 0.25);
+    if (sp > 900) addP({ type: 'text', text: '横梁!', x: b.x, y: b.y - 40, life: 0.6, max: 0.6, rgb: '255,230,150' });
+  }
+  // 贴地低速休眠吸附（彻底消除静止微抖）
+  if (b.y >= -R - 0.5 && Math.abs(b.vy) < 1 && Math.abs(b.vx) < CUJU.sleepV && Math.abs(b.spinV) < 0.25) {
+    b.y = -R; b.vx = 0; b.vy = 0; b.spinV = 0; b.resting = true;
+  }
+  b.spin += (Math.abs(b.spinV) > 0.2 ? b.spinV : b.vx / Math.max(12, R)) * STEP;
 }
 // 墨球整个越过门线、在横梁下面：进球。返回得分的一边（0 / 1），没进返回 -1
 function cujuGoalCheck(b) {

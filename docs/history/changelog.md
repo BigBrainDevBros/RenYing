@@ -27,6 +27,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Fixed
 
+- **Qianji Ultimate Benchmark & Wall-Rebound Regression (`docs/ai/frame-data.json`, `docs/ai/frame-data.md`, `tools/tests/combat/99-team-ai-coordination.mjs`)**: Refreshed Qianji `recallball` ultimate frame-data total (`79` to `148`) and added a 3-wall alternating-rebound regression test for fresh and charged ironballs.
 - Replay checks compare saved state by field value, including array order, across live matches and fresh replay sessions. 联机录像校验按字段值比对状态，并保留数组顺序。
 
 - Preserved `M.stage = S` after `beginLocalMode('raid')` in `startStage()` (`src/game/04-modes/07-story-stages.js`) so quitting a story stage routes back to the story hall.

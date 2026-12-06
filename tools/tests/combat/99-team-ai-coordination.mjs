@@ -315,6 +315,59 @@ export default [
     })()`
   },
   {
+    name: 'Qianji Ultimate: fresh and charged balls rebound off three alternating walls before returning',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      for (const charged of [false, true]) {
+        const label = charged ? 'Charged ball' : 'Fresh ball';
+        startMatch('train', 'stand', [CHAR_IDX.qianji, CHAR_IDX.qingfeng]);
+        showScreen(null); paused = false; M.phase = 'fight'; M.t = 0;
+        toNeutral(A); toNeutral(B);
+        A.x = STAGE_W / 2 - 60; A.y = 0; A.vx = A.vy = 0; A.face = charged ? -1 : 1;
+        B.x = A.x + A.face * 120; B.y = 0; B.vx = B.vy = 0; B.face = -A.face;
+        A.skillCD = 0; A.meter = 100; hitstop = superFreeze = 0; projs.length = 0;
+        if (charged) {
+          startSkill(A, B, 1);
+          for (let i = 0; i < 20; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+          const existing = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+          if (!existing) return fail(label + ': Q did not spawn the ball');
+          // Seed accumulated speed so wall tracking is exercised at high velocity.
+          existing.kineticSpd = 6400; existing.vx = -6400; existing.vy = 0;
+          toNeutral(A); A.meter = 100;
+        }
+        const existing = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+        startSpecial(A);
+        for (let i = 0; i < 180 && A.state === 'special' && A.sp === 'charge'; i++) step();
+        const ball = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+        if (A.state !== 'special' || !ball || (charged && (ball !== existing || ball.kineticSpd < 6400))) {
+          return fail(label + ': the ultimate did not start with the expected ball');
+        }
+        const impacts = [];
+        let sawReturn = false;
+        for (let i = 0; i < 720 && A.state === 'special'; i++) {
+          const before = ball.yoyoPasses;
+          step();
+          if (ball.yoyoPasses !== before) {
+            if (ball.yoyoPasses !== before + 1) return fail(label + ': counted multiple impacts in one step');
+            impacts.push(ball.x < STAGE_W / 2 ? 'left' : 'right');
+          }
+          if (ball.yoyoPhase === 'ult-return') {
+            if (impacts.length !== 3) return fail(label + ': returned before three impacts');
+            sawReturn = true;
+          }
+          B.hp = Math.max(B.hp, 1);
+        }
+        const expected = charged ? 'left,right,left' : 'right,left,right';
+        if (impacts.join(',') !== expected) return fail(label + ': expected ' + expected + ', got ' + impacts.join(','));
+        if (!sawReturn || !ball.yoyoArrived || !ball.dead || A.state === 'special' || A.skillCD !== 0) {
+          return fail(label + ': the ball did not return, clear the cast, and refresh Q');
+        }
+      }
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
     name: 'All 20 Heroes Team Offense: every hero actively executes offensive routes and deals valid damage in team battles',
     fn: `(() => {
       const fail = error => ({ pass: false, error });

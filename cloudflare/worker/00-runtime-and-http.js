@@ -50,13 +50,14 @@ const CORS_HEADERS = {
   'Access-Control-Max-Age': '86400',
 };
 const CORS_ORIGINS = ['https://bigbraindevbros.github.io', 'https://amfi-disable.github.io'];
-const GITHUB_IO_ORIGIN = /^https:\/\/[a-z0-9_-]+\.github\.io$/i;
-const CF_HOST_ORIGIN = /^https:\/\/[a-z0-9_-]+(\.[a-z0-9_-]+)*\.(workers\.dev|pages\.dev)$/i;
+// 只认显式白名单（含 CORS_ORIGINS 变量）和本机开发地址。
+// 不再按后缀放行 *.github.io / *.workers.dev / *.pages.dev：这三个后缀任何人都能免费注册，
+// 等于信任任意第三方站点（workers.dev 只需要一个 Cloudflare 账号就能拿到）。
 const DEV_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}|[a-z0-9_-]+\.local)(:\d{1,5})?$/i;
 function corsOrigin(env, origin) {
   if (!origin) return '';
   const extra = String((env && env.CORS_ORIGINS) || '').split(',').map(o => o.trim().replace(/\/+$/, '')).filter(Boolean);
-  return CORS_ORIGINS.includes(origin) || extra.includes(origin) || GITHUB_IO_ORIGIN.test(origin) || CF_HOST_ORIGIN.test(origin) || DEV_ORIGIN.test(origin) ? origin : '';
+  return CORS_ORIGINS.includes(origin) || extra.includes(origin) || DEV_ORIGIN.test(origin) ? origin : '';
 }
 async function withCors(request, env, ctx) {
   const url = new URL(request.url), origin = request.headers.get('Origin') || '';

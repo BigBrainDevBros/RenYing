@@ -148,9 +148,12 @@ async function route(request, env, ctx, rid = reqId()) {
         ).bind(username).first();
 
         if (!user) {
-          await hit(env, ipKey, 1e9, 15 * 60e3, now);
+          // 与密码错误走同一条路：同样的哈希成本、同样的失败计数、同样的 401 文案。
+          // 分成 404「未找到账号」/ 401「密码不对」时，光凭状态码就能把昵称列表筛成真实账号。
+          await burnPasswordCheck(password);
+          await fail();
           await authLog(env, request, 'login_fail', { name: username, note: 'noacct' });
-          return error('未找到该账号，请先点击“注册”', 404);
+          return error('昵称或密码不对', 401);
         }
 
         if (!(await checkPassword(user, password))) {

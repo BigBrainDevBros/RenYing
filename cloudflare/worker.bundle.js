@@ -2302,6 +2302,17 @@ async function checkPassword(user, password) {
   return sameStr(await hashPassword(password, user.salt), user.password_hash);
 }
 
+// 账号不存在时也付一次同样的哈希成本：否则"账号不存在"和"密码错"仍能靠响应时间区分，
+// 只统一文案没有用。固定的假 user，比对必然失败，代价与真实账号一致。
+const DUMMY_LOGIN_USER = {
+  password_hash: '0'.repeat(64),
+  salt: '0000000000000000',
+  password_algo: 'pbkdf2-sha256:' + PW_ITER,
+};
+async function burnPasswordCheck(password) {
+  await checkPassword(DUMMY_LOGIN_USER, password);
+}
+
 // 老办法（sha256-v1）：加盐 SHA-256 算一遍
 async function hashPassword(password, salt) {
   const enc = new TextEncoder();
@@ -6102,9 +6113,12 @@ async function route(request, env, ctx, rid = reqId()) {
         ).bind(username).first();
 
         if (!user) {
-          await hit(env, ipKey, 1e9, 15 * 60e3, now);
+          // 与密码错误走同一条路：同样的哈希成本、同样的失败计数、同样的 401 文案。
+          // 分成 404「未找到账号」/ 401「密码不对」时，光凭状态码就能把昵称列表筛成真实账号。
+          await burnPasswordCheck(password);
+          await fail();
           await authLog(env, request, 'login_fail', { name: username, note: 'noacct' });
-          return error('未找到该账号，请先点击“注册”', 404);
+          return error('昵称或密码不对', 401);
         }
 
         if (!(await checkPassword(user, password))) {

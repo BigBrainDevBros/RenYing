@@ -141,6 +141,19 @@ const PROBE = `(() => {
       fillRatio: +(scr.scrollHeight / innerHeight).toFixed(2),
       gridSpan: Math.round(gr.width), panelContent: Math.round(bpw.width - 40) };
   }
+  // 版面指纹：给 tools/audits/screen-snapshot-audit.mjs 用。记下页面主面板、页面骨架各块和所有带 id 的可见元素的位置大小（取整到 4px），
+  // 和仓库里的基线比，元素消失、挪位或尺寸大变就报出来。
+  const r4 = v => Math.round(v / 4) * 4;
+  const shown = el => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2; };
+  out.layout = {};
+  const addBox = (k, el) => { if (!el || !shown(el) || k in out.layout) return; const r = el.getBoundingClientRect();
+    out.layout[k] = [r4(r.left), r4(r.top), r4(r.width), r4(r.height)]; };
+  addBox('@panel', scr.querySelector(':scope > .panel, :scope > div'));
+  for (const part of ['shell-head', 'shell-tabs', 'shell-body', 'shell-foot']) addBox('@' + part, scr.querySelector('.' + part));
+  if (topNav && !topNav.classList.contains('hidden')) { addBox('#topNav', topNav); for (const g of topNav.querySelectorAll('.tn-gbtn')) addBox('nav:' + g.dataset.nav, g); }
+  let ids = 0;
+  for (const el of scr.querySelectorAll('[id]')) { if (ids >= 160) break; if (el.closest('svg')) continue; if (shown(el)) { addBox('#' + el.id, el); ids++; } }
   out.tiny = out.tiny.slice(0,10); out.probs = out.probs.slice(0,25); out.scrollX = out.scrollX.slice(0,8);
   return out; })()`;
 
@@ -237,6 +250,7 @@ for (const [name, js] of PANELS) {
   await sleep(name === 'menu' ? 400 : 950);
   await cdp.send('Runtime.evaluate', { expression: SETTLE, awaitPromise: true }, S);
   const r = await cdp.send('Runtime.evaluate', { expression: PROBE, returnByValue: true }, S);
+  if (r.result.value) r.result.value.name = name;   // 同一个页面可能测好几种状态（single 里的各模式），按测试名区分
   audit.push(r.result.value);
   const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }, S);
   writeFileSync(`${OUT}/${VW}x${VH}-${name}.png`, Buffer.from(shot.data, 'base64'));

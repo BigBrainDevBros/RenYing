@@ -191,6 +191,7 @@ jobs:
 
       - name: Run UI Layout, HUD And Touch Audits
         run: |
+          node tools/checks/style-check.mjs
           node tools/audits/ui-audit.mjs ci-ui-1440 1440 900
           node tools/audits/ui-audit.mjs ci-ui-1440-en 1440 900 --en
           node tools/audits/ui-audit.mjs ci-ui-1920 1920 1080
@@ -199,6 +200,7 @@ jobs:
           node tools/audits/ui-audit.mjs ci-ui-1024-en 1024 768 --en
           node tools/audits/ui-audit.mjs ci-ui-mobile 390 844
           node tools/audits/ui-audit.mjs ci-ui-mobile-en 390 844 --en
+          node tools/audits/screen-snapshot-audit.mjs ci-ui-1440 ci-ui-1440-en ci-ui-mobile
           node tools/audits/hud-audit.mjs ci-hud 1440 900
           node tools/audits/hud-overlap-audit.mjs ci-hud-ov 1440 900 watch2v2
           node tools/audits/touch-audit.mjs ci-touch

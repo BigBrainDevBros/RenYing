@@ -5482,6 +5482,10 @@ padding: var(--sp-3) var(--sp-6) calc(var(--sp-3) + env(safe-area-inset-bottom, 
 .shell-foot .go { margin: 0; }
 .shell-foot > :first-child:not(:only-child) { margin-right: auto; }
 #help .shell-foot { justify-content: center; }
+@media (max-width: 859px) { .shell-body .setlist { grid-template-columns: minmax(0, 1fr); } }
+.shell-body .setlist > *, .shell-body .setting-group > * { min-width: 0; }
+.shell-body .seg, .shell-body .setting-presets { flex-wrap: wrap; }
+.shell-body .seg > button { white-space: normal; min-width: 0; }
 #help .shell-foot > :first-child { margin-right: 0; }
 @media (max-height: 520px), (max-width: 640px) {
 .panel.shell { max-height: 100%; margin: 0 auto; border-left: 0; border-right: 0; }

@@ -36,6 +36,11 @@
 .shell-foot .go { margin: 0; }
 .shell-foot > :first-child:not(:only-child) { margin-right: auto; }   /* 一排按钮时最左边那个靠左，主按钮留在右边 */
 #help .shell-foot { justify-content: center; }
+/* 内容区里的网格和弹性子项允许收窄，英文长标签在手机上折行而不是把卡片撑出屏幕 */
+@media (max-width: 859px) { .shell-body .setlist { grid-template-columns: minmax(0, 1fr); } }
+.shell-body .setlist > *, .shell-body .setting-group > * { min-width: 0; }
+.shell-body .seg, .shell-body .setting-presets { flex-wrap: wrap; }
+.shell-body .seg > button { white-space: normal; min-width: 0; }
 #help .shell-foot > :first-child { margin-right: 0; }
 
 @media (max-height: 520px), (max-width: 640px) {

@@ -15,6 +15,22 @@ The first visit asks for a language. Switch any time with the **语言 / Languag
 
 第一次打开会让你选语言，之后随时可以在顶栏的 **语言 / Language** 或 **设置** 里切换，会记住你的选择。
 
+## Top Bar / 顶栏
+
+The top bar has five groups. Click a group to open its main page, or hover it (or select it with the keyboard, or tap it on a touch screen) to see the other pages inside it.
+
+顶栏分五组。点组名直接去这一组的主页面；鼠标移上去、用键盘选中或在触屏上点一下，会展开组里的其他页面。
+
+| Group / 组 | Opens / 主页面 | Also inside / 组里还有 |
+| :--- | :--- | :--- |
+| 首页 / Home | Home page / 首页 | |
+| 开打 / Play | Mode hall / 习武大厅 | Online battle / 联机对战, Stages / 闯关 (offline edition), Tianshu Bastion / 天枢守境, Qingfeng Quest / 青锋行 |
+| 侠客 / Hero | Hero codex / 英雄图鉴 | Dummy / 木人桩, Tutorial / 新手教学 (offline edition) |
+| 武库 / Armory | Armory / 武库 | Tasks / 任务 |
+| 我的 / Me | History / 战绩 | Rankings / 排行, Community / 社区 |
+
+Your account card and the settings button stay on the right. / 账号名片和设置按钮还在右边。
+
 ## Controls / 操作
 
 Player 1 defaults. Every key can be changed in Settings. / 1P 默认键位，都可以在设置里改。

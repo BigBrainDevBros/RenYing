@@ -47,10 +47,11 @@ Put new code in the numbered file that owns the feature. Do not add new top-leve
 
 - Quick full run: `node tools/tests/test.mjs`.
 - Data and copy: `node tools/checks/data-check.mjs --strict-copy`.
+- Styles: `node tools/checks/style-check.mjs` (caps `!important`; page shell and components are described in `docs/design/screen-shell.md`).
 - Combat: `node tools/tests/combat-test.mjs --sim`.
 - Netplay and rollback: `node tools/tests/netplay-test.mjs`, `node tools/tests/rollback-test.mjs`.
 - Economy and server: `node tools/tests/econ-test.mjs --bundle`, `node tools/tests/sync-test.mjs --bundle`, `node tools/tests/cloud-test.mjs`, `node tools/tests/predeploy-check.mjs`.
-- Interface (needs Chromium and a local server on port 8791): `node tools/audits/kb-flow-test.mjs`, `node tools/audits/kb-flow-test.mjs --en`, `node tools/audits/mode-switch-audit.mjs`, `node tools/audits/ui-audit.mjs`, `node tools/audits/touch-audit.mjs`, `node tools/audits/hud-overlap-audit.mjs`, `node tools/audits/en-coverage-audit.mjs`.
+- Interface (needs Chromium and a local server on port 8791): `node tools/audits/kb-flow-test.mjs`, `node tools/audits/kb-flow-test.mjs --en`, `node tools/audits/mode-switch-audit.mjs`, `node tools/audits/ui-audit.mjs`, `node tools/audits/touch-audit.mjs`, `node tools/audits/hud-overlap-audit.mjs`, `node tools/audits/en-coverage-audit.mjs`, and the layout baseline check `node tools/audits/screen-snapshot-audit.mjs <ui-audit folders>` (rewrite with `--update` when a layout change is intended).
 
 Pull requests use `.github/workflows/ci.yml`, which runs repository checks on every change and selects parallel test groups from changed paths. The complete suite runs on a schedule or by manual dispatch in `.github/workflows/full-regression.yml`. Specialized workflows retain their path-triggered checks on `main` and skip duplicate work on pull requests.
 

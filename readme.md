@@ -55,7 +55,7 @@
 
 The game is made for playing with friends straight away. Open the link, share a four-character room code, and the two browsers connect directly to each other. There is also a single-file offline edition that works with no network at all.
 
-The game is bilingual: Simplified Chinese and English, switchable at any time from the top bar or settings.
+The game is bilingual: Simplified Chinese and English, switchable at any time from the top bar or settings. The top bar has five groups: Home, Play, Hero, Armory and Me; hover or select a group to see the pages inside it.
 
 ---
 
@@ -104,7 +104,7 @@ These captures show the English interface in combat, hero draft, the Armory and 
 ### Playing With A Friend
 
 1. Both players open the game.
-2. One player opens **联机 / Online**, creates a friend room and shares the room code (for example `K7PQ`).
+2. One player opens **开打 / Play → 联机对战 / Online Battle** in the top bar, creates a friend room and shares the room code (for example `K7PQ`).
 3. The other player types the code and joins.
 
 Inputs then go straight from one browser to the other. On networks that block peer-to-peer traffic (some school or office Wi-Fi), the game asks the server for a relay so the match still connects.

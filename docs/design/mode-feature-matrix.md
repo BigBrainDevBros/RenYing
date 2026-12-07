@@ -67,6 +67,19 @@ These are the gaps found while building the matrix and the mode switch audit. Ea
 6. **Chronicles retry coverage.** After a loss, the chapter dialogue offers Retry and Return. The browser audit checks that Retry starts the same fight and preserves chapter progress. 侠客列传战败后可重试当前章节或返回列传，重试保留原有进度。
 7. **Screen isolation gate.** `tools/audits/mode-switch-audit.mjs` now runs in CI. Any new mode should add a row to its `CASES` list so its quit target and leftover overlays are checked.
 
+## Mode Heat
+
+The admin page's play statistics tab (游玩统计) has a 模式热度 table built from the anonymous play statistics. It places every mode in one of four tiers over the last 30 days:
+
+| Tier | Rule | What it means for the roadmap |
+| :--- | :--- | :--- |
+| 主打 Main | At least 10% of all match starts | Polish first |
+| 保留 Keep | Everything else | Keep as it is |
+| 候选归档 Archive candidate | Fewer than 20 starts and under 2% of all starts | Candidate for the 更多玩法 drawer in the Phase 2 mode hall |
+| 无记录 No data | No starts recorded | Usually a mode the statistics did not count yet |
+
+Before 1.6.0 the Worker dropped match starts for Ink Ball, Altar, Party, Bastion, Grand Melee, Capture The Flag, Quad Clash, Gauntlet and the tournament, so those modes only have data from the 1.6.0 Worker deploy on. Wait for 30 days of data before moving any mode. 模式热度表要等新 Worker 部署后攒满 30 天再用来决定归档。
+
 ## Sources
 
 `src/data/10-modes.js`, `src/game/02-combat/08-fighter-01-entity.js`, `src/game/02-combat/08-fighter-02-maps-arena.js`, `src/game/04-modes/22-scrolls.js`, `src/game/04-modes/22-modes-17-command/`, `src/game/05-ui/17-home-02-mode-hall.js`, `src/game/05-ui/21-buttons-01-screen-controls.js`, `src/game/05-ui/22-match-flow.js`, `src/pages/05-account-and-progression.html`.

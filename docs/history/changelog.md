@@ -8,6 +8,12 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Added
 
+- Grouped the top bar into five entries: Home, Play, Hero, Armory and Me. Each group opens its main page and shows its other pages in a dropdown on hover, keyboard focus or tap; every old `data-nav` target still works. 顶栏收成首页、开打、侠客、武库、我的五组，组里的页面在下拉里，旧入口都还能用。No Worker change.
+- Added a shared page shell (`.panel.shell` with head, optional tabs, scrolling body and action footer) and base components in `src/styles/88-screen-shell-and-components.css`, documented in `docs/design/screen-shell.md`. Help and Settings use it first; Settings no longer scrolls the whole page. 新增统一页面骨架，说明页和设置页先用上。
+- Added the mode heat table to the admin play statistics tab: share of starts, last 7 days against the 7 before, completion and early-quit rates, and a Main / Keep / Archive candidate tier per mode. 管理后台游玩统计新增模式热度表。Needs a Worker redeploy.
+- Added `tools/audits/screen-snapshot-audit.mjs` with the layout baseline `tools/audits/screen-snapshots.json`, and `tools/checks/style-check.mjs`, which caps `!important`. Both run in CI. 新增版面回归检查和 `!important` 上限检查。
+- Added `docs/project/phase-1-decisions.md`, listing the defaults taken for the open roadmap questions.
+
 - Expanded `tools/audits/mode-switch-audit.mjs` and `tools/tests/combat/97-v140-mode-ai-perf.mjs` to verify `train-free`/`train-trials` tab routing, tutorial quit return to `#menu`, and `MODE_HANDLERS` return handlers for `raid` and `stage`.
 - Added on-device hero leaderboards for Gauntlet waves and Quad Clash placements. 无尽试炼与四象争锋新增本机侠客成绩榜。
 
@@ -17,6 +23,8 @@ All notable changes, features, and architectural capabilities of this project ar
 - Added `docs/design/mode-feature-matrix.md`, corrected stale source paths in comments and docs, and renumbered `src/data/30-ui-copy-23-training-watch.js`, `src/data/30-ui-copy-24-heirloom-and-modes.js`, `src/game/05-ui/24-account-02-legacy-lb.js` and `src/game/05-ui/24-account-03-lobby.js` so no two files share a number.
 
 ### Changed
+
+- Removed 246 `!important` declarations (368 to 122). Each removal was checked by comparing computed styles element by element on every audited page at 1440×900, 390×844 and 844×390, including hover and focus states; 37 of them sat in rules no element uses. 删掉 246 处 `!important`，逐元素比对过计算样式不变。
 
 - Hardened the Worker's login and CORS handling. `POST /api/login` now answers unknown accounts and wrong passwords with the same `401` and the same message, and an unknown account also pays one PBKDF2 comparison so response time no longer separates the two cases. CORS no longer accepts wildcard `*.github.io`, `*.workers.dev` or `*.pages.dev` origins; only `CORS_ORIGINS`, the built-in page origins and local development addresses are echoed back. 登录接口不再区分“账号不存在”和“密码错”，跨域只认显式白名单。Needs a Worker redeploy.
 
@@ -29,6 +37,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Fixed
 
+- The Worker now counts match starts for Ink Ball, Altar, Party, Bastion, Grand Melee, Capture The Flag, Quad Clash, Gauntlet and the tournament in the anonymous play statistics; before, those events were dropped. The admin home's "top modes in 7 days" query used the wrong column and date format and was always empty. 新模式的匿名开局统计不再被服务器丢掉，后台首页「近 7 天热门模式」不再一直为空。Needs a Worker redeploy.
 - Synchronized Qianji ironball thunder cooldown timestamps (`lastThunderAt`) during rollback resimulation while keeping audiovisual effects skipped on replay (`src/game/02-combat/09-actions-01-projectiles.js`, `index.html`, `renying-offline.html`).
 - **Qianji Ultimate Benchmark & Wall-Rebound Regression (`docs/ai/frame-data.json`, `docs/ai/frame-data.md`, `tools/tests/combat/99-team-ai-coordination.mjs`)**: Refreshed Qianji `recallball` ultimate frame-data total (`79` to `148`) and added a 3-wall alternating-rebound regression test for fresh and charged ironballs.
 - Replay checks compare saved state by field value, including array order, across live matches and fresh replay sessions. 联机录像校验按字段值比对状态，并保留数组顺序。

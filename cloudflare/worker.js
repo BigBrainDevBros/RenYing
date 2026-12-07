@@ -1841,7 +1841,6 @@ async function handleAdmin(env, request, path, now, ip) {
     const one = (sql, ...b) => env.DB.prepare(sql).bind(...b).first();
     const safeOne = (sql, ...b) => one(sql, ...b).catch(() => null);
     const safeAll = (sql, ...b) => env.DB.prepare(sql).bind(...b).all().catch(() => ({ results: [] }));
-    const day7Cut = new Date(now - 7 * DAY_MS + 8 * 3600e3).toISOString().slice(0, 10);
     const [users, fresh, eco, open, deals, banned, gone, inkFlow, opens24, signups, inkFlow7, caseOpens, pres, errs24, logRows, authRows, mktRows, errRows, topModesRes] = await Promise.all([
       one("SELECT COUNT(*) AS n FROM users WHERE deleted_at = 0 AND COALESCE(password_algo, '') != 'ai-bot-locked'"),
       one("SELECT COUNT(*) AS n FROM users WHERE created_at > ? AND COALESCE(password_algo, '') != 'ai-bot-locked'", now - DAY_MS),
@@ -1861,7 +1860,7 @@ async function handleAdmin(env, request, path, now, ip) {
       safeOne('SELECT COUNT(*) AS n FROM auth_log'),
       safeOne('SELECT COUNT(*) AS n FROM mkt'),
       safeOne('SELECT COUNT(*) AS n FROM errs'),
-      safeAll("SELECT substr(ev, 3) AS mode, SUM(n) AS n FROM play_counts WHERE day >= ? AND ev LIKE 'm:%' GROUP BY ev ORDER BY n DESC LIMIT 5", day7Cut),
+      safeAll("SELECT substr(k, 3) AS mode, SUM(n) AS n FROM play_counts WHERE day >= ? AND k LIKE 'm:%' GROUP BY k ORDER BY n DESC LIMIT 5", statDay(now) - 6),   // play_counts 的列是 k，day 是北京时间的天序号
     ]);
     const signups7d = (signups && signups.results || []).map(r => r.n);
     const inkFlow7d = (inkFlow7 && inkFlow7.results || []).map(r => ({ d: r.d, inkIn: r.inkIn || 0, inkOut: r.inkOut || 0 }));
@@ -2891,7 +2890,9 @@ async function presence(env, body, ip, now) {
  * 设置里可以关掉；离线版不报。管理网页「游玩统计」看：每天人数和留存、模式结果与时长、侠客和地图胜负、排队区间、提前离场、断线和复盘评价。
  * 每个 IP 一小时最多 120 次、全服一小时最多 20000 次，多出来的直接丢（统计不能把数据库写爆）。 */
 const STAT_EVENTS = ['open', 'tut_start', 'tut_done', 'tut_skip', 'disconnect', 'rematch', 'review_yes', 'review_no'];
-const STAT_MODES = ['cpu', 'tag3', 'tower', 'chaos', 'mayhem', 'maps', '2v2', 'watch2v2', 'saga', 'stage', 'train', 'raid', 'world', 'boss', 'net', 'netrk', 'pvp', 'replay', 'qfx'];
+// 和网页里 beginLocalMode / startMatch 的模式名一一对应；新加模式要在这里也加上，否则那个模式的开局会被丢掉、热度表里看不到
+const STAT_MODES = ['cpu', 'tag3', 'tower', 'chaos', 'mayhem', 'maps', '2v2', 'watch2v2', 'saga', 'stage', 'train', 'raid', 'world', 'boss', 'net', 'netrk', 'pvp', 'replay', 'qfx',
+  'cuju', 'koth', 'party', 'bastion', 'melee', 'ctf', 'quad', 'gauntlet', 'tournament'];
 const STAT_MAPS = ['cliff', 'ice', 'bamboo', 'thunder', 'pagoda', 'wine'];
 const statKeyOk = k => {
   if (typeof k !== 'string' || k.length > 64) return false;

@@ -1161,8 +1161,19 @@ async function vErrors() {
 
 /* ---------- 匿名游玩统计 ---------- */
 const PLAY_MODE_NAME = { cpu: '人机', tag3: '3v3 车轮', tower: '问剑密卷', chaos: '天机乱斗', mayhem: '通天神决', maps: '山河异境', '2v2': '2v2', watch2v2: '观战 2v2',
-  melee: '群雄大乱斗', ctf: '江湖夺旗战', gauntlet: '无尽演武擂', cuju: '墨球蹴鞠',
+  melee: '群雄会战', ctf: '夺旗争锋', quad: '四象争锋', gauntlet: '无尽试炼', cuju: '墨球蹴鞠', koth: '灵坛争锋', party: '江湖百戏', bastion: '天枢守境', tournament: '武林大会',
   saga: '侠客列传', stage: '守关', train: '木人桩', raid: '同袍肉鸽', world: '开放世界', boss: '天魔讨伐', net: '联机', netrk: '排位', pvp: '本机对战', replay: '回放', qfx: '青锋行' };
+// 模式热度分档（docs/design/mode-feature-matrix.md 的「热度」一列按这里定）：
+// 占全部开局 10% 以上为「主打」；30 天不到 20 局且占比不到 2% 为「候选归档」；没有任何记录为「无记录」（可能是刚加的统计）；其余「保留」。
+// 只是给维护者参考的分档，不会自动改任何入口。
+const HEAT_MAIN = 0.10, HEAT_LOW_SHARE = 0.02, HEAT_LOW_N = 20;
+function modeHeat(n, all) {
+  if (!n) return { tier: '无记录', cls: '' };
+  const share = all ? n / all : 0;
+  if (share >= HEAT_MAIN) return { tier: '主打', cls: 'ok' };
+  if (share < HEAT_LOW_SHARE && n < HEAT_LOW_N) return { tier: '候选归档', cls: 'gold' };
+  return { tier: '保留', cls: '' };
+}
 const pctOf = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
 async function vPlay() {
   const r = await api('playstats?days=30');
@@ -1204,6 +1215,22 @@ async function vPlay() {
       <p>匹配成功 ${fmtN(queueN)} 次 · 排队取消 ${fmtN(tot['queue:cancel'] || 0)} 次</p>
       <div class="row wrap" style="gap:18px">${queueBins.map((n, i) => H`<div><b>${fmtN(n)}</b><br><small>排队 ${['<30 秒', '30–59 秒', '1–2 分钟', '2–4 分钟', '4 分钟以上'][i]}</small></div>`)}</div>
     </div>
+    <div class="card"><h2>模式热度 <small>最近 ${r.days} 天 · 用来决定哪些模式打磨、哪些收进「更多玩法」</small></h2>
+      <p class="hint">占比是这个模式的开局数占全部开局的比例；「近 7 天 / 前 7 天」看是在变热还是变冷；完成率是打到结算的局数占开局的比例。
+        分档规则：占比 10% 以上为主打；30 天不到 20 局且占比不到 2% 为候选归档。统计不按人去重，同一个人多开几局会多算几次。</p>
+      <div class="tw"><table><thead><tr><th>模式</th><th>分档</th><th class="num">开局</th><th class="num">占比</th><th class="num">近 7 天 / 前 7 天</th><th class="num">完成率</th><th class="num">提前离场率</th></tr></thead><tbody>
+      ${(() => {
+        const all = r.modes.reduce((a, m) => a + (tot['m:' + m] || 0), 0);
+        const span = (from, to) => m => r.rows.filter(d => d.day > r.rows[0].day - to && d.day <= r.rows[0].day - from).reduce((a, d) => a + (d.ev['m:' + m] || 0), 0);
+        const last7 = span(0, 7), prev7 = span(7, 14);
+        return [...r.modes].sort((a, b) => (tot['m:' + b] || 0) - (tot['m:' + a] || 0)).map(m => {
+          const n = tot['m:' + m] || 0, h = modeHeat(n, all);
+          const end = (tot[`out:${m}:w`] || 0) + (tot[`out:${m}:l`] || 0) + (tot[`out:${m}:d`] || 0);
+          return H`<tr><td>${PLAY_MODE_NAME[m] || m}</td><td><span class="badge ${h.cls}">${h.tier}</span></td><td class="num">${fmtN(n)}</td><td class="num">${pctOf(n, all)}</td>
+            <td class="num">${fmtN(last7(m))} / ${fmtN(prev7(m))}</td><td class="num">${pctOf(end, n)}</td><td class="num">${pctOf(tot['quit:' + m] || 0, n)}</td></tr>`;
+        });
+      })()}
+      </tbody></table></div></div>
     <div class="card"><h2>各模式开局数 <small>最近 ${r.days} 天，多的在前</small></h2>
     ${modes.length ? H`<div class="tw"><table><thead><tr><th>模式</th><th class="num">开局</th><th class="num">结束</th><th class="num">胜 / 负 / 平</th><th class="num">胜率</th><th class="num">提前离场</th></tr></thead><tbody>
       ${(() => { const all = modes.reduce((a, m) => a + tot['m:' + m], 0); return modes.map(m => { const w = tot[`out:${m}:w`] || 0, l = tot[`out:${m}:l`] || 0, d = tot[`out:${m}:d`] || 0, end = w + l + d; return H`<tr><td>${PLAY_MODE_NAME[m] || m}</td><td class="num">${fmtN(tot['m:' + m])}</td><td class="num">${fmtN(end)}</td><td class="num">${fmtN(w)} / ${fmtN(l)} / ${fmtN(d)}</td><td class="num">${pctOf(w, w + l)}</td><td class="num">${fmtN(tot['quit:' + m] || 0)}</td></tr>`; }); })()}

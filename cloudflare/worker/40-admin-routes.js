@@ -146,7 +146,6 @@ async function handleAdmin(env, request, path, now, ip) {
     const one = (sql, ...b) => env.DB.prepare(sql).bind(...b).first();
     const safeOne = (sql, ...b) => one(sql, ...b).catch(() => null);
     const safeAll = (sql, ...b) => env.DB.prepare(sql).bind(...b).all().catch(() => ({ results: [] }));
-    const day7Cut = new Date(now - 7 * DAY_MS + 8 * 3600e3).toISOString().slice(0, 10);
     const [users, fresh, eco, open, deals, banned, gone, inkFlow, opens24, signups, inkFlow7, caseOpens, pres, errs24, logRows, authRows, mktRows, errRows, topModesRes] = await Promise.all([
       one("SELECT COUNT(*) AS n FROM users WHERE deleted_at = 0 AND COALESCE(password_algo, '') != 'ai-bot-locked'"),
       one("SELECT COUNT(*) AS n FROM users WHERE created_at > ? AND COALESCE(password_algo, '') != 'ai-bot-locked'", now - DAY_MS),
@@ -166,7 +165,7 @@ async function handleAdmin(env, request, path, now, ip) {
       safeOne('SELECT COUNT(*) AS n FROM auth_log'),
       safeOne('SELECT COUNT(*) AS n FROM mkt'),
       safeOne('SELECT COUNT(*) AS n FROM errs'),
-      safeAll("SELECT substr(ev, 3) AS mode, SUM(n) AS n FROM play_counts WHERE day >= ? AND ev LIKE 'm:%' GROUP BY ev ORDER BY n DESC LIMIT 5", day7Cut),
+      safeAll("SELECT substr(k, 3) AS mode, SUM(n) AS n FROM play_counts WHERE day >= ? AND k LIKE 'm:%' GROUP BY k ORDER BY n DESC LIMIT 5", statDay(now) - 6),   // play_counts 的列是 k，day 是北京时间的天序号
     ]);
     const signups7d = (signups && signups.results || []).map(r => r.n);
     const inkFlow7d = (inkFlow7 && inkFlow7.results || []).map(r => ({ d: r.d, inkIn: r.inkIn || 0, inkOut: r.inkOut || 0 }));

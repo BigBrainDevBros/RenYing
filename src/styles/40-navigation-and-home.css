@@ -189,6 +189,34 @@
   @media (max-width: 1100px) { .tn-ink { display: none; } .tn-tabs button { padding: 0 11px; font-size: 14px; letter-spacing: .06em; } .tn-tabs .tn-play { padding: 0 20px; } .tn-fullauto { padding: 0 10px; font-size: 12px; letter-spacing: .08em; } }
   @media (max-width: 820px) { .tn-who { display: none; } .tn-en { display: none; } .tn-logo { padding: 0 18px 0 12px; } .tn-tabs { justify-content: flex-start; } }
   @media (max-height: 520px) { :root { --nav-h: 46px; } .tn-mark { font-size: 22px; } .tn-player { height: 36px; } .tn-icon { width: 32px; height: 32px; } .tn-fullauto { height: 32px; padding: 0 10px; font-size: 12px; } .tn-tabs .tn-play { margin: 6px 8px; } }
+  /* 五组入口：组按钮去主页面，下拉里是组里其他页面。下拉要伸出顶栏，所以顶栏这一条不能裁切。 */
+  .tn-tabs { overflow: visible; justify-content: center; }
+  .tn-group { position: relative; display: flex; align-items: stretch; }
+  .tn-sub { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); min-width: 150px; display: none; flex-direction: column; padding: 6px; gap: 2px; z-index: 31;
+    background: rgba(14,22,32,.98); border: 1px solid var(--line); border-top: 2px solid var(--v-red); box-shadow: 0 12px 28px rgba(0,0,0,.45); }
+  .tn-group:last-child .tn-sub { left: auto; right: 0; transform: none; }
+  @media (hover: hover) { .tn-group:hover .tn-sub { display: flex; } }
+  .tn-group.open .tn-sub { display: flex; }
+  .tn-tabs .tn-sub button { height: 40px; padding: 0 14px; text-align: left; font-size: 14px; letter-spacing: .08em; }
+  .tn-tabs .tn-sub button::after { display: none; }
+  .tn-tabs .tn-sub button.sel { background: rgba(255,70,85,.14); }
+  .tn-tabs .tn-gbtn.tn-has-sel:not(.tn-play) { color: #fff; font-weight: 700; }
+  .tn-tabs .tn-gbtn.tn-has-sel:not(.tn-play)::after { transform: scaleX(1); }
+  /* 手机竖屏：首页组收起（左上角标志就是回首页），组按钮和右边的按钮都收紧，FULL AUTO 只留图标 */
+  @media (max-width: 600px) {
+    .tn-group[data-group="home"] { display: none; }
+    .tn-logo { padding: 0 14px 0 10px; }
+    .tn-mark { font-size: 22px; }
+    .tn-tabs { gap: 0; justify-content: flex-start; overflow-x: auto; }   /* 英文标签长，放不下就横向滑动 */
+    .tn-sub, .tn-group:last-child .tn-sub { position: fixed; top: var(--nav-h); left: 8px; right: 8px; transform: none; min-width: 0; }   /* 横向滑动的条会裁掉下拉，手机上改成贴着顶栏的整行下拉 */
+    .tn-tabs .tn-gbtn { padding: 0 7px; font-size: 13px; letter-spacing: .02em; }
+    .tn-tabs .tn-gbtn.tn-play { margin: 8px 3px; padding: 0 10px; letter-spacing: .08em; }
+    .tn-right { gap: 4px; }
+    .tn-player { padding: 0 4px; border: 0; }
+    .tn-icon { width: 32px; }
+    .tn-fullauto { padding: 0 8px; }
+    .tn-fullauto .tn-fa-t { display: none; }
+  }
 
   /* ---------- 首页 ---------- */
   .home-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,12,20,.78) 0%, rgba(8,12,20,.45) 34%, rgba(8,12,20,0) 60%), linear-gradient(0deg, rgba(8,12,20,.6), rgba(8,12,20,0) 30%); }
@@ -225,7 +253,7 @@
   .home-evt .hc-kicker { color: var(--gold); }
   .home-rouge { border-color: rgba(255,110,90,.65); background: linear-gradient(125deg, rgba(255,70,85,.22), rgba(233,196,106,.14) 58%, var(--panel)); box-shadow: 0 6px 22px rgba(255,70,85,.14); }
   .home-rouge .hc-kicker { color: #ff9e6e; font-weight: 700; }
-  .home-rouge:hover { border-color: #ffd166 !important; box-shadow: 0 8px 26px rgba(233,196,106,.26); }
+  .home-rouge:hover { border-color: #ffd166; box-shadow: 0 8px 26px rgba(233,196,106,.26); }
   .mr-story-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .mr-story-tabs button { padding: 4px 9px; font-size: 12.5px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: var(--ink); cursor: pointer; border-radius: 4px; }
   .mr-story-tabs button.sel { background: rgba(233,196,106,.22); border-color: var(--gold); color: #ffd166; font-weight: 700; }
@@ -361,7 +389,7 @@
   .scr ::-webkit-scrollbar { width: 8px; height: 8px; }
   .scr ::-webkit-scrollbar-thumb { background: rgba(236,232,225,.18); }
   .scr ::-webkit-scrollbar-track { background: transparent; }
-  .wuxia-card, .netcol { border-radius: 0 !important; }
+  .wuxia-card, .netcol { border-radius: 0; }
   /* 结算 / 暂停 */
   #end .panel, #pause .panel { background: rgba(10,16,24,.9); border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px)); padding: 26px 30px; }
   #endTitle { font-family: var(--v-cond), var(--title); font-weight: 700; letter-spacing: .12em; }

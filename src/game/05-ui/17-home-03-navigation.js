@@ -145,6 +145,7 @@ function navTo(name) {
   }
   if (name === 'menu') { backToMenu(); return; }
   if (name === 'acc') { openAcc(); return; }
+  if (name === 'lb') { openLeaderboard(); return; }
   if (name === 'qfx') { openQfx(); return; }
   if (name === 'bastion') { if (typeof openBastion === 'function') openBastion(); return; }
   if ($id('menu').classList.contains('on')) { menuGo(name); return; }   // 和卡片走同一条时间线，目的地一样感觉就一样
@@ -152,6 +153,19 @@ function navTo(name) {
   openScreen(name);
 }
 for (const b of document.querySelectorAll('#topNav [data-nav]')) b.addEventListener('click', () => { if (b.dataset.nav === 'settings') secretSettingsClick(); SFX.slice && SFX.slice(); navTo(b.dataset.nav); });
+// 五组入口的下拉：鼠标悬停由样式负责；键盘选中组按钮、或用手指点组按钮时加 .open 展开，点了下拉里的一项就收起
+function tnCloseGroups(except) {
+  for (const g of document.querySelectorAll('#topNav .tn-group.open')) if (g !== except) g.classList.remove('open');
+}
+for (const g of document.querySelectorAll('#topNav .tn-group')) {
+  if (!g.querySelector('.tn-sub')) continue;
+  g.addEventListener('focusin', () => { if (typeof KBN !== 'undefined' && KBN.on) { tnCloseGroups(g); g.classList.add('open'); } });
+  g.addEventListener('focusout', e => { if (!g.contains(e.relatedTarget)) g.classList.remove('open'); });
+  const gb = g.querySelector('.tn-gbtn');
+  if (gb) gb.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { tnCloseGroups(g); g.classList.toggle('open'); } });
+  for (const b of g.querySelectorAll('.tn-sub [data-nav]')) b.addEventListener('click', () => { g.classList.remove('open'); if (!(typeof KBN !== 'undefined' && KBN.on)) b.blur(); });
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#topNav .tn-group')) tnCloseGroups(); });
 if ($id('topFullAutoBtn')) {
   $id('topFullAutoBtn').addEventListener('click', async () => {
     const btn = $id('topFullAutoBtn');

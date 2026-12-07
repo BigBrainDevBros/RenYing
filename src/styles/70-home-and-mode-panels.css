@@ -32,10 +32,10 @@
 /* ---------- 首页：左边三大入口（对战、肉鸽、开放世界）+ 一排次入口；右栏只放会变的东西（天魔讨伐、今日任务、版本动态） ---------- */
 .home-entries { position: absolute; left: 6vw; top: calc(12% + 34px + clamp(92px, 12vw, 162px) + 40px); z-index: 2;
   display: flex; flex-direction: column; gap: 10px; width: 340px; max-width: calc(100vw - 32px); }
-.menuscr .home-entries .mcard.mcard { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; }
-.menuscr .home-entries .mcard.left { padding-top: 12px !important; padding-bottom: 12px !important; }
-.menuscr .home-entries .mcard.left .mk { font-size: clamp(22px, 2vw, 28px) !important; }
-.menuscr .home-entries .mcard.left .ms { font-size: var(--fs-xs) !important; }
+.menuscr .home-entries .mcard.mcard { position: relative; left: auto; top: auto; width: 100%; min-width: 0; max-width: none; }
+.menuscr .home-entries .mcard.left { padding-top: 12px; padding-bottom: 12px; }
+.menuscr .home-entries .mcard.left .mk { font-size: clamp(22px, 2vw, 28px); }
+.menuscr .home-entries .mcard.left .ms { font-size: var(--fs-xs); }
 .home-evt-pill { font: inherit; font-size: var(--fs-sm); letter-spacing: .04em; padding: 3px 12px; cursor: pointer; color: var(--gold);
   background: rgba(233,196,106,.12); border: 1px solid rgba(233,196,106,.5); border-radius: var(--r-pill); }
 .home-evt-pill:hover { background: rgba(233,196,106,.2); }
@@ -58,19 +58,19 @@
 @media (max-height: 700px) { .menuscr .ver { left: auto; right: 16px; text-align: right; } }   /* 矮屏：版本行挪到右下角，别压在侠客脚下的按钮上 */   /* 矮屏：右栏放不下就先收起版本动态，免得卡片顶到导航栏下面 */
 @media (max-height: 700px) and (min-height: 521px) {   /* 1024x640 这类：标题、入口都收紧一点，次入口不压到底 */
   .home-entries { top: calc(12% + 34px + clamp(92px, 12vw, 162px) + 30px); gap: 8px; }
-  .menuscr .home-entries .mcard.mcard { padding-top: 12px !important; padding-bottom: 12px !important; }
-  .menuscr .home-entries .mcard.left { padding-top: 9px !important; padding-bottom: 9px !important; }
+  .menuscr .home-entries .mcard.mcard { padding-top: 12px; padding-bottom: 12px; }
+  .menuscr .home-entries .mcard.left { padding-top: 9px; padding-bottom: 9px; }
 }
 /* 横屏手机（844x390）：只留一行小标签、三大入口和中间的侠客；次入口在顶栏里都有 */
 @media (max-height: 520px) {
   .menuscr .mtitle, .home-tag { display: none; }
   .home-kicker { top: 10px; left: 16px; right: 16px; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
   .home-entries { left: 16px; top: 52px; width: 230px; gap: 8px; }
-  .menuscr .home-entries .mcard.mcard, .menuscr .home-entries .mcard.left { padding: 12px 46px 12px 16px !important; }
-  .menuscr .home-entries .mcard.mcard .mk { font-size: 22px !important; }
+  .menuscr .home-entries .mcard.mcard, .menuscr .home-entries .mcard.left { padding: 12px 46px 12px 16px; }
+  .menuscr .home-entries .mcard.mcard .mk { font-size: 22px; }
   .menuscr .home-entries .mcard.mcard .ms { display: none !important; }
   .menuscr .home-entries .mcard.mcard::before { display: none; }
-  .menuscr .home-entries .mcard.mcard::after { top: 10px !important; right: 12px !important; width: 20px; height: 20px; font-size: 13px !important; }
+  .menuscr .home-entries .mcard.mcard::after { top: 10px; right: 12px; width: 20px; height: 20px; font-size: 13px; }
   .home-hero { top: auto !important; bottom: 8px; }
 }
 /* 纯键盘模式：快捷键说明（? / F1）和左下角的提示 */
@@ -283,8 +283,8 @@ body.offline #mMatch { display: none !important; }
 #single .xiwu-mutator-row { margin: 0 0 10px; padding: 6px 12px; }
 #single .xiwu-mode-content { padding-top: 10px; border-top: 1px solid rgba(233,196,106,.16); }
 #single .single-action-row { justify-content: flex-start; gap: 10px; }
-#single .single-action-row .go, #single .single-action-row .go.alt { font-size: 16px !important; letter-spacing: .08em !important; padding: 0 42px 0 18px !important; min-height: 42px !important; height: 42px !important; }
-#single .single-action-row .ghost { font-size: 14px !important; padding: 0 16px !important; min-height: 42px !important; height: 42px !important; }
+#single .single-action-row .go, #single .single-action-row .go.alt { font-size: 16px; letter-spacing: .08em; padding: 0 42px 0 18px; min-height: 42px; height: 42px; }
+#single .single-action-row .ghost { font-size: 14px; padding: 0 16px; min-height: 42px; height: 42px; }
 #single .xiwu-training-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
 #single .xiwu-training-tabs button { min-width: 0; min-height: 38px; padding: 6px 8px; border: 1px solid rgba(233,196,106,.18); border-radius: 5px; background: rgba(15,16,29,.45); color: rgba(255,255,255,.76); font: 600 12px var(--body); cursor: pointer; }
 #single .xiwu-training-tabs button.sel, #single .xiwu-training-tabs button[aria-selected="true"] { border-color: rgba(233,196,106,.55); background: rgba(233,196,106,.12); color: #f4d987; }

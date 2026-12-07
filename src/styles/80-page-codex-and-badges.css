@@ -87,8 +87,8 @@
   font-variant-numeric: tabular-nums;
 }
 .ad-fullauto {
-  border-color: rgba(233, 196, 106, 0.48) !important;
-  background: linear-gradient(135deg, rgba(233, 196, 106, 0.1), rgba(150, 96, 255, 0.08)) !important;
+  border-color: rgba(233, 196, 106, 0.48);
+  background: linear-gradient(135deg, rgba(233, 196, 106, 0.1), rgba(150, 96, 255, 0.08));
 }
 .ad-fullauto-btn {
   font-weight: 700;
@@ -192,7 +192,7 @@
   border-color: rgba(233, 196, 106, 0.55);
 }
 .cx-hero-list .cx-hero-btn.sel {
-  color: #14121f !important;
+  color: #14121f;
   background: var(--ink);
   border-color: var(--gold);
   box-shadow: 0 0 12px rgba(233, 196, 106, 0.3);

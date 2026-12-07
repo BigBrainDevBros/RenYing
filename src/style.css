@@ -260,28 +260,28 @@
   .ghost.sel:hover { background: var(--ink); border-color: var(--ink); }
   /* 返回按钮专有防畸变防拉伸规整 */
   button[data-back], #bpQuit, #accBack, #lbBack, #quitBtn, #menuBtn, #tutMenu, #feMenu {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: 0 0 auto !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
     min-height: 38px !important;
     height: 38px !important;
     padding: 0 22px !important;
-    font-size: 14px !important;
-    line-height: 1 !important;
-    box-sizing: border-box !important;
+    font-size: 14px;
+    line-height: 1;
+    box-sizing: border-box;
     transform: none !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    letter-spacing: 0.05em !important;
+    white-space: nowrap;
+    text-align: center;
+    letter-spacing: 0.05em;
   }
   /* 右下角固定浮动返回按钮，彻底避免被界面操作按钮遮挡或挤出屏幕 */
   #single button[data-back], #netp button[data-back], #accBack {
-    position: fixed !important;
-    right: max(24px, env(safe-area-inset-right, 24px)) !important;
-    bottom: max(20px, env(safe-area-inset-bottom, 20px)) !important;
-    z-index: 100 !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45) !important;
+    position: fixed;
+    right: max(24px, env(safe-area-inset-right, 24px));
+    bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    z-index: 100;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   }
   .row { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
   .row .go { margin: 0; }
@@ -479,7 +479,7 @@
   .cxstats .bar i { display: block; height: 100%; border-radius: 4px; box-shadow: 0 0 6px currentColor; }
   .cxstats .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; white-space: nowrap; }
   @media (max-width: 1000px) { .cxbody { grid-template-columns: 1fr; justify-items: center; } }
-  .rankb { background: linear-gradient(135deg, #b8392e, #7a1f26) !important; color: #fbeee0 !important; }
+  .rankb { background: linear-gradient(135deg, #b8392e, #7a1f26); color: #fbeee0; }
   .inkbox { font-size: 15px; color: var(--dim); white-space: nowrap; } .inkbox b { color: #e9c46a; font-size: 20px; margin-left: 4px; }
   .accbar .rk { color: #e9c46a; } .accbar .ink { color: var(--dim); }
   .taskp { max-width: min(1360px, 96vw); width: 100%; }
@@ -544,7 +544,7 @@
   .tult.ready { box-shadow: 0 0 20px rgba(233,196,106,.9); border-color: #e9c46a !important; color: #e9c46a !important; }
   #rotateTip { display: none; position: fixed; inset: 0; z-index: 60; background: #0b0b1c; color: var(--ink); font: 26px var(--title); align-items: center; justify-content: center; }
   @media (pointer: coarse) and (orientation: portrait) { #rotateTip { display: flex; } }
-  .toyonly { display: none !important; } body.toybuild .toyonly { display: inline-block !important; }
+  .toyonly { display: none !important; } body.toybuild .toyonly { display: inline-block; }
   .touchonly { display: none; } body.touchdev .touchonly { display: block; } body.touchdev .keyonly { display: none; }
   @media (max-height: 520px) {
     .mtitle { top: 3%; } .mtitle h1 { font-size: 64px; } .seal { font-size: 14px; }

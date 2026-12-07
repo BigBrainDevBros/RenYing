@@ -214,6 +214,7 @@ function showScreen(id) {
   if (accBarEl) accBarEl.classList.toggle('hidden', nav || !MENU_SCREENS.includes(id) || inMatchOverlay);
   if (nav) {
     for (const b of document.querySelectorAll('#topNav .tn-tabs [data-nav]')) b.classList.toggle('sel', b.dataset.nav === id);
+    for (const g of document.querySelectorAll('#topNav .tn-group')) { const gb = g.querySelector('.tn-gbtn'); if (gb) gb.classList.toggle('tn-has-sel', !!g.querySelector(`[data-nav="${id}"]`)); }   // 当前页在哪一组，组按钮就亮
     if (typeof renderTopNav === 'function') renderTopNav();
   }
 

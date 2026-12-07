@@ -1,7 +1,10 @@
   <div id="help" class="scr">
-    <div class="panel">
-      <h2>说明</h2>
-      <p class="help-tut"><button type="button" class="ghost" id="helpTut">完整教学 · 格挡、精准招架都会教</button></p>
+    <div class="panel shell">
+      <header class="shell-head">
+        <div class="shell-title"><h2>说明</h2><p class="shell-sub">操作、回合规则和常用技巧</p></div>
+        <div class="shell-actions"><button class="ghost small" data-back type="button">返回</button></div>
+      </header>
+      <div class="shell-body">
       <div class="keys keyonly">
         <div class="p1"><dl>
           <dt>移动</dt><dd><kbd>A</kbd> <kbd>D</kbd></dd>
@@ -25,7 +28,10 @@
       <b>蓄力斩</b>：蓄满时角色会闪一下，松开便是满蓄力的一斩，能打穿防御。蓄力斩会把对手直接打倒，倒地期间打不到。<br><b>远程招式</b>（按住左键再点右键）：都会把对手短暂打飞，打中后可以接着连。<br>
       连招示例：五段连击的最后一下把对手打飞，马上跳起追上去，空中连点两下左键（第二下是下砸）；远程招式也会把对手短暂打飞，可以接着连。<br>
       触控板两指点按就是右键。单人练习时按 P 暂停，M 静音。</p>
-      <div class="row"><button class="ghost" data-back>返回</button></div>
+      </div>
+      <footer class="shell-foot">
+        <button type="button" class="ghost" id="helpTut">完整教学 · 格挡、精准招架都会教</button>
+      </footer>
     </div>
   </div>
 
@@ -59,12 +65,17 @@
   </div>
 
   <div id="settings" class="scr">
-    <div class="panel setp">
-      <h2>设置</h2>
-      <div class="setting-presets" id="settingPresets" role="group" aria-label="显示预设"></div>
-      <div class="setlist" id="setList"></div>
-      <p class="netnote">设置保存在当前浏览器中。默认启用原生极高画质与 144 帧高刷，尽享丝滑水墨对战。</p>
-      <div class="row"><button class="ghost small" id="setHelp" type="button">操作说明</button><button class="ghost small" id="setReplays" type="button">对局回放</button><button class="go small" id="setDone">完成</button></div>
+    <div class="panel setp shell">
+      <header class="shell-head">
+        <div class="shell-title"><h2>设置</h2><p class="shell-sub">设置保存在当前浏览器中。默认启用原生极高画质与 144 帧高刷，尽享丝滑水墨对战。</p></div>
+      </header>
+      <div class="shell-body">
+        <div class="setting-presets" id="settingPresets" role="group" aria-label="显示预设"></div>
+        <div class="setlist" id="setList"></div>
+      </div>
+      <footer class="shell-foot">
+        <button class="ghost small" id="setHelp" type="button">操作说明</button><button class="ghost small" id="setReplays" type="button">对局回放</button><button class="go small" id="setDone" type="button">完成</button>
+      </footer>
     </div>
   </div>
 

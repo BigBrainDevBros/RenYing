@@ -4,6 +4,14 @@
 Object.assign(UI_COPY_EN, {
   // 首页「开始演武」和模式大厅（src/page.html 的 #homeEntries、#single）
   "习武": "Practice",
+  // 顶栏五组入口（src/pages/01-menu-and-nav.html）
+  "开打": "Play",
+  "习武大厅": "Mode Hall",
+  "英雄图鉴": "Hero Codex",
+  "我的": "Me",
+  "排行": "Rankings",
+  // 统一页面骨架的副标题（src/pages/04-prematch-and-codex.html 的 #help）
+  "操作、回合规则和常用技巧": "Controls, round rules and useful tips",
   "人机切磋 · 历练闯关 · 木人试剑": "PvC Combat · Story Trials · Training Dummy",
   "对战电脑 · 肉鸽 · 开放世界": "Vs AI · Roguelike · Open World",
   "演武": "Play",

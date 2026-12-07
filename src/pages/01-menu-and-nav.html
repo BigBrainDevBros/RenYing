@@ -1,20 +1,45 @@
   <!-- 顶部导航（菜单类页面常驻）：左边标志，中间分区，右边墨锭、玩家名片和设置 -->
   <nav class="topnav hidden" id="topNav" aria-label="主导航">
     <button class="tn-logo" type="button" data-nav="menu" aria-label="回到首页"><span class="tn-mark">刃影</span><span class="tn-en">RENYING</span></button>
+    <!-- 五组入口：组按钮直接去这一组的主页面；悬停、键盘选中或点一下后，下面展开组里的其他页面。
+         旧的 data-nav 名字一个不少，都在组里，外部链接和测试照旧能用。 -->
     <div class="tn-tabs">
-      <button type="button" data-nav="menu">首页</button>
-      <button type="button" data-nav="single">习武</button>
-      <button type="button" data-nav="qfx" class="tn-qfx" title="打通青锋行三章，可领刃影奖励">青锋行</button>
-      <button type="button" data-nav="bastion" class="tn-qfx" title="2D 俯视角多人守城与肉鸽远征">天枢守境</button>
-      <button type="button" data-nav="netp" class="tn-play tn-online">对战</button>
-      <button type="button" data-nav="stage" class="tn-offline">闯关</button>
-      <button type="button" data-nav="codex">英雄</button>
-      <button type="button" data-nav="replays">战绩</button>
-      <button type="button" data-nav="train" class="tn-offline">木人桩</button>
-      <button type="button" data-nav="tutorial" class="tn-offline">新手教学</button>
-      <button type="button" data-nav="armory" class="tn-arm">武库</button>
-      <button type="button" data-nav="tasks" class="tn-online">任务</button>
-      <button type="button" data-nav="community" class="tn-online">社区</button>
+      <div class="tn-group" data-group="home">
+        <button type="button" class="tn-gbtn" data-nav="menu">首页</button>
+      </div>
+      <div class="tn-group" data-group="play">
+        <button type="button" class="tn-gbtn tn-play" data-nav="single" aria-haspopup="true">开打</button>
+        <div class="tn-sub" role="menu" aria-label="开打">
+          <button type="button" role="menuitem" data-nav="single">习武大厅</button>
+          <button type="button" role="menuitem" data-nav="netp" class="tn-online">联机对战</button>
+          <button type="button" role="menuitem" data-nav="stage" class="tn-offline">闯关</button>
+          <button type="button" role="menuitem" data-nav="bastion" class="tn-qfx" title="2D 俯视角多人守城与肉鸽远征">天枢守境</button>
+          <button type="button" role="menuitem" data-nav="qfx" class="tn-qfx" title="打通青锋行三章，可领刃影奖励">青锋行</button>
+        </div>
+      </div>
+      <div class="tn-group" data-group="heroes">
+        <button type="button" class="tn-gbtn" data-nav="codex" aria-haspopup="true">侠客</button>
+        <div class="tn-sub" role="menu" aria-label="侠客">
+          <button type="button" role="menuitem" data-nav="codex">英雄图鉴</button>
+          <button type="button" role="menuitem" data-nav="train" class="tn-offline">木人桩</button>
+          <button type="button" role="menuitem" data-nav="tutorial" class="tn-offline">新手教学</button>
+        </div>
+      </div>
+      <div class="tn-group" data-group="armory">
+        <button type="button" class="tn-gbtn tn-arm" data-nav="armory" aria-haspopup="true">武库</button>
+        <div class="tn-sub" role="menu" aria-label="武库">
+          <button type="button" role="menuitem" data-nav="armory">武库</button>
+          <button type="button" role="menuitem" data-nav="tasks" class="tn-online">任务</button>
+        </div>
+      </div>
+      <div class="tn-group" data-group="me">
+        <button type="button" class="tn-gbtn" data-nav="replays" aria-haspopup="true">我的</button>
+        <div class="tn-sub" role="menu" aria-label="我的">
+          <button type="button" role="menuitem" data-nav="replays">战绩</button>
+          <button type="button" role="menuitem" data-nav="lb" class="tn-online">排行</button>
+          <button type="button" role="menuitem" data-nav="community" class="tn-online">社区</button>
+        </div>
+      </div>
     </div>
     <div class="tn-right">
       <span class="tn-ink tn-online" id="tnInk" title="墨锭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gourd"/></svg><b id="tnInkN">0</b></span>
@@ -24,7 +49,7 @@
         <span class="tn-sync" id="tnSync" title="存档状态"></span>
       </button>
       <button class="tn-icon" type="button" data-nav="settings" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-      <button class="tn-fullauto" id="topFullAutoBtn" type="button" title="FULL AUTO：一键全自动优化全阵容徽记、皮肤、灵宠、架势、招式并清理重复饰品">⚡ FULL AUTO</button>
+      <button class="tn-fullauto" id="topFullAutoBtn" type="button" aria-label="FULL AUTO" title="FULL AUTO：一键全自动优化全阵容徽记、皮肤、灵宠、架势、招式并清理重复饰品"><span aria-hidden="true">⚡</span><span class="tn-fa-t"> FULL AUTO</span></button>
     </div>
   </nav>
 

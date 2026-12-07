@@ -88,11 +88,14 @@ function ironBallSyncKinetic(p, overrideSpd) {
   return tier;
 }
 function ironBallImpactFX(p, source) {
-  if (RESIM) return;
   const now = p.age || 0;
   if (now - (p.lastImpactFxAt || -9) < 0.045) return;
   p.lastImpactFxAt = now;
   const tier = p.speedTier || ironBallSyncKinetic(p);
+  const thunder = tier >= 4 && (source === 'hit' || source === 'bat' || now - (p.lastThunderAt || -9) > 0.28);
+  if (thunder) p.lastThunderAt = now;
+  // The timers are snapshotted; only the audiovisual output is skipped on replay.
+  if (RESIM) return;
   const rgb = tier >= 4 ? '230,210,255' : tier === 3 ? '255,140,70' : tier === 2 ? '255,215,110' : '235,165,70';
   const rad = tier >= 4 ? 92 : tier === 3 ? 68 : tier === 2 ? 50 : 38;
   ring(p.x, p.y, rad, rgb, tier >= 3 ? 0.28 : 0.2);
@@ -105,7 +108,7 @@ function ironBallImpactFX(p, source) {
     shake = Math.max(shake, source === 'hit' || source === 'bat' ? 10 : 7);
     flashA = Math.max(flashA, 0.07); flashRGB = '235,220,255';
     SFX.ballHit();
-    if (source === 'hit' || source === 'bat' || now - (p.lastThunderAt || -9) > 0.28) { p.lastThunderAt = now; SFX.thunder(); }
+    if (thunder) SFX.thunder();
   } else if (tier === 3) {
     shake = Math.max(shake, source === 'hit' || source === 'bat' ? 6 : 4);
     SFX.ballHit();

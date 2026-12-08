@@ -76,8 +76,8 @@ function applyHit(att, def, m, pt) {
       att.move = null;
       att.skill = null;
     }
+    hitstop = Math.max(hitstop, 0.09);
     if (!RESIM) {
-      hitstop = Math.max(hitstop, 0.09);
       ring(pt[0], pt[1], 128, '255,225,130', 0.38);
       slashLine(pt[0], pt[1], -0.4 * fx, '255,235,160');
       addP({ type: 'text', text: '拆招反制!', x: def.x, y: def.y - 122, life: 0.78, max: 0.78, rgb: '255,235,140' });

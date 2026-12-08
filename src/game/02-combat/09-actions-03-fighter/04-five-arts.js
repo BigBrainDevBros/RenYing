@@ -145,8 +145,8 @@ function executeChainBreak(f, foe) {
   f.move = null;
   f.skill = null;
   f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
+  hitstop = Math.max(hitstop, FIVE_ARTS.CHAIN_HITSTOP);
   if (!RESIM) {
-    hitstop = Math.max(hitstop, FIVE_ARTS.CHAIN_HITSTOP);
     ring(f.x, f.y - 56, 118, f.look.slash || '233,196,106', 0.34);
     slashLine(f.x + f.face * 24, f.y - 58, -0.35 * f.face, f.look.slash || '255,220,120');
     addP({ type: 'text', text: ex ? '燃元 · 破势连携!' : '破势连携!', x: f.x, y: f.y - 126, life: 0.78, max: 0.78, rgb: ex ? '255,205,90' : (f.look.slash || '233,196,106') });

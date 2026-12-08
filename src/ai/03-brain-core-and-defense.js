@@ -30,7 +30,7 @@ class AIBrain {
     // 按轻击 = 点按：如果正按着准备蓄力，先松手（不然轻击会被蓄力吞掉）
     if (a === 'light' && this.holdAtk > 0 && this.me && this.me.state !== 'charge') { this.holdAtk = 0; this.c.held.atk = false; }
     // 按住下（格挡）时跳和技能都出不来：先松开
-    if (a === 'jump' || a === 'skill' || a === 'skill2') { this.holdDown = 0; this.c.held.down = false; }
+    if (a === 'jump' || a === 'skill' || a === 'skill2' || a === 'sigArt' || a === 'qiYield' || a === 'chainBreak' || a === 'riposte') { this.holdDown = 0; this.c.held.down = false; }
     this.c.press(a);
     if (this.debug) { const st = (new Error().stack || '').split('\n')[2] || ''; this.debug.push([clock, a, why || (st.match(/AIBrain\.(\w+)/) || [])[1] || '']); }
   }
@@ -61,7 +61,11 @@ class AIBrain {
         else if (a === 'chargeEnd') this.holdAtk = 0;
         else this.press(a, 'plan');
       }
-      if (!this.qianjiBat(me, foe)) this.tactic(me, foe, d, to);
+      if (!this.qianjiBat(me, foe)) {
+        if (!(typeof this.aiFiveArts === 'function' && this.aiFiveArts(me, foe, d, to))) {
+          this.tactic(me, foe, d, to);
+        }
+      }
     }
 
     this.aiAdaptStance(me, foe, d);

@@ -441,6 +441,42 @@ if (runAll || args.includes('--rollback')) {
   })()`).runInContext(w);
   assert(specRb.identical && specRb.framesSent >= 10,
     `Issue #56: Passive 20Hz live spectator broadcast (${specRb.framesSent} frames) preserves bit-identical rollback state hash`, JSON.stringify(specRb));
+
+  // Five Arts (= / + / - / * / /) 20-hero registry, execution, AI profile, and rollback determinism
+  const fiveArtsRb = new vm.Script(`(() => {
+    const missingSig = [], missingLink = [], missingAi = [];
+    for (const ch of CHARS) {
+      if (!FIVE_ARTS_SIG[ch.id] || typeof FIVE_ARTS_SIG[ch.id].run !== 'function') missingSig.push(ch.id);
+      if (typeof FIVE_ARTS_LINKS[ch.id] !== 'function') missingLink.push(ch.id);
+      if (!AI_SIG_PROFILE[ch.id]) missingAi.push(ch.id);
+    }
+    rollStart([0, 2], 9090);
+    M.phase = 'fight';
+    A.meter = 100; B.meter = 100;
+    for (let f = 0; f < 90; f++) {
+      ROLL.loc[f] = { h: f < 25 ? 2 : 0, p: f === 10 ? ['qiSurge'] : f === 12 ? ['sigArt'] : f === 35 ? ['light'] : f === 40 ? ['chainBreak'] : f === 70 ? ['qiYield'] : [] };
+      ROLL.rem[f] = { h: f < 25 ? 1 : 0, p: f === 11 ? ['riposte'] : f === 55 ? ['sigArt'] : [] };
+      ROLL.remLast = 90;
+      rollFrame(f); ROLL.F = f + 1;
+    }
+    const hBefore = hashState(capState());
+    ROLL.pend = 5; rollResim();
+    const hAfter = hashState(capState());
+    let sigOk = 0, linkOk = 0;
+    for (let i = 0; i < CHARS.length; i++) {
+      rollStart([i, (i + 1) % CHARS.length], 1000 + i);
+      M.phase = 'fight';
+      A.meter = 100; A.x = 600; B.x = 720; A.face = 1; B.face = -1;
+      if (executeHeroSigArt(A, B)) sigOk++;
+      A.meter = 100; A.chainBreakUsed = 0;
+      if (executeChainBreak(A, B)) linkOk++;
+      for (let s = 0; s < 10; s++) step();
+    }
+    const keysBound = ['sigArt', 'qiSurge', 'qiYield', 'chainBreak', 'riposte'].every(k => !!DEFAULT_1P_KEYS[k]);
+    return { missingSig, missingLink, missingAi, rbMatch: hBefore === hAfter, sigOk, linkOk, keysBound };
+  })()`).runInContext(w);
+  assert(!fiveArtsRb.missingSig.length && !fiveArtsRb.missingLink.length && !fiveArtsRb.missingAi.length && fiveArtsRb.rbMatch && fiveArtsRb.sigOk === 20 && fiveArtsRb.linkOk === 20 && fiveArtsRb.keysBound,
+    'Five Arts (= / + / - / * / /): all 20 heroes execute sigArt & chainBreak cleanly with bit-identical rollback state hash', JSON.stringify(fiveArtsRb));
 }
 
 // 2. QingFengXing (青锋行) 3D Action Mode Verification

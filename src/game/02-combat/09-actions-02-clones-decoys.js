@@ -144,8 +144,8 @@ function hitBall(att, box, m) {
       const isAir = att.moveName === 'a1' || att.moveName === 'a2';
       const dir = att.face || 1;
       const nearWall = p.x <= WALL + 150 || p.x >= STAGE_W - WALL - 150;
-      const baseAdd = isCs ? (att.moveName === 'cs2' ? 820 : 540) : (isDl || isAir) ? 420 : 380;
-      const bonus = nearWall ? Math.round(baseAdd * 1.25) : baseAdd;
+      const baseAdd = isCs ? (att.moveName === 'cs2' ? 520 : 360) : (isDl || isAir) ? 280 : 240;
+      const bonus = nearWall ? Math.round(baseAdd * 1.12) : baseAdd;
       const preservedSpd = typeof ironBallBoost === 'function'
         ? ironBallBoost(p, 'bat', bonus)
         : Math.max(Math.hypot(p.vx || 0, p.vy || 0), p.kineticSpd || 1450) + bonus;
@@ -155,20 +155,20 @@ function hitBall(att, box, m) {
       if (isDl && !h.down) ay = Math.min(ay, -0.62);
       else if (isAir && !(h.jump || h.up)) ay = Math.max(ay, 0.55);
       p.resting = false; p.yoyoPhase = 'loop'; p.yoyoLeg = 'out'; p.yoyoDir = Math.abs(ax) > 0.08 ? Math.sign(ax) : dir;
-      p.yoyoBoostT = 1.1; p.yoyoDmgT = 1.2; p.yoyoFreeT = 1.35; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
-      p.hitCD = 0.06; p.rehit = 0.14; p.unbreakable = true; p.g = 0;
+      p.yoyoBoostT = 1.0; p.yoyoDmgT = 1.05; p.yoyoFreeT = 1.35; p.yoyoHitAt = p.yoyoHitAt || {}; p.yoyoHitAt[att.idx] = p.age;
+      p.hitCD = 0.06; p.rehit = 0.18; p.unbreakable = true; p.g = 0;
       let spd = preservedSpd;
       if (isDl) {
-        p.dmg = 34;
+        p.dmg = 26;
       } else if (isAir) {
-        p.dmg = 36;
+        p.dmg = 28;
       } else if (isCs) {
-        spd = Math.max(att.moveName === 'cs2' ? 2800 : 2200, preservedSpd);
-        p.dmg = att.moveName === 'cs2' ? 48 : 40;
-        shake = Math.max(shake, att.moveName === 'cs2' ? 14 : 9);
+        spd = Math.max(att.moveName === 'cs2' ? 2500 : 2050, preservedSpd);
+        p.dmg = att.moveName === 'cs2' ? 36 : 30;
+        shake = Math.max(shake, att.moveName === 'cs2' ? 12 : 8);
       } else {
         spd = Math.max(1650, preservedSpd);
-        p.dmg = 34;
+        p.dmg = 26;
       }
       if (typeof ironBallSetVel === 'function') ironBallSetVel(p, ax, ay, spd);
       else { const mag = Math.hypot(ax, ay) || 1; p.vx = (ax / mag) * spd; p.vy = (ay / mag) * spd; p.kineticSpd = spd; }

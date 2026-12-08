@@ -46,9 +46,9 @@ function spawnProj(f, o) {
 function projBox(p) { return [p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2]; }
 const ironBallInvulnerable = f => f.invul > 0 && !(f.onGround() && ['idle', 'walk', 'block', 'blockstun'].includes(f.state));
 const IRONBALL_BASE_SPD = 1450;
-const IRONBALL_NUM_LIMIT = 50000;
-const IRONBALL_HOLD_SEC = 2.8;
-const IRONBALL_DECAY_PER_SEC = 380;
+const IRONBALL_NUM_LIMIT = 36000;
+const IRONBALL_HOLD_SEC = 2.0;
+const IRONBALL_DECAY_PER_SEC = 520;
 function ironBallCeilingY() {
   const top = typeof arenaTopY === 'function' ? arenaTopY() : 0;
   return Math.min(-680, top - 340);
@@ -119,14 +119,16 @@ function ironBallImpactFX(p, source) {
 }
 function ironBallBoost(p, source, bonus) {
   const now = p.age || 0;
-  const rapid = (now - (p.lastBounceAt || -9)) <= 0.45;
-  p.cornerChain = rapid ? Math.min(10, (p.cornerChain || 0) + 1) : 1;
+  const rapid = (now - (p.lastBounceAt || -9)) <= 0.42;
+  p.cornerChain = rapid ? Math.min(6, (p.cornerChain || 0) + 1) : 1;
   p.lastBounceAt = now;
-  const baseGain = source === 'lash' ? 540 : source === 'bat' ? 480 : source === 'ult' ? 420 : source === 'hit' ? 340 : source === 'wall' ? 300 : 250;
-  const cornerMul = 1 + Math.min(0.85, (p.cornerChain || 0) * 0.13);
+  const baseGain = source === 'lash' ? 400 : source === 'bat' ? 340 : source === 'ult' ? 300 : source === 'hit' ? 210 : source === 'wall' ? 165 : 120;
+  const cornerMul = 1 + Math.min(0.45, (p.cornerChain || 0) * 0.09);
   const cur = Math.max(Number.isFinite(p.kineticSpd) ? p.kineticSpd : IRONBALL_BASE_SPD, Math.hypot(p.vx || 0, p.vy || 0));
-  p.kineticSpd = clamp(cur + (baseGain + (bonus || 0)) * cornerMul, IRONBALL_BASE_SPD, IRONBALL_NUM_LIMIT);
-  p.kineticHoldT = IRONBALL_HOLD_SEC;
+  // 高速段增益递减：主动击球/穿丝仍可拉升，但被动弹墙不再无限滚雪球
+  const highDamp = cur > 5200 ? Math.max(0.35, 1 - (cur - 5200) / 14000) : 1;
+  p.kineticSpd = clamp(cur + (baseGain + (bonus || 0)) * cornerMul * highDamp, IRONBALL_BASE_SPD, IRONBALL_NUM_LIMIT);
+  p.kineticHoldT = (source === 'bat' || source === 'lash' || source === 'ult') ? IRONBALL_HOLD_SEC : Math.max(p.kineticHoldT || 0, 1.15);
   p.bounceCount = (p.bounceCount || 0) + 1;
   ironBallSyncKinetic(p, p.kineticSpd);
   ironBallImpactFX(p, source);
@@ -184,23 +186,24 @@ function resolveYoyoBallHits(p, owner, box, prevX, prevY) {
     const hu = hurtbox(foe);
     const hit = overlap(box, hu) || (hasSeg && ironBallSegHitsBox(prevX, prevY, p.x, p.y, hw, hh, hu));
     if (!hit) continue;
-    const rehitGap = p.yoyoPhase === 'loop' ? (p.speedTier >= 4 ? 0.42 : p.speedTier === 3 ? 0.54 : 0.72) : 0.3;
+    const rehitGap = p.yoyoPhase === 'loop' ? (p.speedTier >= 4 ? 0.56 : p.speedTier === 3 ? 0.62 : 0.78) : 0.36;
     if ((p.yoyoHitAt[foe.idx] || -99) + rehitGap > p.age) continue;
     const speed = Math.hypot(p.vx || 0, p.vy || 0);
     const excess = Math.max(0, speed - IRONBALL_BASE_SPD);
-    const speedDmg = Math.max(0.9, 0.8 + speed / 2400 + Math.pow(excess / 2400, 1.28));
+    // 收益递减曲线：精准控线加速仍有明显增伤，但不出现超线性秒杀
+    const speedDmg = Math.max(0.85, 0.85 + Math.min(1.15, excess / 4200) + Math.pow(excess / 3800, 0.62) * 0.65);
     const energy = Math.max(0, Math.round((excess / 5350) * 100));
     const hitDir = Math.sign(p.vx) || p.yoyoDir || owner.face;
     if (p.yoyoPhase === 'ult-pass' || p.yoyoPhase === 'ult-return') {
       const remain = 120 - (p.yoyoUltDealt[foe.idx] || 0);
       if (remain <= 0) continue;
       const dmg = Math.min(p.dmg * speedDmg, remain);
-      applyHit(owner, foe, { dmg, kb: [260, -300], stun: 0.32, hs: 0.08, launch: true, ult: true, noScale: true, isProj: true, guardDamage: 24, blockGuardDamage: 12, dir: hitDir, srcX: p.x, backAttack: true }, [p.x, p.y]);
+      applyHit(owner, foe, { dmg, kb: [260, -300], stun: 0.32, hs: 0.08, launch: true, ult: true, noScale: true, isProj: true, guardDamage: 22, blockGuardDamage: 10, dir: hitDir, srcX: p.x, backAttack: true }, [p.x, p.y]);
       p.yoyoUltDealt[foe.idx] = (p.yoyoUltDealt[foe.idx] || 0) + dmg;
     } else {
-      const kbCap = Math.min(energy, 300);
-      const kbX = 180 + Math.round(kbCap * 2.2), kbY = -300 - Math.round(kbCap * 1.4);
-      applyHit(owner, foe, { dmg: p.dmg * speedDmg, kb: [kbX, kbY], stun: p.yoyoPhase === 'lash' ? 0.38 : Math.min(0.68, 0.24 + kbCap * 0.0012), hs: p.speedTier >= 4 ? 0.09 : 0.06, launch: foe.ballGuardBreakT > 0 || p.speedTier >= 4, isProj: true, guardDamage: (p.yoyoPhase === 'lash' ? 44 : 34) + Math.round(kbCap * 0.18), blockGuardDamage: p.yoyoPhase === 'lash' ? 18 : 12, dir: hitDir, srcX: p.x, backAttack: true }, [p.x, p.y]);
+      const kbCap = Math.min(energy, 220);
+      const kbX = 170 + Math.round(kbCap * 1.65), kbY = -280 - Math.round(kbCap * 1.1);
+      applyHit(owner, foe, { dmg: p.dmg * speedDmg, kb: [kbX, kbY], stun: p.yoyoPhase === 'lash' ? 0.34 : Math.min(0.56, 0.22 + kbCap * 0.001), hs: p.speedTier >= 4 ? 0.08 : 0.055, launch: foe.ballGuardBreakT > 0 || p.speedTier >= 4, isProj: true, meterMul: 0.55, guardDamage: (p.yoyoPhase === 'lash' ? 34 : 26) + Math.round(kbCap * 0.12), blockGuardDamage: p.yoyoPhase === 'lash' ? 14 : 10, dir: hitDir, srcX: p.x, backAttack: true }, [p.x, p.y]);
     }
     p.yoyoHitAt[foe.idx] = p.age;
     p.hits = (p.hits || 0) + 1;
@@ -255,7 +258,8 @@ function updateProjs() {
       p.yoyoFreeT = Math.max(0, (p.yoyoFreeT || 0) - STEP);
       p.kineticHoldT = Math.max(0, (p.kineticHoldT || 0) - STEP);
       if (p.kineticHoldT <= 0 && (p.kineticSpd || IRONBALL_BASE_SPD) > IRONBALL_BASE_SPD) {
-        p.kineticSpd = Math.max(IRONBALL_BASE_SPD, (p.kineticSpd || IRONBALL_BASE_SPD) - IRONBALL_DECAY_PER_SEC * STEP);
+        const overDrag = Math.max(0, (p.kineticSpd || IRONBALL_BASE_SPD) - 6500) * 0.16;
+        p.kineticSpd = Math.max(IRONBALL_BASE_SPD, (p.kineticSpd || IRONBALL_BASE_SPD) - (IRONBALL_DECAY_PER_SEC + overDrag) * STEP);
       }
       const baseLoop = (ice ? 2050 : 2300) * gearBoost;
       const loopSpeed = clamp(Math.max(baseLoop, p.kineticSpd || baseLoop), baseLoop, IRONBALL_NUM_LIMIT);

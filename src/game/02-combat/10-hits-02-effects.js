@@ -410,7 +410,8 @@ function applyHit(att, def, m, pt) {
   att.lastLandIdx = def.idx; att.lastLandT = clock; def.lastHitByIdx = att.idx; def.lastHitByT = clock;
   const chaosMeterMul = (chaosNow('meter_gain') || { val: 1 }).val;
   const relicMeterMul = att.relicStance === 1 ? 1.10 : 1;
-  if (!m.ult) att.meter = Math.min(100, att.meter + m.dmg * 0.18 * mm * chaosMeterMul * relicMeterMul);
+  const hitMeterMul = m.meterMul !== undefined ? m.meterMul : 1;
+  if (!m.ult) att.meter = Math.min(100, att.meter + m.dmg * 0.18 * mm * chaosMeterMul * relicMeterMul * hitMeterMul);
   def.meter = Math.min(100, def.meter + m.dmg * (m.isProj ? 0.08 : 0.14));
   if (typeof applyCombatBadgeHit === 'function') applyCombatBadgeHit(att, def, m, ev);
   if (typeof checkCrossHeroSynergy === 'function') checkCrossHeroSynergy(att, def, m, pt);

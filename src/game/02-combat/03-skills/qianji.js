@@ -33,7 +33,7 @@ Object.assign(SKILLS, {
         const aim = typeof ironBallAimVec === 'function' ? ironBallAimVec(f, f.face || 1) : [f.face || 1, 0];
         ball.yoyoPhase = 'lash'; ball.yoyoDir = Math.abs(aim[0]) > 0.08 ? Math.sign(aim[0]) : (f.face || 1);
         ball.yoyoActionT = 0.42; ball.yoyoFreeT = 1.1; ball.yoyoHitAt = {};
-        ball.dmg = 48; ball.yoyoDmgT = 0.8; ball.g = 0;
+        ball.dmg = 36; ball.yoyoDmgT = 0.75; ball.g = 0;
         ball.spin = clamp((ball.spin || 0) * 0.4 + ball.yoyoDir * 24, -48, 48);
         if (typeof ironBallBoost === 'function') {
           const spd = Math.max(2700, ironBallBoost(ball, 'lash', 0));

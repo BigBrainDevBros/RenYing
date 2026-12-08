@@ -458,7 +458,7 @@ export default [
       b2.yoyoHitAt = {}; b2.kineticSpd = 18000; b2.vx = 18000; b2.vy = 0; ironBallSyncKinetic(b2, 18000);
       b2.x = B.x; b2.y = B.y - 58;
       const hp18 = B.hp; resolveYoyoBallHits(b2, A, projBox(b2)); const dmg18k = hp18 - B.hp;
-      if (!(dmg18k > dmg6k * 2.2)) return fail('Damage cap not removed: dmg@6200=' + dmg6k + ', dmg@18000=' + dmg18k);
+      if (!(dmg18k > dmg6k * 1.15 && dmg18k < 130)) return fail('Balanced diminishing-returns kinetic scaling out of bounds: dmg@6200=' + dmg6k + ', dmg@18000=' + dmg18k);
       // 连续触地/撞墙反弹：速度严格递增，不流失动能
       b2.x = STAGE_W - WALL - 30; b2.y = -25; b2.kineticSpd = 12000; b2.kineticHoldT = 2.5; b2.yoyoFreeT = 1.0;
       ironBallSetVel(b2, 1, 0.5, 12000);

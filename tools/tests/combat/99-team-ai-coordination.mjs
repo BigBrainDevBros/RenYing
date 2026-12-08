@@ -556,7 +556,7 @@ export default [
         return fail('SKIN_WEAP.bastionshell renderer missing');
       }
       const xwMoves = CHAR_MOVES[CHAR_IDX.xuanwu];
-      if (!xwMoves || !xwMoves.a1 || !String(xwMoves.a1.pose).startsWith('aj_greatsword')) {
+      if (!xwMoves || !xwMoves.a1 || !Array.isArray(xwMoves.a1.p) || !String(xwMoves.a1.p[0]).startsWith('aj_greatsword')) {
         return fail('Xuan Wu aerial pose still using hammer instead of greatsword/shield');
       }
       start2v2LocalCoop(CHAR_IDX.xuanwu, CHAR_IDX.qingfeng, CHAR_IDX.liuyun, CHAR_IDX.chixiao, 'hard', true);
@@ -573,11 +573,18 @@ export default [
       if (!reflected) return fail('Xuan Wu Q shellbash did not reflect incoming frontal projectile');
       if (B.hp >= B.maxHp || D.hp >= D.maxHp) return fail('Xuan Wu Q shellbash failed multi-target hit in 2v2');
       // R 玄甲壁垒：震波应携带 guardDamage 且可命中周围多敌
-      A.state = 'idle'; A.skill2CD = 0; A.x = 960; B.x = 1040; D.x = 890; B.hp = B.maxHp; D.hp = D.maxHp; B.invul = 0; D.invul = 0;
+      A.state = 'idle'; A.skill2CD = 0; A.x = 960; A.y = 0;
+      B.x = 1040; B.y = 0; B.state = 'idle'; B.hp = B.maxHp; B.invul = 0; B.hitGuard = {};
+      D.x = 890; D.y = 0; D.state = 'idle'; D.hp = D.maxHp; D.invul = 0; D.hitGuard = {};
       projs.length = 0;
       startSkill(A, B, 2);
-      for (let i = 0; i < 36; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
-      const quakeP = projs.find(p => p.kind === 'quake' && p.owner === A.idx);
+      let quakeP = null;
+      for (let i = 0; i < 36; i++) {
+        updateFighter(A, B);
+        if (!quakeP) quakeP = projs.find(p => p.kind === 'quake' && p.owner === A.idx);
+        updateProjs();
+        clock += STEP;
+      }
       if (!quakeP || !(quakeP.guardDamage >= 20)) return fail('Xuan Wu R quake missing guardDamage >= 20');
       if (B.hp >= B.maxHp || D.hp >= D.maxHp) return fail('Xuan Wu R earthfort failed multi-target ring hit in 2v2');
       toMenu();
@@ -650,6 +657,75 @@ export default [
       const h1 = hashState(snap);
       restState(snap);
       if (h1 !== hashState(capState())) return fail('ripostePunishT / guardBreakBonusT broke rollback determinism');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'AI Tactical Reasoning: 20/20 effective ranges, multi-factor situational postures, skill effectiveness, and low-latency 8v8 performance',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      for (const ch of CHARS) {
+        const er = AI_HERO_EFFECTIVE_RANGE[ch.id];
+        if (!er || !(er.kiteFloor < er.idealMin && er.idealMin < er.sweetspot && er.sweetspot < er.idealMax && er.idealMax < er.engageMax)) {
+          return fail('Invalid AI_HERO_EFFECTIVE_RANGE for hero ' + ch.id);
+        }
+      }
+      startMatch('cpu', 'god', [CHAR_IDX.lingshuang, CHAR_IDX.tieshan]);
+      M.phase = 'fight';
+      A.ctrl = new AICtrl('god');
+      const brain = A.ctrl.brain;
+      A.x = WALL + 110; B.x = WALL + 250; A.hp = Math.round(A.maxHp * 0.24); A.guard = 15; A.skillCD = 4; A.skill2CD = 4; B.meter = 100; B.hp = B.maxHp;
+      brain.sit = null;
+      const sRet = brain.evaluateSituation(A, B, Math.abs(B.x - A.x), 1);
+      if (sRet.posture !== 'retreat' || sRet.threat < 0.6) return fail('Expected retreat posture under critical threat, got ' + sRet.posture);
+      A.hp = A.maxHp; A.guard = A.maxGuard; A.skillCD = 0; A.skill2CD = 0; B.meter = 40; B.armorT = 0.5;
+      A.x = 700; B.x = 850;
+      brain.sit = null;
+      const sDef = brain.evaluateSituation(A, B, 150, 1);
+      if (sDef.posture !== 'defend') return fail('Expected defend posture vs close armored foe, got ' + sDef.posture);
+      const wL1Armor = brain.evalSkillEffectiveness(A, B, 'l1', 150, sDef);
+      const wCs2Armor = brain.evalSkillEffectiveness(A, B, 'cs2', 150, sDef);
+      if (!(wCs2Armor > wL1Armor * 1.5)) return fail('Skill effectiveness did not prefer cs2 over l1 vs armor: l1=' + wL1Armor + ', cs2=' + wCs2Armor);
+      B.armorT = 0; B.guard = 30;
+      brain.sit = null;
+      const sPress = brain.evaluateSituation(A, B, 168, 1);
+      if (sPress.posture !== 'press') return fail('Expected press posture vs low-guard foe, got ' + sPress.posture);
+      const wTip = brain.evalSkillEffectiveness(A, B, 'l1', 168, sPress);
+      const wClose = brain.evalSkillEffectiveness(A, B, 'l1', 60, sPress);
+      if (!(wTip > wClose * 1.8)) return fail('Ling Shuang tip sweetspot effectiveness failed: tip=' + wTip + ', close=' + wClose);
+      A.setChar(CHAR_IDX.moyu); A.hp = A.maxHp; B.hp = B.maxHp; B.guard = B.maxGuard; B.breakCD = 0; A.x = 600; B.x = 900;
+      brain.sit = null;
+      const sKite = brain.evaluateSituation(A, B, 300, 1);
+      if (sKite.posture !== 'kite') return fail('Expected kite posture for zoner Mo Yu, got ' + sKite.posture);
+      toMenu();
+
+      start2v2LocalCoop(CHAR_IDX.qingfeng, CHAR_IDX.qingluan, CHAR_IDX.tieshan, CHAR_IDX.chixiao, 'god', true);
+      M.phase = 'fight';
+      A.x = 700; A.hp = Math.round(A.maxHp * 0.25); A.state = 'hitstun'; A.lastHitByIdx = B.idx;
+      C.x = 920; C.hp = C.maxHp; B.x = 760;
+      C.ctrl.brain.sit = null;
+      const sSup = C.ctrl.brain.evaluateSituation(C, B, Math.abs(B.x - C.x), -1);
+      if (sSup.posture !== 'support') return fail('Expected support posture when ally is critical, got ' + sSup.posture);
+      toMenu();
+
+      startMelee(8, 0, 'god', 'normal');
+      M.phase = 'fight';
+      const t0 = Date.now();
+      const all = allFighters();
+      for (let step = 0; step < 240; step++) {
+        if (step % 15 === 0) teamAiTick();
+        for (let i = 0; i < all.length; i++) {
+          const f = all[i];
+          if (f.ctrl && f.ctrl.think) {
+            const opp = foeOf(f);
+            if (opp) f.ctrl.think(f, opp);
+          }
+        }
+        clock += STEP;
+      }
+      const elapsed = Date.now() - t0;
+      if (elapsed > 450) return fail('AI 8v8 performance regression: 240 ticks took ' + elapsed + 'ms');
       toMenu();
       return { pass: true };
     })()`

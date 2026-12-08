@@ -32,32 +32,39 @@ if (typeof AIBrain !== 'undefined') {
     const sk = L.skill || 0.3;
     const rd = L.read || 0;
     const meter = me.meter || 0;
+    const sit = typeof this.evaluateSituation === 'function' ? this.evaluateSituation(me, foe, d, to) : null;
 
-    // 1. 卸力化劲（- / qiYield）：在格挡硬直且墙角受压或架势危急时脱困（寻常及以上）
-    if (sk >= 0.35 && me.state === 'blockstun' && (me.qiYieldCD || 0) <= 0 && meter >= 40) {
+    // 1. 卸力化劲（- / qiYield）：在格挡硬直、撤退姿态或墙角高威胁时主动脱困（寻常及以上）
+    if (sk >= 0.35 && (me.qiYieldCD || 0) <= 0 && meter >= 30) {
       const cornered = me.x < WALL + 150 || me.x > STAGE_W - WALL - 150;
       const lowGuard = (me.guard || 100) < (me.maxGuard || 100) * 0.38;
-      if ((cornered || lowGuard) && this.chance(0.08 + rd * 0.14)) {
-        this.stopAll();
-        this.press('qiYield', 'fivearts_yield');
-        return true;
+      const inBlock = me.state === 'blockstun';
+      const highThreatRetreat = sit && sit.posture === 'retreat' && sit.threat >= 0.65 && d < 170 && AI_FREE.includes(me.state);
+      if ((inBlock && (cornered || lowGuard) && meter >= 40) || highThreatRetreat) {
+        if (this.chance(highThreatRetreat ? (0.10 + rd * 0.16) : (0.08 + rd * 0.14))) {
+          this.stopAll();
+          this.press('qiYield', 'fivearts_yield');
+          return true;
+        }
       }
     }
 
-    // 2. 破势连携（* / chainBreak）：命中确认后衔接连携追击（劲敌及以上）
-    if (sk >= 0.65 && !me.chainBreakUsed && meter >= 55 && (me.qiYieldLockT || 0) <= 0) {
+    // 2. 破势连携（* / chainBreak）：命中确认或破防回气窗口内衔接连携追击（劲敌及以上）
+    if (sk >= 0.65 && !me.chainBreakUsed && meter >= 50 && (me.qiYieldLockT || 0) <= 0) {
       const canChain = (me.state === 'attack' || me.state === 'skill') && me.hitConfirmed && AI_HURT.includes(foe.state);
-      const killZone = foe.hp < foe.maxHp * 0.38 || meter >= 75;
-      if (canChain && d < 220 && this.chance(killZone ? 0.22 + rd * 0.25 : 0.08 + rd * 0.12)) {
+      const gbWindow = (foe.guardBreakBonusT || 0) > 0.05;
+      const killZone = foe.hp < foe.maxHp * 0.38 || meter >= 75 || gbWindow || (sit && sit.posture === 'press');
+      if (canChain && d < 225 && this.chance(gbWindow ? (0.35 + rd * 0.30) : (killZone ? 0.22 + rd * 0.25 : 0.08 + rd * 0.12))) {
         this.press('chainBreak', 'fivearts_chain');
         return true;
       }
     }
 
-    // 3. 拆招反制（/ / riposte）：面对近战可预判攻击精准拆招（劲敌及以上）
+    // 3. 拆招反制（/ / riposte）：面对近战可预判攻击精准拆招（防守姿态提升倾向）
     if (sk >= 0.65 && (me.riposteCD || 0) <= 0 && me.onGround() && AI_FREE.includes(me.state) && foe.state === 'attack' && foe.move && !foe.move.unblockable) {
       const tHit = (foe.move.su || 0.05) - foe.t;
-      if (d < 175 && tHit >= 0.03 && tHit <= 0.14 && this.seen && this.chance(0.05 + rd * 0.18)) {
+      const defBonus = sit && sit.posture === 'defend' ? 0.07 : 0;
+      if (d < 175 && tHit >= 0.03 && tHit <= 0.14 && this.seen && this.chance(0.05 + rd * 0.18 + defBonus)) {
         this.stopAll();
         this.press('riposte', 'fivearts_riposte');
         return true;
@@ -69,13 +76,19 @@ if (typeof AIBrain !== 'undefined') {
     const sigDef = typeof FIVE_ARTS_SIG !== 'undefined' && FIVE_ARTS_SIG[me.ch && me.ch.id];
     if (!prof || !sigDef) return false;
     const isRecast = !!(sigDef.recast && me.sigRecastT > 0);
-    const sigReady = isRecast || ((me.sigCD || 0) <= 0 && meter >= (sigDef.cost || 0));
+    const isRipostePunish = !isRecast && (me.ripostePunishT || 0) > 0.05;
+    const isGbWindow = !isRecast && (foe.guardBreakBonusT || 0) > 0.05;
+    const effCost = (isRecast || isRipostePunish) ? 0 : (sigDef.cost || 0);
+    const sigReady = isRecast || ((me.sigCD || 0) <= 0 && meter >= effCost);
     const canSig = sigReady && (me.qiYieldLockT || 0) <= 0 && (AI_FREE.includes(me.state) || (!me.onGround() && me.state === 'air') || (me.state === 'attack' && me.hitConfirmed));
     if (!canSig) return false;
     if (!isRecast && (d < prof.min || d > prof.max)) return false;
-    if (prof.use && !prof.use(me, foe, d)) return false;
+    if (!isRipostePunish && prof.use && !prof.use(me, foe, d)) return false;
 
-    const sigProb = isRecast ? (0.18 + sk * 0.25) : (sk < 0.35 ? 0.015 : 0.03 + sk * 0.08);
+    const sigProb = isRipostePunish ? (0.45 + sk * 0.35)
+      : isGbWindow ? (0.30 + sk * 0.25)
+      : isRecast ? (0.18 + sk * 0.25)
+      : (sk < 0.35 ? 0.015 : 0.03 + sk * 0.08);
     if (aiInv(foe, me) <= 0 && this.chance(sigProb)) {
       // 绝顶/天道在斩杀线或高气量时先燃元增幅（+）强化秘传绝式
       if (!isRecast && sk >= 0.85 && !me.qiSurgeUsed && !(me.qiSurgeT > 0) && meter >= 65 && (foe.hp < foe.maxHp * 0.42 || meter >= 80) && this.chance(0.45)) {

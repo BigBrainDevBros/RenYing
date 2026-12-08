@@ -491,6 +491,28 @@ Object.assign(AIBrain.prototype, {
     if (!foe.onGround() && foe.state !== 'launched' && !foe.escInvul && this.antiAir(me, foe, d, to)) return;
     // 对手在蓄力：蓄满就是不可挡的冲斩，离开它的距离
     if (foe.state === 'charge') { const F = aiFrame(foe, 'cs2'); if (d < F.max + 60) { this.dir = -to; return; } }
+    const sit = typeof this.evaluateSituation === 'function' ? this.evaluateSituation(me, foe, d, to) : null;
+    // 撤退姿态：高威胁/残势时主动拉距回气与恢复架势，贴墙时择机越顶脱困
+    if (sit && sit.posture === 'retreat' && L.read >= 0.3 && !this.holdAtk) {
+      if (sit.selfCornered && d < 220 && me.onGround()) {
+        this.dir = to;
+        if (this.chance(0.18)) this.plan([['jump', 0], ['jump', 0.22]]);
+        return;
+      }
+      if (d < sit.eff.idealMax + 90) {
+        this.dir = -to;
+        if (d < 165 && (foe.state === 'attack' || foe.state === 'skill')) this.holdDown = Math.max(this.holdDown, 0.18);
+        const ps = this.projSlot(me);
+        if (ps && d > 170 && aiInRange(aiFrame(me, ps), d, foe) && this.chance(0.32 * L.skill)) { this.press(ps, 'retreat_poke'); }
+        return;
+      }
+    }
+    // 援护姿态：队友受压且自己在安全血线，主动贴近拦截或远程解围
+    if (sit && sit.posture === 'support' && sit.allyNeed && sit.allyNeed.ally && L.read >= 0.3) {
+      const a = sit.allyNeed.ally;
+      if (me.ch.id === 'qingluan' && me.skill2CD <= 0 && Math.abs(a.x - me.x) < 280) { this.press('skill2', 'support_heal'); return; }
+      if (Math.abs(a.x - me.x) > 220) { this.dir = Math.sign(a.x - me.x) || to; return; }
+    }
     const map = this.matchupMap(me, foe), i = Math.max(0, Math.min(45, Math.round((d - 20) / 20)));
     // 选这个距离上最划算的出手
     let bestKey = null, bv = 0;
@@ -524,6 +546,7 @@ Object.assign(AIBrain.prototype, {
       else if (k === 'air') v *= g.jumpIn;
       else v *= 0.6 + g.poke;
       v *= this.muWeight(me, foe, k, d);
+      if (sit && typeof this.evalSkillEffectiveness === 'function') v *= this.evalSkillEffectiveness(me, foe, k, d, sit);
       // 对手在挡：可挡的招打上去只削架势
       const F = aiFrame(me, k);
       // 风险：被挡后收招慢（对手一刀就能确反）的技能，对爱挡的对手少用；被挡后还占先手的技能，对爱挡的对手多用来压制。越会玩的越讲究
@@ -545,14 +568,23 @@ Object.assign(AIBrain.prototype, {
     const rushing = L.lead > 0 && hpRatio < -0.03 && !M.ot && M.timer < 18;
     const riskMod = rushing ? 1.6 : hpRatio < -0.2 ? 1.25 : hpRatio > 0.25 ? 0.85 : 1.0;
     const teamOffenseMul = (typeof isMulti === 'function' && isMulti()) ? 1.18 : 1;
-    const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * (cm ? cm.aggr : 1) * teamOffenseMul);
+    const postureAggr = sit ? (sit.posture === 'press' ? 1.14 : sit.posture === 'defend' ? 0.72 : sit.posture === 'kite' ? 0.88 : sit.posture === 'retreat' ? 0.55 : 1.0) : 1.0;
+    const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * postureAggr * (cm ? cm.aggr : 1) * teamOffenseMul);
     const foeBusy = foe.state === 'walk' || (foe.state === 'attack' && foe.t > foe.move.su) || foe.state === 'air';
     const bvFloor = (typeof isMulti === 'function' && isMulti()) ? 14 : 18;
     const go = bestKey && aiInv(foe, me) <= 0.05 && Math.random() < aggr * (foeBusy ? 1 : 0.74) && bv > bvFloor * (1.2 - aggr);
     if (go) { this.attacks++; return this.doAct(me, foe, d, to, bestKey); }
-    // 站位：往理想距离走，偶尔后撤诱招、原地格挡
+    // 站位：结合英雄有效射程与当前态势姿态调整理想距离
     const profile = aiHeroTactic(me.ch.id);
     let want = map.want * profile.range * (cm ? cm.range : 1);
+    if (sit && L.read >= 0.25) {
+      const effTarget = sit.posture === 'press' ? sit.eff.idealMin
+        : sit.posture === 'kite' ? sit.eff.idealMax
+        : sit.posture === 'defend' ? Math.max(sit.eff.sweetspot, sit.eff.idealMin + 45)
+        : sit.posture === 'retreat' ? sit.eff.idealMax + 95
+        : sit.eff.sweetspot;
+      want = want * 0.45 + effTarget * 0.55;
+    }
     if (rushing) want *= 0.8;
     const arena = typeof mapNow === 'function' ? mapNow() : null, env = M.mapEnv;
     if (arena && arena.ice && typeof mapGrip === 'function' && mapGrip(me) < 1) want *= 1.04;

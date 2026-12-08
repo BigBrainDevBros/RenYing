@@ -10456,6 +10456,26 @@ if (K && K.role === 'self' && (slot === 'skill' ? me.skillCD : me.skill2CD) <= 0
 }
 if (!foe.onGround() && foe.state !== 'launched' && !foe.escInvul && this.antiAir(me, foe, d, to)) return;
 if (foe.state === 'charge') { const F = aiFrame(foe, 'cs2'); if (d < F.max + 60) { this.dir = -to; return; } }
+const sit = typeof this.evaluateSituation === 'function' ? this.evaluateSituation(me, foe, d, to) : null;
+if (sit && sit.posture === 'retreat' && L.read >= 0.3 && !this.holdAtk) {
+if (sit.selfCornered && d < 220 && me.onGround()) {
+this.dir = to;
+if (this.chance(0.18)) this.plan([['jump', 0], ['jump', 0.22]]);
+return;
+}
+if (d < sit.eff.idealMax + 90) {
+this.dir = -to;
+if (d < 165 && (foe.state === 'attack' || foe.state === 'skill')) this.holdDown = Math.max(this.holdDown, 0.18);
+const ps = this.projSlot(me);
+if (ps && d > 170 && aiInRange(aiFrame(me, ps), d, foe) && this.chance(0.32 * L.skill)) { this.press(ps, 'retreat_poke'); }
+return;
+}
+}
+if (sit && sit.posture === 'support' && sit.allyNeed && sit.allyNeed.ally && L.read >= 0.3) {
+const a = sit.allyNeed.ally;
+if (me.ch.id === 'qingluan' && me.skill2CD <= 0 && Math.abs(a.x - me.x) < 280) { this.press('skill2', 'support_heal'); return; }
+if (Math.abs(a.x - me.x) > 220) { this.dir = Math.sign(a.x - me.x) || to; return; }
+}
 const map = this.matchupMap(me, foe), i = Math.max(0, Math.min(45, Math.round((d - 20) / 20)));
 let bestKey = null, bv = 0;
 const flying = L.read >= 0.3 ? this.incomingProj(me, 0.8) : null;
@@ -10485,6 +10505,7 @@ if (this.habit('jumpRate', 0.2) > 0.45) v *= 0.7;    // 对手爱跳：蓄力冲
 else if (k === 'air') v *= g.jumpIn;
 else v *= 0.6 + g.poke;
 v *= this.muWeight(me, foe, k, d);
+if (sit && typeof this.evalSkillEffectiveness === 'function') v *= this.evalSkillEffectiveness(me, foe, k, d, sit);
 const F = aiFrame(me, k);
 if ((k === 'skill' || k === 'skill2') && F.blockable !== false && typeof F.adv === 'number' && AI_FREE.includes(foe.state)) {
 const pBlock = this.habit('blockRate', 0.5), foeFast = Math.min(aiFrame(foe, 'l1').hit, aiFrame(foe, 'dl').hit || 9);
@@ -10499,13 +10520,22 @@ const hpRatio = (me.hp / Math.max(1, me.maxHp)) - (foe.hp / Math.max(1, foe.maxH
 const rushing = L.lead > 0 && hpRatio < -0.03 && !M.ot && M.timer < 18;
 const riskMod = rushing ? 1.6 : hpRatio < -0.2 ? 1.25 : hpRatio > 0.25 ? 0.85 : 1.0;
 const teamOffenseMul = (typeof isMulti === 'function' && isMulti()) ? 1.18 : 1;
-const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * (cm ? cm.aggr : 1) * teamOffenseMul);
+const postureAggr = sit ? (sit.posture === 'press' ? 1.14 : sit.posture === 'defend' ? 0.72 : sit.posture === 'kite' ? 0.88 : sit.posture === 'retreat' ? 0.55 : 1.0) : 1.0;
+const aggr = Math.min(1, L.aggr * (0.45 + g.aggr) * riskMod * postureAggr * (cm ? cm.aggr : 1) * teamOffenseMul);
 const foeBusy = foe.state === 'walk' || (foe.state === 'attack' && foe.t > foe.move.su) || foe.state === 'air';
 const bvFloor = (typeof isMulti === 'function' && isMulti()) ? 14 : 18;
 const go = bestKey && aiInv(foe, me) <= 0.05 && Math.random() < aggr * (foeBusy ? 1 : 0.74) && bv > bvFloor * (1.2 - aggr);
 if (go) { this.attacks++; return this.doAct(me, foe, d, to, bestKey); }
 const profile = aiHeroTactic(me.ch.id);
 let want = map.want * profile.range * (cm ? cm.range : 1);
+if (sit && L.read >= 0.25) {
+const effTarget = sit.posture === 'press' ? sit.eff.idealMin
+: sit.posture === 'kite' ? sit.eff.idealMax
+: sit.posture === 'defend' ? Math.max(sit.eff.sweetspot, sit.eff.idealMin + 45)
+: sit.posture === 'retreat' ? sit.eff.idealMax + 95
+: sit.eff.sweetspot;
+want = want * 0.45 + effTarget * 0.55;
+}
 if (rushing) want *= 0.8;
 const arena = typeof mapNow === 'function' ? mapNow() : null, env = M.mapEnv;
 if (arena && arena.ice && typeof mapGrip === 'function' && mapGrip(me) < 1) want *= 1.04;
@@ -11204,26 +11234,33 @@ const L = this.L || {};
 const sk = L.skill || 0.3;
 const rd = L.read || 0;
 const meter = me.meter || 0;
-if (sk >= 0.35 && me.state === 'blockstun' && (me.qiYieldCD || 0) <= 0 && meter >= 40) {
+const sit = typeof this.evaluateSituation === 'function' ? this.evaluateSituation(me, foe, d, to) : null;
+if (sk >= 0.35 && (me.qiYieldCD || 0) <= 0 && meter >= 30) {
 const cornered = me.x < WALL + 150 || me.x > STAGE_W - WALL - 150;
 const lowGuard = (me.guard || 100) < (me.maxGuard || 100) * 0.38;
-if ((cornered || lowGuard) && this.chance(0.08 + rd * 0.14)) {
+const inBlock = me.state === 'blockstun';
+const highThreatRetreat = sit && sit.posture === 'retreat' && sit.threat >= 0.65 && d < 170 && AI_FREE.includes(me.state);
+if ((inBlock && (cornered || lowGuard) && meter >= 40) || highThreatRetreat) {
+if (this.chance(highThreatRetreat ? (0.10 + rd * 0.16) : (0.08 + rd * 0.14))) {
 this.stopAll();
 this.press('qiYield', 'fivearts_yield');
 return true;
 }
 }
-if (sk >= 0.65 && !me.chainBreakUsed && meter >= 55 && (me.qiYieldLockT || 0) <= 0) {
+}
+if (sk >= 0.65 && !me.chainBreakUsed && meter >= 50 && (me.qiYieldLockT || 0) <= 0) {
 const canChain = (me.state === 'attack' || me.state === 'skill') && me.hitConfirmed && AI_HURT.includes(foe.state);
-const killZone = foe.hp < foe.maxHp * 0.38 || meter >= 75;
-if (canChain && d < 220 && this.chance(killZone ? 0.22 + rd * 0.25 : 0.08 + rd * 0.12)) {
+const gbWindow = (foe.guardBreakBonusT || 0) > 0.05;
+const killZone = foe.hp < foe.maxHp * 0.38 || meter >= 75 || gbWindow || (sit && sit.posture === 'press');
+if (canChain && d < 225 && this.chance(gbWindow ? (0.35 + rd * 0.30) : (killZone ? 0.22 + rd * 0.25 : 0.08 + rd * 0.12))) {
 this.press('chainBreak', 'fivearts_chain');
 return true;
 }
 }
 if (sk >= 0.65 && (me.riposteCD || 0) <= 0 && me.onGround() && AI_FREE.includes(me.state) && foe.state === 'attack' && foe.move && !foe.move.unblockable) {
 const tHit = (foe.move.su || 0.05) - foe.t;
-if (d < 175 && tHit >= 0.03 && tHit <= 0.14 && this.seen && this.chance(0.05 + rd * 0.18)) {
+const defBonus = sit && sit.posture === 'defend' ? 0.07 : 0;
+if (d < 175 && tHit >= 0.03 && tHit <= 0.14 && this.seen && this.chance(0.05 + rd * 0.18 + defBonus)) {
 this.stopAll();
 this.press('riposte', 'fivearts_riposte');
 return true;
@@ -11233,12 +11270,18 @@ const prof = AI_SIG_PROFILE[me.ch && me.ch.id];
 const sigDef = typeof FIVE_ARTS_SIG !== 'undefined' && FIVE_ARTS_SIG[me.ch && me.ch.id];
 if (!prof || !sigDef) return false;
 const isRecast = !!(sigDef.recast && me.sigRecastT > 0);
-const sigReady = isRecast || ((me.sigCD || 0) <= 0 && meter >= (sigDef.cost || 0));
+const isRipostePunish = !isRecast && (me.ripostePunishT || 0) > 0.05;
+const isGbWindow = !isRecast && (foe.guardBreakBonusT || 0) > 0.05;
+const effCost = (isRecast || isRipostePunish) ? 0 : (sigDef.cost || 0);
+const sigReady = isRecast || ((me.sigCD || 0) <= 0 && meter >= effCost);
 const canSig = sigReady && (me.qiYieldLockT || 0) <= 0 && (AI_FREE.includes(me.state) || (!me.onGround() && me.state === 'air') || (me.state === 'attack' && me.hitConfirmed));
 if (!canSig) return false;
 if (!isRecast && (d < prof.min || d > prof.max)) return false;
-if (prof.use && !prof.use(me, foe, d)) return false;
-const sigProb = isRecast ? (0.18 + sk * 0.25) : (sk < 0.35 ? 0.015 : 0.03 + sk * 0.08);
+if (!isRipostePunish && prof.use && !prof.use(me, foe, d)) return false;
+const sigProb = isRipostePunish ? (0.45 + sk * 0.35)
+: isGbWindow ? (0.30 + sk * 0.25)
+: isRecast ? (0.18 + sk * 0.25)
+: (sk < 0.35 ? 0.015 : 0.03 + sk * 0.08);
 if (aiInv(foe, me) <= 0 && this.chance(sigProb)) {
 if (!isRecast && sk >= 0.85 && !me.qiSurgeUsed && !(me.qiSurgeT > 0) && meter >= 65 && (foe.hp < foe.maxHp * 0.42 || meter >= 80) && this.chance(0.45)) {
 this.press('qiSurge', 'fivearts_surge');
@@ -11247,6 +11290,227 @@ this.press('sigArt', 'fivearts_sig');
 return true;
 }
 return false;
+};
+}
+const AI_HERO_EFFECTIVE_RANGE = {
+qingfeng:   { idealMin: 76,  idealMax: 175, sweetspot: 122, kiteFloor: 62,  engageMax: 250 },
+feiying:    { idealMin: 56,  idealMax: 140, sweetspot: 96,  kiteFloor: 48,  engageMax: 270 },
+tieshan:    { idealMin: 58,  idealMax: 138, sweetspot: 94,  kiteFloor: 50,  engageMax: 210 },
+lingshuang: { idealMin: 142, idealMax: 198, sweetspot: 168, kiteFloor: 126, engageMax: 260 },
+liuyun:     { idealMin: 170, idealMax: 320, sweetspot: 245, kiteFloor: 135, engageMax: 380 },
+leiming:    { idealMin: 64,  idealMax: 148, sweetspot: 104, kiteFloor: 52,  engageMax: 240 },
+moyu:       { idealMin: 245, idealMax: 420, sweetspot: 325, kiteFloor: 185, engageMax: 480 },
+yuehua:     { idealMin: 125, idealMax: 275, sweetspot: 195, kiteFloor: 100, engageMax: 330 },
+yanling:    { idealMin: 120, idealMax: 260, sweetspot: 185, kiteFloor: 95,  engageMax: 340 },
+yuxiao:     { idealMin: 190, idealMax: 350, sweetspot: 265, kiteFloor: 145, engageMax: 410 },
+zuixian:    { idealMin: 68,  idealMax: 158, sweetspot: 110, kiteFloor: 54,  engageMax: 230 },
+gouchen:    { idealMin: 82,  idealMax: 220, sweetspot: 148, kiteFloor: 65,  engageMax: 290 },
+lingque:    { idealMin: 110, idealMax: 280, sweetspot: 190, kiteFloor: 90,  engageMax: 360 },
+liying:     { idealMin: 85,  idealMax: 210, sweetspot: 145, kiteFloor: 70,  engageMax: 300 },
+cixian:     { idealMin: 115, idealMax: 265, sweetspot: 185, kiteFloor: 92,  engageMax: 330 },
+qianji:     { idealMin: 180, idealMax: 360, sweetspot: 265, kiteFloor: 135, engageMax: 430 },
+chixiao:    { idealMin: 84,  idealMax: 190, sweetspot: 132, kiteFloor: 66,  engageMax: 290 },
+xuanji:     { idealMin: 210, idealMax: 380, sweetspot: 290, kiteFloor: 160, engageMax: 440 },
+qingluan:   { idealMin: 200, idealMax: 345, sweetspot: 270, kiteFloor: 155, engageMax: 400 },
+xuanwu:     { idealMin: 66,  idealMax: 152, sweetspot: 108, kiteFloor: 54,  engageMax: 245 },
+};
+function aiHeroEffectiveRange(id) {
+return AI_HERO_EFFECTIVE_RANGE[id] || { idealMin: 85, idealMax: 190, sweetspot: 135, kiteFloor: 68, engageMax: 260 };
+}
+function aiFighterPowerScore(f) {
+if (!f || f.hp <= 0) return 0;
+const hpPct = clamp(f.hp / Math.max(1, f.maxHp), 0, 1);
+const gPct = clamp((f.guard !== undefined ? f.guard : (f.maxGuard || 100)) / Math.max(1, f.maxGuard || 100), 0, 1);
+const mPct = clamp((f.meter || 0) / 100, 0, 1);
+let cdReady = 0;
+if ((f.skillCD || 0) <= 0.15) cdReady += 0.34;
+if ((f.skill2CD || 0) <= 0.15) cdReady += 0.34;
+if ((f.sigCD || 0) <= 0.15) cdReady += 0.18;
+if ((f.breakCD || 0) <= 0.15) cdReady += 0.14;
+let buffs = 0;
+if ((f.armorT || 0) > 0.05) buffs += 0.14;
+if ((f.buffT || 0) > 0.05) buffs += 0.12;
+if ((f.qiSurgeT || 0) > 0.05) buffs += 0.12;
+if ((f.ripostePunishT || 0) > 0.05) buffs += 0.14;
+if (f.ch) {
+if (f.ch.id === 'yuxiao' && (f.notes || 0) >= 2) buffs += 0.07;
+else if (f.ch.id === 'zuixian' && (f.drunk || 0) >= 50) buffs += 0.08;
+else if (f.ch.id === 'moyu' && (f.fu || 0) >= 2) buffs += 0.07;
+else if (f.ch.id === 'liying' && (f.clones || []).length >= 2) buffs += 0.08;
+else if (f.ch.id === 'qianji' && typeof projs !== 'undefined' && projs.some(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead)) buffs += 0.10;
+}
+return hpPct * 0.42 + gPct * 0.18 + mPct * 0.18 + cdReady * 0.22 + buffs;
+}
+if (typeof AIBrain !== 'undefined') {
+AIBrain.prototype.evaluateSituation = function evaluateSituation(me, foe, d, to) {
+const prev = this.sit;
+if (prev && prev.foeIdx === foe.idx && prev.heroId === (me.ch && me.ch.id) && clock >= prev.t && clock - prev.t < 0.12) {
+prev.d = d;
+return prev;
+}
+const id = (me.ch && me.ch.id) || '';
+const eff = aiHeroEffectiveRange(id);
+const prof = typeof aiHeroTactic === 'function' ? aiHeroTactic(id) : { style: 'balanced', teamRole: 'skirmisher' };
+const myPower = aiFighterPowerScore(me);
+const foePower = aiFighterPowerScore(foe);
+const powerDelta = myPower - foePower;
+const myHpPct = clamp(me.hp / Math.max(1, me.maxHp), 0, 1);
+const foeHpPct = clamp(foe.hp / Math.max(1, foe.maxHp), 0, 1);
+const myGuardPct = clamp((me.guard !== undefined ? me.guard : (me.maxGuard || 100)) / Math.max(1, me.maxGuard || 100), 0, 1);
+const foeGuardPct = clamp((foe.guard !== undefined ? foe.guard : (foe.maxGuard || 100)) / Math.max(1, foe.maxGuard || 100), 0, 1);
+const selfCornered = (me.x < WALL + 155 && to > 0) || (me.x > STAGE_W - WALL - 155 && to < 0);
+const foeCornered = (foe.x < WALL + 165 && to < 0) || (foe.x > STAGE_W - WALL - 165 && to > 0);
+const highGround = me.y <= foe.y - 48;
+const lowGround = foe.y <= me.y - 48;
+const inInk = typeof inkZoneAt === 'function' && !!inkZoneAt(me.x, me.y);
+let positionalEdge = 0;
+if (foeCornered) positionalEdge += 0.45;
+if (selfCornered) positionalEdge -= 0.45;
+if (highGround) positionalEdge += 0.22;
+else if (lowGround) positionalEdge -= 0.18;
+if (inInk) positionalEdge += 0.10;
+positionalEdge = clamp(positionalEdge, -1, 1);
+let threat = 0;
+if ((foe.meter || 0) >= 100) threat += d < 380 ? 0.34 : 0.20;
+if (myGuardPct < 0.35) threat += 0.26;
+if (selfCornered && d < 240) threat += 0.22;
+if ((foe.armorT || 0) > 0.05 && d < 220) threat += 0.18;
+if ((foe.qiSurgeT || 0) > 0.05 || (foe.buffT || 0) > 0.05) threat += 0.16;
+if (myHpPct < 0.32) threat += 0.18;
+let nearbyFoes = 1;
+let allyNeed = null;
+if (typeof isMulti === 'function' && isMulti() && typeof foesOf === 'function') {
+const foes = foesOf(me);
+for (let i = 0; i < foes.length; i++) {
+const e = foes[i];
+if (e === foe || e.hidden || e.hp <= 0) continue;
+if (Math.abs(e.x - me.x) < 280 && Math.abs(e.y - me.y) < 160) nearbyFoes++;
+}
+if (nearbyFoes > 1) threat += Math.min(0.4, (nearbyFoes - 1) * 0.22);
+if (typeof sideFighters === 'function' && typeof fighterTeam === 'function') {
+const allies = sideFighters(fighterTeam(me));
+for (let i = 0; i < allies.length; i++) {
+const a = allies[i];
+if (a === me || a.hidden || a.hp <= 0) continue;
+const aHp = a.hp / Math.max(1, a.maxHp);
+const distA = Math.abs(a.x - me.x);
+const hurting = AI_HURT.includes(a.state) || aHp < 0.42;
+if (hurting && distA < 440) {
+const attacker = a.lastHitByIdx >= 0 && typeof fighterByIdx === 'function' ? fighterByIdx(a.lastHitByIdx) : null;
+if (!allyNeed || aHp < allyNeed.hpPct) {
+allyNeed = { urgent: aHp < 0.36 || AI_HURT.includes(a.state), ally: a, attacker, dist: distA, hpPct: aHp };
+}
+}
+}
+}
+}
+threat = clamp(threat, 0, 1);
+let rangeBand = 'mid';
+if (d < eff.kiteFloor) rangeBand = 'pointblank';
+else if (d < eff.idealMin) rangeBand = 'close';
+else if (d <= eff.idealMax) rangeBand = 'sweetspot';
+else if (d > eff.engageMax) rangeBand = 'far';
+const cdsDown = (me.skillCD || 0) > 1.2 && (me.skill2CD || 0) > 1.2;
+const zonerStyle = prof.style === 'zoner' || prof.style === 'setplay' || prof.style === 'footsies' || prof.teamRole === 'zoner' || prof.teamRole === 'support';
+const hasSupportTool = prof.teamRole === 'support' || prof.teamRole === 'vanguard' || prof.teamRole === 'controller' || id === 'qingluan' || id === 'xuanwu' || id === 'yuehua';
+let posture = 'press';
+const canReason = (this.L && (this.L.read >= 0.25 || this.L.skill >= 0.55));
+if (!canReason) {
+posture = zonerStyle && d < eff.idealMin ? 'kite' : 'press';
+} else if (allyNeed && allyNeed.urgent && myHpPct > 0.35 && (hasSupportTool || allyNeed.dist < 280)) {
+posture = 'support';
+} else if ((threat >= 0.66 && powerDelta < -0.05) || (myGuardPct < 0.26 && d < 210) || (myHpPct < 0.30 && cdsDown && foeHpPct > 0.40 && nearbyFoes >= 1)) {
+posture = 'retreat';
+} else if ((foe.armorT > 0.05 && d < 190) || (foe.meter >= 100 && d < 240 && (me.breakCD || 0) > 0.4) || (threat >= 0.48 && powerDelta < 0.05)) {
+posture = 'defend';
+} else if (
+(me.ripostePunishT || 0) > 0.05 ||
+(foe.guardBreakBonusT || 0) > 0.05 ||
+foeGuardPct < 0.36 ||
+foeCornered ||
+foeHpPct < 0.28 ||
+powerDelta > 0.14 ||
+(foe.breakCD || 0) > 1.0
+) {
+posture = 'press';
+} else if (zonerStyle || (cdsDown && d >= eff.kiteFloor)) {
+posture = 'kite';
+} else {
+posture = powerDelta >= -0.06 ? 'press' : 'defend';
+}
+if (prev && prev.posture && prev.posture !== posture && posture !== 'retreat' && posture !== 'support') {
+if (clock < (prev.holdUntil || 0)) posture = prev.posture;
+}
+const sit = {
+t: clock,
+heroId: id,
+foeIdx: foe.idx,
+d,
+myPower,
+foePower,
+powerDelta,
+threat,
+positionalEdge,
+selfCornered,
+foeCornered,
+highGround,
+rangeBand,
+eff,
+nearbyFoes,
+allyNeed,
+cdsDown,
+posture,
+holdUntil: (prev && prev.posture === posture) ? (prev.holdUntil || clock) : (clock + 0.32),
+};
+this.sit = sit;
+return sit;
+};
+AIBrain.prototype.evalSkillEffectiveness = function evalSkillEffectiveness(me, foe, key, d, sit) {
+if (!sit) return 1;
+let w = 1;
+const isSkill = key === 'skill' || key === 'skill2';
+const id = key === 'skill' ? me.ch.skill : key === 'skill2' ? me.ch.skill2 : null;
+const K = id ? (AI_KIT[id] || {}) : {};
+const foeGuardPct = (foe.guard !== undefined ? foe.guard : (foe.maxGuard || 100)) / Math.max(1, foe.maxGuard || 100);
+if ((foe.armorT || 0) > 0.05) {
+if (key === 'l1' || key === 'dl') w *= 0.45;
+else if (key === 'cs2') w *= 1.35;
+else if (K.role === 'proj' || K.pull) w *= 1.15;
+}
+if (foeGuardPct < 0.42) {
+if (key === 'cs2' || key === 'dl') w *= 1.28;
+if (isSkill && (K.role === 'rush' || K.role === 'zone')) w *= 1.18;
+}
+if (sit.highGround && (key === 'dl' || key === 'air' || K.role === 'rush')) w *= 1.20;
+if (me.ch && me.ch.id === 'lingshuang') {
+if (key === 'l1' || key === 'dl') {
+if (d >= 142 && d <= 200) w *= 1.32;
+else if (d < 78) w *= 0.55;
+}
+} else if (me.ch && me.ch.id === 'xuanwu') {
+if (id === 'shellbash' && d >= 90 && d <= 310) w *= 1.22;
+if (id === 'earthfort' && ((me.guard || 100) < (me.maxGuard || 100) * 0.55 || sit.nearbyFoes >= 2)) w *= 1.35;
+} else if (me.ch && me.ch.id === 'qianji') {
+if (id === 'throwball' && d >= 160) w *= 1.25;
+if (id === 'ballspike' && sit.posture === 'press') w *= 1.22;
+}
+if (sit.posture === 'press') {
+if (d > sit.eff.idealMax && (K.role === 'rush' || K.pull)) w *= 1.24;
+if (sit.foeCornered && (key === 'cs2' || K.role === 'zone')) w *= 1.20;
+} else if (sit.posture === 'kite') {
+if (K.role === 'proj' || K.role === 'trap') w *= 1.28;
+if (K.role === 'rush' && d < sit.eff.idealMax) w *= 0.62;
+if (key === 'air') w *= 0.65;
+} else if (sit.posture === 'defend') {
+if ((key === 'cs2' && !((foe.armorT || 0) > 0.05)) || key === 'air') w *= 0.55;
+if (K.role === 'proj' && d > sit.eff.idealMin) w *= 1.12;
+} else if (sit.posture === 'retreat') {
+if (K.role === 'rush' || key === 'cs2' || key === 'air') w *= 0.35;
+if (K.role === 'proj' || K.role === 'trap') w *= 1.15;
+} else if (sit.posture === 'support') {
+if (K.role === 'zone' || K.pull || K.role === 'proj') w *= 1.22;
+}
+return clamp(w, 0.15, 1.55);
 };
 }
 </script>

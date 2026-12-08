@@ -142,8 +142,15 @@ window.addEventListener('keydown', e => {
     TAB_SCOREBOARD = true;
     return;
   }
+  // 保留浏览器缩放快捷键（Ctrl/Cmd + '=' / '-'），未按修饰键时则由五诀战斗系统接管
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'Equal' || e.code === 'Minus' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) return;
+  let effectiveCode = e.code;
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.code === 'Equal' && custom1PKeys.qiSurge === 'NumpadAdd') effectiveCode = 'NumpadAdd';
+    else if (e.code === 'Digit8' && custom1PKeys.chainBreak === 'NumpadMultiply') effectiveCode = 'NumpadMultiply';
+  }
   for (let p = 0; p < KEYS.length; p++) {
-    const act = KEYS[p] ? KEYS[p][e.code] : null; if (!act || act === 'scoreboard') continue;
+    const act = KEYS[p] ? KEYS[p][p === 0 ? effectiveCode : e.code] : null; if (!act || act === 'scoreboard') continue;
     e.preventDefault();
     let c = human[0];
     if (M.mode === 'pvp') {

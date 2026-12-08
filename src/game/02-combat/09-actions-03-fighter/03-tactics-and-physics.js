@@ -174,6 +174,7 @@ function updateFighter(f, foe) {
   f.iaidoCD = Math.max(0, (f.iaidoCD || 0) - STEP);
   f.grappleCD = Math.max(0, (f.grappleCD || 0) - STEP);
   f.acupointT = Math.max(0, (f.acupointT || 0) - STEP);
+  if (typeof stepFiveArtsTimers === 'function') stepFiveArtsTimers(f, foe);
   if (typeof RYPhysics !== 'undefined' && RYPhysics.stepFighter) RYPhysics.stepFighter(f, STEP, { foe, fighters: allFighters(), isPrimaryFighter: f === A });
   f.badgeDashT = Math.max(0, (f.badgeDashT || 0) - STEP);
   for (const key of ['badgeLinkT', 'badgePressureT', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'ballGuardBreakT']) f[key] = Math.max(0, (f[key] || 0) - STEP);
@@ -187,6 +188,7 @@ function updateFighter(f, foe) {
   cloneTick(f);
   if (tryEscape(f, foe)) { physics(f); return; }
   if (tryBreakoutSkill(f, foe)) { physics(f); return; }
+  if (typeof tryFiveArts === 'function' && tryFiveArts(f, foe)) { physics(f); return; }
   if (tryTacticalKeys(f, foe)) { physics(f); return; }
   f.skillCD = Math.max(0, f.skillCD - STEP);
   f.flying = false;
@@ -389,7 +391,8 @@ function physics(f) {
   else if (f.state === 'skill' && f.skAir && SKILLS[f.skill] && !SKILLS[f.skill].air) g *= 0.45;   // 地面技能在空中放：和空中普攻一样下落变慢
   else if (f.state === 'launched') {
     const w = (f.ch && f.ch.stat && f.ch.stat.weight) || 1;
-    g *= LAUNCH_GRAV * (1 + f.juggle * 0.12) * Math.min(1.25, Math.max(0.85, Math.pow(w, 0.35)));
+    const postChainG = f.fiveArtsPostChain ? 1.18 : 1;
+    g *= LAUNCH_GRAV * (1 + f.juggle * 0.12) * postChainG * Math.min(1.25, Math.max(0.85, Math.pow(w, 0.35)));
   }
   const chaosGrav = (chaosNow('grav') || { val: 1 }).val;
   if (wasAir) f.vy += g * chaosGrav * STEP;

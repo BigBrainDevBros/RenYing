@@ -61,6 +61,30 @@ function applyHit(att, def, m, pt) {
     thunderGuardCounter(def, att, pt);
     return;
   }
+  // 拆招反制（/ 键）：10 帧精准拆招，反震近战攻击者 22 帧硬直并回气 15
+  if (def.riposteT > 0 && !m.ult && !m.hold && !m.isProj) {
+    def.riposteT = 0;
+    def.stanceT = 0;
+    def.state = 'idle';
+    def.invul = Math.max(def.invul || 0, 0.22);
+    def.meter = Math.min(100, (def.meter || 0) + (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_METER : 15));
+    if (att && att !== def && Math.abs(att.x - def.x) < 280 && Math.abs(att.y - def.y) < 160) {
+      att.vx = -fx * 240;
+      att.stun = Math.max(att.stun || 0, typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_STAGGER : 0.37);
+      att.state = 'hitstun';
+      att.t = 0;
+      att.move = null;
+      att.skill = null;
+    }
+    if (!RESIM) {
+      hitstop = Math.max(hitstop, 0.09);
+      ring(pt[0], pt[1], 128, '255,225,130', 0.38);
+      slashLine(pt[0], pt[1], -0.4 * fx, '255,235,160');
+      addP({ type: 'text', text: '拆招反制!', x: def.x, y: def.y - 122, life: 0.78, max: 0.78, rgb: '255,235,140' });
+      SFX.parry ? SFX.parry({ x: pt[0] }) : SFX.block();
+    }
+    return;
+  }
   // 聚气弹反（F 键）：精准弹反近战或飞行道具，免伤并回气震退对手
   if (def.qiParryT > 0 && !m.ult && !m.hold) {
     def.qiParryT = 0; def.invul = Math.max(def.invul, 0.25); def.meter = Math.min(100, (def.meter || 0) + 18);
@@ -213,11 +237,11 @@ function applyHit(att, def, m, pt) {
     def.guard = Math.max(0, def.guard - m.guardDamage);
     def.sinceBlock = 0;
   }
-  // 霸体：普通攻击打不断，减伤 20%（只吃 80% 伤害）
+  // 霸体：普通攻击打不断，减伤 20%（只吃 80% 伤害）；燃元破甲（armorPierce）可直接穿透 1 层霸体
   const rawDefRating = (def.ch && def.ch.stat && def.ch.stat.defRating) || 1;
   const defRating = def.defDebuffT > 0 ? Math.max(0.65, rawDefRating * 0.75) : rawDefRating;
   const armorDmg = (m.dmg * 0.80 * relicDmgMul(att, def, false)) / defRating;
-  if (def.armorT > 0 && !m.launch && !m.unblockable && !m.hold && !m.root && def.hp - armorDmg > 0) {
+  if (def.armorT > 0 && !m.armorPierce && !m.launch && !m.unblockable && !m.hold && !m.root && def.hp - armorDmg > 0) {
     const dmg = armorDmg;
     def.hp -= dmg; def.sinceHit = 0; def.lagDelay = 0.5;
     if (--def.armorHits <= 0) def.armorT = 0;
@@ -252,8 +276,15 @@ function applyHit(att, def, m, pt) {
   def.comboHits++;
   // 打在对手出手前摇上算“破”（下劈 dl 不算）。moveName 是上一记普攻的名字，收招后不清，只在出普攻时才看它
   const isCounter = !m.isProj && ((def.state === 'attack' && def.move && def.moveName !== 'dl' && def.t < (def.move.su || 0.15)) || (def.state === 'skill' && def.t < 0.2));
-  const scale = m.noScale ? 1 : Math.max(0.35, 1 - (att.ch.scaling || 0.08) * (def.comboHits - 1));
-  let dmg = (m.dmg * scale * balDmg(att, m) * relicDmgMul(att, def, isCounter)) / defRating;
+  const postChainScale = (!m.noScale && def.fiveArtsPostChain) ? 0.88 : 1;
+  const scale = m.noScale ? 1 : Math.max(0.35, (1 - (att.ch.scaling || 0.08) * (def.comboHits - 1)) * postChainScale);
+  let surgeBonus = 1;
+  if (att.qiSurgeT > 0 && (m.skill || att.state === 'skill')) {
+    surgeBonus = 1.15;
+    att.qiSurgeT = 0;
+    ev.big = true;
+  }
+  let dmg = (m.dmg * scale * surgeBonus * balDmg(att, m) * relicDmgMul(att, def, isCounter)) / defRating;
   if (isBlockedCs2) {
     dmg *= 0.45; // 格挡满蓄力斩：伤害大幅降低（较非格挡减少55%）
     if (def.guard !== undefined) def.guard = Math.max(0, def.guard - 35);

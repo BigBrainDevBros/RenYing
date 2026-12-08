@@ -15229,6 +15229,20 @@ Object.assign(UI_COPY_EN, {
 "游走寻斩": "Hunting Finish",
 "极速 · 破空！": "Hyper · Break!",
 "高能 · 聚势": "Surge · Charged",
+"秘传绝式": "Signature Art",
+"燃元增幅": "Qi Overdrive",
+"燃元增幅!": "Qi Overdrive!",
+"卸力化劲": "Flow Disengage",
+"破势连携": "Cross-Cancel",
+"破势连携!": "Cross-Cancel!",
+"燃元 · 破势连携!": "EX Cross-Cancel!",
+"拆招反制": "Counter-Riposte",
+"拆招反制!": "Counter-Riposte!",
+"拆招架势": "Riposte Stance",
+"跃步避低": "Low-Evade Hop",
+"燃元 · 秘传绝式": "EX Signature Art",
+"Num -": "Num -",
+"Num /": "Num /",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -20231,6 +20245,7 @@ clear() { this.buf = {}; this.held.left = this.held.right = this.held.down = thi
 const DEFAULT_1P_KEYS = {
 left: 'KeyA', right: 'KeyD', jump: 'KeyW', jump2: 'Space', down: 'KeyS',
 atk: 'KeyX', dash: 'ShiftLeft', special: 'KeyE', skill: 'KeyQ', skill2: 'KeyR',
+sigArt: 'Equal', qiSurge: 'NumpadAdd', qiYield: 'Minus', chainBreak: 'NumpadMultiply', riposte: 'Slash',
 heavyStrike: 'KeyU', lowKick: 'KeyI', iaido: 'KeyO', grapple: 'KeyH',
 stance: 'KeyZ', relicStance: 'KeyM', feint: 'KeyC', parry: 'KeyF', pet: 'KeyV',
 lock: 'KeyG', beacon: 'KeyB', rally: 'KeyT', scoreboard: 'Tab',
@@ -20251,6 +20266,16 @@ if (code === 'ShiftLeft' || code === 'ShiftRight') return 'Shift';
 if (code === 'ControlLeft' || code === 'ControlRight') return 'Ctrl';
 if (code === 'AltLeft' || code === 'AltRight') return 'Alt';
 if (code === 'Tab') return 'Tab';
+if (code === 'Equal') return '=';
+if (code === 'Minus') return '-';
+if (code === 'Slash') return '/';
+if (code === 'BracketLeft') return '[';
+if (code === 'BracketRight') return ']';
+if (code === 'Backslash') return '\\';
+if (code === 'NumpadAdd') return '+';
+if (code === 'NumpadSubtract') return 'Num -';
+if (code === 'NumpadMultiply') return '*';
+if (code === 'NumpadDivide') return 'Num /';
 return code;
 }
 const KEYS = [
@@ -20267,6 +20292,10 @@ const realAct = act === 'jump2' ? 'jump' : act;
 KEYS[0][code] = realAct;
 }
 }
+if (custom1PKeys.qiSurge === 'NumpadAdd' && !KEYS[0].BracketRight) KEYS[0].BracketRight = 'qiSurge';
+if (custom1PKeys.chainBreak === 'NumpadMultiply' && !KEYS[0].Backslash) KEYS[0].Backslash = 'chainBreak';
+if (custom1PKeys.qiYield === 'Minus' && !KEYS[0].NumpadSubtract) KEYS[0].NumpadSubtract = 'qiYield';
+if (custom1PKeys.riposte === 'Slash' && !KEYS[0].NumpadDivide) KEYS[0].NumpadDivide = 'riposte';
 }
 applyCustomKeys();
 const human = [new Ctrl(), new Ctrl(), new Ctrl(), new Ctrl()];
@@ -20545,7 +20574,8 @@ NET.lastResult = '';
 const FK = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'meter', 'state', 't', 'invul', 'dashCD', 'jumps', 'airDash', 'stun', 'juggle', 'comboHits', 'stance', 'stanceUnlocked', 'stanceT', 'relicStance', 'relicStanceUnlocked', 'relicStanceT', 'relicStanceCd', 'relicCounterT', 'badgeId', 'badgeTier', 'badgeDashT',
 'spiked', 'bounced', 'sp', 'slashN', 'finalDone', 'spFace', 'dashDir', 'lunged', 'hitDone', 'hitConfirmed', 'chargeFull', 'moveName', 'rot', 'breakCD',
 'skillCD', 'skPh', 'armorT', 'armorHits', 'parryT', 'thunderGuardT', 'buffT', 'skill', 'regenLeft', 'sinceHit', 'spN', 'spPose', 'rooted', 'flyT', 'flying', 'skill2CD', 'escInvul', 'escMode', 'escT', 'bbX', 'bbT', 'twinT', 'diveAir', 'diveChained', 'ink', 'notes', 'noteT', 'drunk', 'reflectT', 'hookedT', 'burnT', 'breath', 'slowT', 'defDebuffT', 'swapFreezeT', 'drinkT', 'jailT', 'jailX', 'avaFree', 'avaChain', 'fu', 'fuT', 'skAir', 'clones', 'cloneN', 'swapId', 'shadowMarks', 'shadowMarkT', 'shadowExecTarget', 'shadowExecT',
-'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur'];
+'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur',
+'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
 function snapF(f) { return FK.map(k => f[k] === undefined ? null : r2(f[k])); }
 const VICTIM = ['hitstun', 'launched', 'knockdown', 'getup', 'held', 'blockstun'];
 function applyF(f, arr, exact) {
@@ -28681,6 +28711,7 @@ badgeLinkT: 0, badgePressureT: 0, badgePressureSkill: 0, badgeRiposteT: 0, badge
 ballGuardBreakT: 0,
 juggle: 0, airRecover: false, comboHits: 0, rot: 0, walkPh: 0, spiked: false, bounced: false, sp: null, snap: false, hitDone: false,
 iaidoCD: 0, grappleCD: 0, acupointT: 0,
+sigCD: 0, qiSurgeT: 0, qiSurgeUsed: 0, qiYieldCD: 0, qiYieldLockT: 0, chainBreakUsed: 0, riposteT: 0, riposteCD: 0, sigRecastT: 0, sigRecastX: 0, sigRecastY: 0, fiveArtsPostChain: 0,
 breakCD: 0, beaconT: 0, quickGetup: false, quickGetupPhase: false, plat: -1, dropT: 0,
 airCharged: false, feintCD: 0, qiParryCD: 0, qiParryT: 0, petCD: 0, rallyCD: 0, lockIdx: -1, koCount: 0 });   // plat：站在山河异境第几个平台上（-1 是地上或空中）；dropT：刚从平台上落下，这段时间穿过平台
 this.scarf = []; this.trail = []; this.ghosts = [];
@@ -31269,8 +31300,12 @@ f.state = f.onGround() ? 'idle' : 'air';
 if (f.onGround()) { f.juggle = 0; f.huiMaHits = 0; }
 }
 function startAttack(f, name) {
+if ((f.qiYieldLockT || 0) > 0) return;
 endEscape(f);
 f.state = 'attack'; f.move = typeof stanceMove === 'function' ? stanceMove(f, name) : f.moves[name]; f.moveName = name; f.t = 0;
+if (name === 'hv' && typeof consumeQiSurge === 'function' && consumeQiSurge(f)) {
+f.move = { ...f.move, su: Math.max(0.04, (f.move.su || 0.1) - 0.04), dmg: Math.round((f.move.dmg || 16) * 1.18), guardBreakMul: Math.max(1.5, (f.move.guardBreakMul || 1.2) * 1.15), armorPierce: true, big: true };
+}
 if ((f.ch.passive === 'armor' || f.ch.passive === 'shell') && HEAVY_MOVES.includes(name)) { f.armorT = f.move.su + f.move.ac; f.armorHits = 1; }
 if (chaosNow('armor')) { f.armorT = Math.max(f.armorT, (f.move.su || 0.15) + (f.move.ac || 0.15)); f.armorHits = Math.max(f.armorHits, 1); }
 f.lunged = false; f.hitDone = false; f.hitTargets = []; f.hitConfirmed = false;
@@ -31515,6 +31550,7 @@ showBadgeCue(f, f.badgeId, true); return;
 }
 if (M.phase === 'fight' && cx.skill2FromLight && !free2 && /^l\d/.test(f.moveName) && f.skill2CD <= 0 && c.consume('skill2')) return startSkill(f, foe, 2);
 if (M.phase === 'fight' && (t >= act0 + m.ac * cx.chainAt || (f.hitConfirmed && f.moveName === 'dl'))) {
+if (f.hitConfirmed && typeof tryChainBreak === 'function' && tryChainBreak(f, foe, c)) return;
 if (m.next.light && c.consume('light')) return startAttack(f, m.next.light);
 if (f.hitConfirmed && m.hitNext && m.hitNext.light && c.consume('light')) return startAttack(f, m.hitNext.light);
 if (m.next.heavy && c.consume('heavy')) return startAttack(f, m.next.heavy);
@@ -32024,6 +32060,7 @@ f.rallyCD = Math.max(0, (f.rallyCD || 0) - STEP);
 f.iaidoCD = Math.max(0, (f.iaidoCD || 0) - STEP);
 f.grappleCD = Math.max(0, (f.grappleCD || 0) - STEP);
 f.acupointT = Math.max(0, (f.acupointT || 0) - STEP);
+if (typeof stepFiveArtsTimers === 'function') stepFiveArtsTimers(f, foe);
 if (typeof RYPhysics !== 'undefined' && RYPhysics.stepFighter) RYPhysics.stepFighter(f, STEP, { foe, fighters: allFighters(), isPrimaryFighter: f === A });
 f.badgeDashT = Math.max(0, (f.badgeDashT || 0) - STEP);
 for (const key of ['badgeLinkT', 'badgePressureT', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'ballGuardBreakT']) f[key] = Math.max(0, (f[key] || 0) - STEP);
@@ -32037,6 +32074,7 @@ escapeTick(f);
 cloneTick(f);
 if (tryEscape(f, foe)) { physics(f); return; }
 if (tryBreakoutSkill(f, foe)) { physics(f); return; }
+if (typeof tryFiveArts === 'function' && tryFiveArts(f, foe)) { physics(f); return; }
 if (tryTacticalKeys(f, foe)) { physics(f); return; }
 f.skillCD = Math.max(0, f.skillCD - STEP);
 f.flying = false;
@@ -32234,7 +32272,8 @@ else if (f.state === 'attack' && f.move.air) g *= 0.45;
 else if (f.state === 'skill' && f.skAir && SKILLS[f.skill] && !SKILLS[f.skill].air) g *= 0.45;   // 地面技能在空中放：和空中普攻一样下落变慢
 else if (f.state === 'launched') {
 const w = (f.ch && f.ch.stat && f.ch.stat.weight) || 1;
-g *= LAUNCH_GRAV * (1 + f.juggle * 0.12) * Math.min(1.25, Math.max(0.85, Math.pow(w, 0.35)));
+const postChainG = f.fiveArtsPostChain ? 1.18 : 1;
+g *= LAUNCH_GRAV * (1 + f.juggle * 0.12) * postChainG * Math.min(1.25, Math.max(0.85, Math.pow(w, 0.35)));
 }
 const chaosGrav = (chaosNow('grav') || { val: 1 }).val;
 if (wasAir) f.vy += g * chaosGrav * STEP;
@@ -32335,6 +32374,212 @@ dust(f.x, f.y, 4); SFX.land();
 }
 }
 else if (f.state === 'dash') { /* 地面冲刺结束会自己转状态 */ }
+}
+const FIVE_ARTS = {
+SURGE_COST: 25,
+SURGE_DUR: 2.5,
+YIELD_COST: 20,
+YIELD_CD: 7.0,
+YIELD_INVUL: 0.10,
+YIELD_LOCK: 0.23,
+CHAIN_COST: 30,
+CHAIN_HITSTOP: 0.067,
+RIPOSTE_CD: 5.0,
+RIPOSTE_ACTIVE: 0.17,
+RIPOSTE_TOTAL: 0.30,
+RIPOSTE_STAGGER: 0.37,
+RIPOSTE_METER: 15,
+};
+const FIVE_ARTS_SIG = {};
+const FIVE_ARTS_LINKS = {};
+function stepFiveArtsTimers(f, foe) {
+f.sigCD = Math.max(0, (f.sigCD || 0) - STEP);
+f.qiSurgeT = Math.max(0, (f.qiSurgeT || 0) - STEP);
+f.qiYieldCD = Math.max(0, (f.qiYieldCD || 0) - STEP);
+f.qiYieldLockT = Math.max(0, (f.qiYieldLockT || 0) - STEP);
+f.riposteT = Math.max(0, (f.riposteT || 0) - STEP);
+f.riposteCD = Math.max(0, (f.riposteCD || 0) - STEP);
+if (f.sigRecastT > 0) {
+f.sigRecastT = Math.max(0, f.sigRecastT - STEP);
+}
+if (mayhemOn()) {
+f.sigCD = 0;
+f.qiYieldCD = 0;
+f.riposteCD = 0;
+}
+if (foe && foe.comboHits === 0 && !['hitstun', 'launched', 'knockdown', 'held'].includes(foe.state)) {
+f.qiSurgeUsed = 0;
+f.chainBreakUsed = 0;
+foe.fiveArtsPostChain = 0;
+}
+}
+function consumeQiSurge(f) {
+if (!f || !(f.qiSurgeT > 0)) return false;
+f.qiSurgeT = 0;
+return true;
+}
+function fiveArtsBurstFX(f, rgb, radius, text) {
+if (RESIM) return;
+const r = (typeof SETTINGS !== 'undefined' && SETTINGS.reducedFlash) ? radius * 0.72 : radius;
+ring(f.x, f.y - 58, r, rgb, 0.32);
+if (text) {
+addP({ type: 'text', text, x: f.x, y: f.y - 122, life: 0.72, max: 0.72, rgb });
+}
+}
+function tryQiSurge(f, c) {
+if ((f.meter || 0) < FIVE_ARTS.SURGE_COST || f.qiSurgeUsed || f.qiSurgeT > 0) return false;
+const okState = ['idle', 'walk', 'air', 'dash', 'block'].includes(f.state)
+|| (f.state === 'attack' && f.hitConfirmed);
+if (!okState || !c.consume('qiSurge')) return false;
+f.meter = Math.max(0, f.meter - FIVE_ARTS.SURGE_COST);
+f.qiSurgeT = FIVE_ARTS.SURGE_DUR;
+f.qiSurgeUsed = 1;
+fiveArtsBurstFX(f, '255,195,95', 105, '燃元增幅!');
+if (!RESIM && SFX.chargeFull) SFX.chargeFull();
+return false; // 允许同帧继续出招
+}
+function tryQiYield(f, foe, c) {
+if ((f.qiYieldCD || 0) > 0 || (f.meter || 0) < FIVE_ARTS.YIELD_COST) return false;
+const inAtkRec = f.state === 'attack' && f.move && f.t >= ((f.move.su || 0.05) + (f.move.ac || 0.08)) * 0.6;
+const okState = ['idle', 'walk', 'air', 'block', 'blockstun'].includes(f.state) || inAtkRec;
+if (!okState || !c.consume('qiYield')) return false;
+f.meter = Math.max(0, f.meter - FIVE_ARTS.YIELD_COST);
+f.qiYieldCD = FIVE_ARTS.YIELD_CD;
+f.qiYieldLockT = FIVE_ARTS.YIELD_LOCK;
+endEscape(f);
+f.move = null;
+f.skill = null;
+f.stun = 0;
+f.rooted = false;
+const backDir = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? -1 : 1) : -f.face;
+f.face = -backDir;
+f.state = 'dash';
+f.t = 0;
+f.dashDir = backDir;
+f.vx = backDir * 560;
+f.vy = f.onGround() ? 0 : Math.min(f.vy, -110);
+f.invul = Math.max(f.invul || 0, FIVE_ARTS.YIELD_INVUL);
+fiveArtsBurstFX(f, '200,218,240', 88, '卸力化劲');
+if (!RESIM) {
+smoke(f.x, f.y - 46, 5);
+SFX.dash();
+}
+return true;
+}
+function tryRiposte(f, foe, c) {
+if ((f.riposteCD || 0) > 0 || (f.qiYieldLockT || 0) > 0) return false;
+const okState = ['idle', 'walk', 'block'].includes(f.state) && f.onGround();
+if (!okState || !c.consume('riposte')) return false;
+f.riposteCD = FIVE_ARTS.RIPOSTE_CD;
+if (c.held && c.held.down) {
+f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
+f.state = 'air';
+f.t = 0;
+f.y = Math.min(f.y, -2);
+f.vy = -340;
+f.vx = f.face * 220;
+f.invul = Math.max(f.invul || 0, 0.14);
+fiveArtsBurstFX(f, '150,235,255', 74, '跃步避低');
+if (!RESIM) { dust(f.x, 0, 6); SFX.jump(); }
+return true;
+}
+f.face = blockFace(f, foe);
+f.state = 'stance';
+f.t = 0;
+f.stanceT = FIVE_ARTS.RIPOSTE_TOTAL;
+f.riposteT = FIVE_ARTS.RIPOSTE_ACTIVE;
+f.vx *= 0.15;
+fiveArtsBurstFX(f, '255,230,150', 92, '拆招架势');
+if (!RESIM && SFX.block) SFX.block();
+return true;
+}
+function executeChainBreak(f, foe) {
+const linkFn = FIVE_ARTS_LINKS[f.ch && f.ch.id];
+const ex = consumeQiSurge(f);
+f.meter = Math.max(0, f.meter - FIVE_ARTS.CHAIN_COST);
+f.chainBreakUsed = 1;
+if (foe) foe.fiveArtsPostChain = 1;
+endEscape(f);
+f.move = null;
+f.skill = null;
+f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
+if (!RESIM) {
+hitstop = Math.max(hitstop, FIVE_ARTS.CHAIN_HITSTOP);
+ring(f.x, f.y - 56, 118, f.look.slash || '233,196,106', 0.34);
+slashLine(f.x + f.face * 24, f.y - 58, -0.35 * f.face, f.look.slash || '255,220,120');
+addP({ type: 'text', text: ex ? '燃元 · 破势连携!' : '破势连携!', x: f.x, y: f.y - 126, life: 0.78, max: 0.78, rgb: ex ? '255,205,90' : (f.look.slash || '233,196,106') });
+SFX.dash();
+}
+if (typeof linkFn === 'function') {
+linkFn(f, foe, ex);
+} else {
+f.vx = f.face * 560;
+f.vy = f.onGround() ? 0 : Math.min(f.vy, -140);
+startAttack(f, f.onGround() ? 'l3' : 'a1');
+if (f.move) {
+f.move = { ...f.move, dmg: Math.round((f.move.dmg || 12) * (ex ? 1.25 : 1.1)), kb: [240, -340], launch: true, big: true };
+}
+}
+return true;
+}
+function tryChainBreak(f, foe, c) {
+if ((f.meter || 0) < FIVE_ARTS.CHAIN_COST || f.chainBreakUsed || (f.qiYieldLockT || 0) > 0) return false;
+const foeHit = foe && ['hitstun', 'launched', 'held'].includes(foe.state);
+const canCancel = (f.state === 'attack' && (f.hitConfirmed || foeHit))
+|| (f.state === 'skill' && (f.hitConfirmed || foeHit));
+if (!canCancel || !c.consume('chainBreak')) return false;
+return executeChainBreak(f, foe);
+}
+function executeHeroSigArt(f, foe) {
+const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
+const isRecast = !!(def && def.recast && f.sigRecastT > 0);
+const cost = isRecast ? 0 : ((def && def.cost) || 0);
+if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
+if ((f.qiYieldLockT || 0) > 0) return false;
+const ex = !isRecast && consumeQiSurge(f);
+if (!isRecast) {
+f.meter = Math.max(0, (f.meter || 0) - cost);
+f.sigCD = ((def && def.cd) || 7.0) * ((BAL[f.ch && f.ch.id] && BAL[f.ch.id].cd) || 1);
+}
+endEscape(f);
+f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
+if (def && typeof def.run === 'function') {
+def.run(f, foe, { ex, recast: isRecast });
+if (!RESIM) {
+const label = isRecast && def.recastName ? def.recastName : (ex ? `燃元 · ${def.name}` : def.name);
+addP({ type: 'text', text: label, x: f.x, y: f.y - 124, life: 0.8, max: 0.8, rgb: ex ? '255,205,95' : (f.look.slash || '233,196,106') });
+ring(f.x, f.y - 58, ex ? 116 : 92, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 0.34);
+}
+return true;
+}
+f.vx = f.face * 420;
+startAttack(f, f.onGround() ? 'hv' : 'a1');
+if (f.move) {
+f.move = { ...f.move, dmg: Math.round((f.move.dmg || 16) * (ex ? 1.25 : 1.08)), big: true, guardBreakMul: ex ? 1.5 : 1.2 };
+}
+fiveArtsBurstFX(f, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 96, ex ? '燃元 · 秘传绝式' : '秘传绝式');
+return true;
+}
+function trySigArt(f, foe, c) {
+const okState = ['idle', 'walk', 'air', 'dash'].includes(f.state)
+|| (f.state === 'attack' && f.hitConfirmed && f.move && f.t >= (f.move.su || 0.04) + (f.move.ac || 0.08) * 0.6);
+if (!okState) return false;
+const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
+const isRecast = !!(def && def.recast && f.sigRecastT > 0);
+const cost = isRecast ? 0 : ((def && def.cost) || 0);
+if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
+if (!c.consume('sigArt')) return false;
+return executeHeroSigArt(f, foe);
+}
+function tryFiveArts(f, foe) {
+const c = f && f.ctrl;
+if (!c || M.phase !== 'fight' || f.hp <= 0) return false;
+tryQiSurge(f, c);
+if (tryQiYield(f, foe, c)) return true;
+if (tryChainBreak(f, foe, c)) return true;
+if (tryRiposte(f, foe, c)) return true;
+if (trySigArt(f, foe, c)) return true;
+return false;
 }
 function hitbox(f, b) {
 const x0 = f.x + f.face * b[0], x1 = f.x + f.face * b[2];
@@ -32763,6 +33008,29 @@ if (def.state === 'skill' && def.thunderGuardT > 0 && !m.ult && !m.isProj && !m.
 thunderGuardCounter(def, att, pt);
 return;
 }
+if (def.riposteT > 0 && !m.ult && !m.hold && !m.isProj) {
+def.riposteT = 0;
+def.stanceT = 0;
+def.state = 'idle';
+def.invul = Math.max(def.invul || 0, 0.22);
+def.meter = Math.min(100, (def.meter || 0) + (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_METER : 15));
+if (att && att !== def && Math.abs(att.x - def.x) < 280 && Math.abs(att.y - def.y) < 160) {
+att.vx = -fx * 240;
+att.stun = Math.max(att.stun || 0, typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_STAGGER : 0.37);
+att.state = 'hitstun';
+att.t = 0;
+att.move = null;
+att.skill = null;
+}
+if (!RESIM) {
+hitstop = Math.max(hitstop, 0.09);
+ring(pt[0], pt[1], 128, '255,225,130', 0.38);
+slashLine(pt[0], pt[1], -0.4 * fx, '255,235,160');
+addP({ type: 'text', text: '拆招反制!', x: def.x, y: def.y - 122, life: 0.78, max: 0.78, rgb: '255,235,140' });
+SFX.parry ? SFX.parry({ x: pt[0] }) : SFX.block();
+}
+return;
+}
 if (def.qiParryT > 0 && !m.ult && !m.hold) {
 def.qiParryT = 0; def.invul = Math.max(def.invul, 0.25); def.meter = Math.min(100, (def.meter || 0) + 18);
 if (def.relicStance === 2) def.relicCounterT = Math.max(def.relicCounterT || 0, 1.25);
@@ -32907,7 +33175,7 @@ def.sinceBlock = 0;
 const rawDefRating = (def.ch && def.ch.stat && def.ch.stat.defRating) || 1;
 const defRating = def.defDebuffT > 0 ? Math.max(0.65, rawDefRating * 0.75) : rawDefRating;
 const armorDmg = (m.dmg * 0.80 * relicDmgMul(att, def, false)) / defRating;
-if (def.armorT > 0 && !m.launch && !m.unblockable && !m.hold && !m.root && def.hp - armorDmg > 0) {
+if (def.armorT > 0 && !m.armorPierce && !m.launch && !m.unblockable && !m.hold && !m.root && def.hp - armorDmg > 0) {
 const dmg = armorDmg;
 def.hp -= dmg; def.sinceHit = 0; def.lagDelay = 0.5;
 if (--def.armorHits <= 0) def.armorT = 0;
@@ -32941,8 +33209,15 @@ def.skill = null;
 }
 def.comboHits++;
 const isCounter = !m.isProj && ((def.state === 'attack' && def.move && def.moveName !== 'dl' && def.t < (def.move.su || 0.15)) || (def.state === 'skill' && def.t < 0.2));
-const scale = m.noScale ? 1 : Math.max(0.35, 1 - (att.ch.scaling || 0.08) * (def.comboHits - 1));
-let dmg = (m.dmg * scale * balDmg(att, m) * relicDmgMul(att, def, isCounter)) / defRating;
+const postChainScale = (!m.noScale && def.fiveArtsPostChain) ? 0.88 : 1;
+const scale = m.noScale ? 1 : Math.max(0.35, (1 - (att.ch.scaling || 0.08) * (def.comboHits - 1)) * postChainScale);
+let surgeBonus = 1;
+if (att.qiSurgeT > 0 && (m.skill || att.state === 'skill')) {
+surgeBonus = 1.15;
+att.qiSurgeT = 0;
+ev.big = true;
+}
+let dmg = (m.dmg * scale * surgeBonus * balDmg(att, m) * relicDmgMul(att, def, isCounter)) / defRating;
 if (isBlockedCs2) {
 dmg *= 0.45; // 格挡满蓄力斩：伤害大幅降低（较非格挡减少55%）
 if (def.guard !== undefined) def.guard = Math.max(0, def.guard - 35);
@@ -42837,6 +43112,11 @@ const KEY_ACTIONS = [
 ['special', '终极绝技', 'combat'],
 ['skill', '门派绝学', 'combat'],
 ['skill2', '特殊突进', 'combat'],
+['sigArt', '秘传绝式', 'combat'],
+['qiSurge', '燃元增幅', 'combat'],
+['qiYield', '卸力化劲', 'combat'],
+['chainBreak', '破势连携', 'combat'],
+['riposte', '拆招反制', 'combat'],
 ['stance', '切换架势', 'combat'],
 ['relicStance', '器灵双境', 'combat'],
 ['feint', '虚招翻滚', 'combat'],
@@ -60831,8 +61111,14 @@ e.preventDefault();
 TAB_SCOREBOARD = true;
 return;
 }
+if ((e.ctrlKey || e.metaKey) && (e.code === 'Equal' || e.code === 'Minus' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) return;
+let effectiveCode = e.code;
+if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+if (e.code === 'Equal' && custom1PKeys.qiSurge === 'NumpadAdd') effectiveCode = 'NumpadAdd';
+else if (e.code === 'Digit8' && custom1PKeys.chainBreak === 'NumpadMultiply') effectiveCode = 'NumpadMultiply';
+}
 for (let p = 0; p < KEYS.length; p++) {
-const act = KEYS[p] ? KEYS[p][e.code] : null; if (!act || act === 'scoreboard') continue;
+const act = KEYS[p] ? KEYS[p][p === 0 ? effectiveCode : e.code] : null; if (!act || act === 'scoreboard') continue;
 e.preventDefault();
 let c = human[0];
 if (M.mode === 'pvp') {

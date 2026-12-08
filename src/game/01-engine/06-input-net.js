@@ -27,6 +27,7 @@ class Ctrl {
 const DEFAULT_1P_KEYS = {
   left: 'KeyA', right: 'KeyD', jump: 'KeyW', jump2: 'Space', down: 'KeyS',
   atk: 'KeyX', dash: 'ShiftLeft', special: 'KeyE', skill: 'KeyQ', skill2: 'KeyR',
+  sigArt: 'Equal', qiSurge: 'NumpadAdd', qiYield: 'Minus', chainBreak: 'NumpadMultiply', riposte: 'Slash',
   heavyStrike: 'KeyU', lowKick: 'KeyI', iaido: 'KeyO', grapple: 'KeyH',
   stance: 'KeyZ', relicStance: 'KeyM', feint: 'KeyC', parry: 'KeyF', pet: 'KeyV',
   lock: 'KeyG', beacon: 'KeyB', rally: 'KeyT', scoreboard: 'Tab',
@@ -47,6 +48,16 @@ function keyLabel(code) {
   if (code === 'ControlLeft' || code === 'ControlRight') return 'Ctrl';
   if (code === 'AltLeft' || code === 'AltRight') return 'Alt';
   if (code === 'Tab') return 'Tab';
+  if (code === 'Equal') return '=';
+  if (code === 'Minus') return '-';
+  if (code === 'Slash') return '/';
+  if (code === 'BracketLeft') return '[';
+  if (code === 'BracketRight') return ']';
+  if (code === 'Backslash') return '\\';
+  if (code === 'NumpadAdd') return '+';
+  if (code === 'NumpadSubtract') return 'Num -';
+  if (code === 'NumpadMultiply') return '*';
+  if (code === 'NumpadDivide') return 'Num /';
   return code;
 }
 const KEYS = [
@@ -63,6 +74,11 @@ function applyCustomKeys() {
       KEYS[0][code] = realAct;
     }
   }
+  // 无小键盘 / MacBook 兼容别名：仅在默认键位且目标键未被其他动作占用时挂载
+  if (custom1PKeys.qiSurge === 'NumpadAdd' && !KEYS[0].BracketRight) KEYS[0].BracketRight = 'qiSurge';
+  if (custom1PKeys.chainBreak === 'NumpadMultiply' && !KEYS[0].Backslash) KEYS[0].Backslash = 'chainBreak';
+  if (custom1PKeys.qiYield === 'Minus' && !KEYS[0].NumpadSubtract) KEYS[0].NumpadSubtract = 'qiYield';
+  if (custom1PKeys.riposte === 'Slash' && !KEYS[0].NumpadDivide) KEYS[0].NumpadDivide = 'riposte';
 }
 applyCustomKeys();
 const human = [new Ctrl(), new Ctrl(), new Ctrl(), new Ctrl()];
@@ -362,7 +378,8 @@ function netLost() {
 const FK = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'meter', 'state', 't', 'invul', 'dashCD', 'jumps', 'airDash', 'stun', 'juggle', 'comboHits', 'stance', 'stanceUnlocked', 'stanceT', 'relicStance', 'relicStanceUnlocked', 'relicStanceT', 'relicStanceCd', 'relicCounterT', 'badgeId', 'badgeTier', 'badgeDashT',
   'spiked', 'bounced', 'sp', 'slashN', 'finalDone', 'spFace', 'dashDir', 'lunged', 'hitDone', 'hitConfirmed', 'chargeFull', 'moveName', 'rot', 'breakCD',
   'skillCD', 'skPh', 'armorT', 'armorHits', 'parryT', 'thunderGuardT', 'buffT', 'skill', 'regenLeft', 'sinceHit', 'spN', 'spPose', 'rooted', 'flyT', 'flying', 'skill2CD', 'escInvul', 'escMode', 'escT', 'bbX', 'bbT', 'twinT', 'diveAir', 'diveChained', 'ink', 'notes', 'noteT', 'drunk', 'reflectT', 'hookedT', 'burnT', 'breath', 'slowT', 'defDebuffT', 'swapFreezeT', 'drinkT', 'jailT', 'jailX', 'avaFree', 'avaChain', 'fu', 'fuT', 'skAir', 'clones', 'cloneN', 'swapId', 'shadowMarks', 'shadowMarkT', 'shadowExecTarget', 'shadowExecT',
-  'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur'];
+  'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur',
+  'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
 // 同步数据用数组而不是对象，体积小一半多
 function snapF(f) { return FK.map(k => f[k] === undefined ? null : r2(f[k])); }
 // 被打的状态：这些一定听房主的

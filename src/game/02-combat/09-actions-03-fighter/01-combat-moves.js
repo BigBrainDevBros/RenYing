@@ -19,8 +19,12 @@ function toNeutral(f) {
   if (f.onGround()) { f.juggle = 0; f.huiMaHits = 0; }
 }
 function startAttack(f, name) {
+  if ((f.qiYieldLockT || 0) > 0) return;
   endEscape(f);
   f.state = 'attack'; f.move = typeof stanceMove === 'function' ? stanceMove(f, name) : f.moves[name]; f.moveName = name; f.t = 0;
+  if (name === 'hv' && typeof consumeQiSurge === 'function' && consumeQiSurge(f)) {
+    f.move = { ...f.move, su: Math.max(0.04, (f.move.su || 0.1) - 0.04), dmg: Math.round((f.move.dmg || 16) * 1.18), guardBreakMul: Math.max(1.5, (f.move.guardBreakMul || 1.2) * 1.15), armorPierce: true, big: true };
+  }
   if ((f.ch.passive === 'armor' || f.ch.passive === 'shell') && HEAVY_MOVES.includes(name)) { f.armorT = f.move.su + f.move.ac; f.armorHits = 1; }
   if (chaosNow('armor')) { f.armorT = Math.max(f.armorT, (f.move.su || 0.15) + (f.move.ac || 0.15)); f.armorHits = Math.max(f.armorHits, 1); }
   f.lunged = false; f.hitDone = false; f.hitTargets = []; f.hitConfirmed = false;
@@ -272,6 +276,7 @@ function attackUpdate(f, foe) {
   }
   if (M.phase === 'fight' && cx.skill2FromLight && !free2 && /^l\d/.test(f.moveName) && f.skill2CD <= 0 && c.consume('skill2')) return startSkill(f, foe, 2);
   if (M.phase === 'fight' && (t >= act0 + m.ac * cx.chainAt || (f.hitConfirmed && f.moveName === 'dl'))) {
+    if (f.hitConfirmed && typeof tryChainBreak === 'function' && tryChainBreak(f, foe, c)) return;
     if (m.next.light && c.consume('light')) return startAttack(f, m.next.light);
     if (f.hitConfirmed && m.hitNext && m.hitNext.light && c.consume('light')) return startAttack(f, m.hitNext.light);
     if (m.next.heavy && c.consume('heavy')) return startAttack(f, m.next.heavy);

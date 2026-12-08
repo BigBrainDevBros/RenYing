@@ -9,6 +9,7 @@ All notable changes, features, and architectural capabilities of this project ar
 ### Added
 
 - Grouped the top bar into five entries: Home, Play, Hero, Armory and Me. Each group opens its main page and shows its other pages in a dropdown on hover, keyboard focus or tap; every old `data-nav` target still works. 顶栏收成首页、开打、侠客、武库、我的五组，组里的页面在下拉里，旧入口都还能用。No Worker change.
+- The Hero dropdown in the top bar now also lists Training Dummy and Tutorial when online, so it is no longer a single item. 联网时侠客下拉也显示木人桩和新手教学。
 - Added a shared page shell (`.panel.shell` with head, optional tabs, scrolling body and action footer) and base components in `src/styles/88-screen-shell-and-components.css`, documented in `docs/design/screen-shell.md`. Help and Settings use it first; Settings no longer scrolls the whole page. 新增统一页面骨架，说明页和设置页先用上。
 - Added the mode heat table to the admin play statistics tab: share of starts, last 7 days against the 7 before, completion and early-quit rates, and a Main / Keep / Archive candidate tier per mode. 管理后台游玩统计新增模式热度表。Needs a Worker redeploy.
 - Added `tools/audits/screen-snapshot-audit.mjs` with the layout baseline `tools/audits/screen-snapshots.json`, and `tools/checks/style-check.mjs`, which caps `!important`. Both run in CI. 新增版面回归检查和 `!important` 上限检查。
@@ -24,6 +25,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Changed
 
+- Gave the data pages under the top bar one page frame (`src/styles/89-page-frame.css`): Rankings, Tasks, Replays, Armory, World Boss and Community now start right under the top bar with the same width, fill the screen height, put the title on the left and the back button in the title row, and use larger, brighter helper text. The logged-out login page is a narrow card with full-width fields and buttons, and the result screen centres its buttons with the main actions first. 资料页统一成贴顶、同宽、铺满高度的页框，登录页改成窄卡片，结算页按钮居中分主次。No Worker change.
 - Removed 246 `!important` declarations (368 to 122). Each removal was checked by comparing computed styles element by element on every audited page at 1440×900, 390×844 and 844×390, including hover and focus states; 37 of them sat in rules no element uses. 删掉 246 处 `!important`，逐元素比对过计算样式不变。
 
 - Hardened the Worker's login and CORS handling. `POST /api/login` now answers unknown accounts and wrong passwords with the same `401` and the same message, and an unknown account also pays one PBKDF2 comparison so response time no longer separates the two cases. CORS no longer accepts wildcard `*.github.io`, `*.workers.dev` or `*.pages.dev` origins; only `CORS_ORIGINS`, the built-in page origins and local development addresses are echoed back. 登录接口不再区分“账号不存在”和“密码错”，跨域只认显式白名单。Needs a Worker redeploy.

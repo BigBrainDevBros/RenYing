@@ -5508,6 +5508,87 @@ display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; padding:
 border-bottom: 1px solid var(--line);
 }
 .ui-list-row:last-child { border-bottom: 0; }
+:root {
+--page-gap: var(--sp-6);
+--page-w: 1240px;
+--page-dim: rgba(239, 232, 216, 0.74);
+}
+@media (min-width: 1680px) { :root { --page-w: 1560px; } }
+@media (min-width: 2200px) { :root { --page-w: 2000px; } }
+@media (max-width: 760px) { :root { --page-gap: var(--sp-2); } }
+#lb > .panel,
+#tasks > .panel,
+#replays > .panel,
+#armory > .panel,
+#gboss > .panel,
+#community > .panel {
+width: min(var(--page-w), calc(100% - 2 * var(--page-gap)));
+max-width: none;
+min-height: calc(100% - 2 * var(--page-gap));
+margin: var(--page-gap) auto;
+align-self: flex-start;
+display: flex;
+flex-direction: column;
+text-align: left;
+padding: var(--sp-5) var(--sp-6) var(--sp-6);
+}
+#lb > .panel h2,
+#gboss > .panel h2 { text-align: left; }
+#lb > .panel h2::after,
+#gboss > .panel h2::after { left: 0; transform: none; }
+#lb .lb-head-row { justify-content: flex-start; }
+#lb .lb-head-row h2 { margin: 0; font-size: clamp(28px, 3.2vw, 42px); }
+#lb .lb-head-row .lb-back { margin-left: auto; }
+#gboss > .panel h2 { font-size: clamp(28px, 3.2vw, 42px); }
+#gboss > .panel > .sub { text-align: left; }
+#gboss > .panel > .row { justify-content: flex-start; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+#lb .lbwrap,
+#replays .tlist,
+#gboss #gbBody,
+#armory .ar-main { flex: 1 1 auto; }
+#lb .lbwrap { display: flex; flex-direction: column; margin: var(--sp-3) 0 0; width: 100%; max-width: none; max-height: none; }
+#lb #lbTabs.lb-tabs { justify-content: flex-start; align-self: flex-start; }
+#lb #lbState:not(:empty) { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 160px; }
+#replays .tlist { align-content: start; }
+#lb > .panel .sub,
+#tasks > .panel .sub,
+#replays > .panel .sub,
+#armory > .panel .sub,
+#gboss > .panel .sub,
+#community > .panel .sub { color: var(--page-dim); font-size: var(--fs-md); }
+#replays .tips,
+#gboss .netnote,
+#tasks .netnote { color: var(--page-dim); font-size: var(--fs-sm); line-height: 1.6; }
+#lb .lb-tabs button,
+#armory .ar-tabs button { font-size: var(--fs-md); }
+#replays .tips { margin-top: auto; padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+#acc > .accp:has(#accIn:not(.hidden)) { max-width: min(520px, calc(100% - 2 * var(--page-gap))); }
+#acc #accIn .form { max-width: none; }
+#acc #accIn .form input { width: 100%; box-sizing: border-box; }
+#acc #accIn .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+#acc #accIn .row > button:not(#accBack) { width: 100%; margin: 0; }
+#acc #accIn .sub { color: var(--page-dim); font-size: var(--fs-md); line-height: 1.6; }
+#acc .accp:has(#accIn:not(.hidden)) #accActionBtns { justify-content: flex-start; }
+#acc #accFootNote { color: var(--page-dim); font-size: var(--fs-sm); }
+#end > .panel,
+#pause > .panel { display: flex; flex-direction: column; align-items: stretch; text-align: center; }
+#pause > .panel { max-width: min(600px, 95vw); }
+#end > .panel > .row { justify-content: center; flex-wrap: wrap; }
+#end > .panel > .row:not(.end-qol-row) { order: 10; margin-top: var(--sp-3); }
+#end > .panel > .end-qol-row { order: 11; margin: var(--sp-3) 0 0; padding-top: var(--sp-3); border-top: 1px solid var(--line); width: 100%; }
+#end > .panel > .end-qol-row > button { font-size: var(--fs-sm); padding: 6px 14px; opacity: .88; }
+#end > .panel > .end-qol-row > button:hover { opacity: 1; }
+#end > .panel > .sub { color: var(--page-dim); font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
+#end > .panel > #endReviewBtn,
+#end > .panel > #endReview { order: 12; }
+@media (min-width: 761px) and (min-height: 560px) {
+#community > .panel { height: calc(100% - 2 * var(--page-gap)); min-height: 0; }
+#community .soc { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+#community .soc-side,
+#community .soc-main { min-height: 0; }
+#community .soc-list { flex: 1 1 auto; height: auto; min-height: 160px; }
+#community .soc-main .comlog { flex: 1 1 auto; height: auto; min-height: 160px; }
+}
 </style>
 </head>
 <body>
@@ -5582,8 +5663,8 @@ window.RYBoot = (function () {
         <button type="button" class="tn-gbtn" data-nav="codex" aria-haspopup="true">侠客</button>
         <div class="tn-sub" role="menu" aria-label="侠客">
           <button type="button" role="menuitem" data-nav="codex">英雄图鉴</button>
-          <button type="button" role="menuitem" data-nav="train" class="tn-offline">木人桩</button>
-          <button type="button" role="menuitem" data-nav="tutorial" class="tn-offline">新手教学</button>
+          <button type="button" role="menuitem" data-nav="train">木人桩</button>
+          <button type="button" role="menuitem" data-nav="tutorial">新手教学</button>
         </div>
       </div>
       <div class="tn-group" data-group="armory">
@@ -6847,11 +6928,10 @@ window.RYBoot = (function () {
 
   <div id="lb" class="scr">
     <div class="panel">
-      <div class="lb-head-row"><h2>排行榜</h2><span class="season-tag" id="lbSeasonTag"></span><select id="lbSeasonSel" class="lb-season-sel" aria-label="选择赛季"></select></div>
+      <div class="lb-head-row"><h2>排行榜</h2><span class="season-tag" id="lbSeasonTag"></span><select id="lbSeasonSel" class="lb-season-sel" aria-label="选择赛季"></select><button class="ghost lb-back" id="lbBack">返回</button></div>
       <div class="seg lb-tabs" id="lbTabs"><button data-k="rank" class="sel">段位榜</button><button data-k="wins">战绩榜</button><button data-k="tag3">3v3 车轮</button><button data-k="duo">2v2 双打</button><button data-k="gboss">天魔榜</button><button data-k="mastery">专精试炼</button><button data-k="gauntlet">无尽试炼</button><button data-k="quad">四象争锋</button></div>
       <p class="sub" id="lbSub"></p>
       <div class="lbwrap"><div id="lbState"></div><table class="lbt" id="lbTable"></table></div>
-      <div class="row"><button class="ghost" id="lbBack">返回</button></div>
     </div>
   </div>
 

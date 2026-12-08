@@ -394,6 +394,8 @@ def admin_page():
     if html.count(NAMES_MARK) != 1:
         raise SystemExit("cloudflare/admin.html 里应该正好有一个 " + NAMES_MARK)
     html = html.replace(NAMES_MARK, json.dumps(admin_names(), ensure_ascii=False, separators=(",", ":")))
+    # /admin 是公开能打开的：HTML 注释只留在源码里给开发看，不随页面发出去（注释里有构建路径、接口清单、角色说明）
+    html = re.sub(r"(?s)<!--.*?-->", "", html)
     scripts = re.findall(r"(?i)<script\b[^>]*>(.*?)</script\b[^>]*>", html, re.S)
     if len(scripts) != 1 or len(re.findall(r"(?i)<script\b", html)) != 1:
         raise SystemExit("cloudflare/admin.html 里应该正好有一段 <script>（不带属性）")

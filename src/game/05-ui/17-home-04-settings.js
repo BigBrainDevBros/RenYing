@@ -13,6 +13,7 @@ const SETTING_ROWS = [
   { group: '显示与性能', k: 'fps', name: '帧率上限', opts: [[144, '144'], [120, '120'], [60, '60'], [30, '30']] },
   { group: '显示与性能', k: 'quality', name: '画质', opts: [['high', '极高画质（原生全像素）'], ['mid', '中'], ['low', '低']] },
   { group: '显示与性能', k: 'blur', name: '背景虚化', opts: [[true, '开'], [false, '关闭']] },
+  { group: '显示与性能', k: 'inkPalette', name: '墨迹色彩', opts: [['ink', '松烟原墨'], ['vermilion', '朱砂赤墨'], ['jade', '青玉碧墨'], ['gold', '鎏金御墨']] },
   { group: '显示与性能', k: 'shake', name: '画面震动', range: [0, 2, 0.1] },
   { group: '显示与性能', k: 'vig', name: '暗角', range: [0, 1.5, 0.1] },
   { group: '无障碍与显示', k: 'colorblind', name: '色觉辅助', opts: [['none', '关闭'], ['protan', '红色盲'], ['deutan', '绿色盲'], ['tritan', '蓝色盲']] },

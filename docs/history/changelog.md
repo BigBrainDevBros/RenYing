@@ -8,6 +8,7 @@ All notable changes, features, and architectural capabilities of this project ar
 
 ### Added
 
+- Expanded Endless Gauntlet (`src/game/04-modes/22-modes-15-gauntlet.js`) with every-3rd-wave Grandmaster boss encounters, deterministic wave-clear martial blessings (`回春内息`, `凝气聚锋`, `金刚护体`, `破军战意`), and no-hit wave perfection bonuses; added customizable Ink Brush Trail Palettes (`墨迹色彩`: Pine Soot, Cinnabar Vermilion, Jade Mist, Imperial Gold) in Settings (`src/game/01-engine/01-core.js`, `src/game/05-ui/17-home-04-settings.js`, `src/game/03-render/15-skin-weapons/04-fx-and-projectiles.js`, `src/data/30-ui-copy-24-heirloom-and-modes.js`). 无尽试炼新增每三波宗师强敌、破波武道赐福与无伤破波加成，设置新增墨迹色彩切换。No Worker change.
 - Grouped the top bar into five entries: Home, Play, Hero, Armory and Me. Each group opens its main page and shows its other pages in a dropdown on hover, keyboard focus or tap; every old `data-nav` target still works. 顶栏收成首页、开打、侠客、武库、我的五组，组里的页面在下拉里，旧入口都还能用。No Worker change.
 - The Hero dropdown in the top bar now also lists Training Dummy and Tutorial when online, so it is no longer a single item. 联网时侠客下拉也显示木人桩和新手教学。
 - Added a shared page shell (`.panel.shell` with head, optional tabs, scrolling body and action footer) and base components in `src/styles/88-screen-shell-and-components.css`, documented in `docs/design/screen-shell.md`. Help and Settings use it first; Settings no longer scrolls the whole page. 新增统一页面骨架，说明页和设置页先用上。

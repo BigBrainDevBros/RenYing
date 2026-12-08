@@ -15137,6 +15137,15 @@ Object.assign(UI_COPY_EN, {
 "分派任务": "Assign Task",
 "战意号令": "Battle Cry",
 "FULL AUTO：一键全自动优化全阵容徽记、皮肤、灵宠、架势、招式并清理重复饰品": "FULL AUTO: one click to optimize emblems, skins, pets, stances and moves for the whole roster, and clear duplicate cosmetics",
+"墨迹色彩": "Ink Brush Palette",
+"松烟原墨": "Pine Soot (Default)",
+"朱砂赤墨": "Cinnabar Vermilion",
+"青玉碧墨": "Jade Mist",
+"鎏金御墨": "Imperial Gold",
+"回春内息": "Vital Breath",
+"凝气聚锋": "Qi Surge",
+"金刚护体": "Iron Guard",
+"破军战意": "Breaker Momentum",
 });
 Object.assign(UI_COPY_EN, {
 "招式教学：自选侠客、架势与课程范围，循序渐进掌握全部攻防核心机制！": "Move Lessons: choose a hero, a stance and a lesson range, then learn every core attack and defense mechanic step by step.",
@@ -17523,7 +17532,8 @@ iconizeTree(n); stripAttrs(n);
 if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 'use strict';
-const SETTINGS = { bloom: 1.6, fps: 144, shake: 1.4, quality: 'high', blur: true, vig: 1, music: 0.7, sfx: 1, aim: true, aimMigrated: true, vibrate: true, autoSkin: true, backgroundPlay: false, stats: true, aiTraining: true, lang: 'zh', colorblind: 'none', reducedFlash: false, highContrastHitbox: false, uiScale: 'normal', spatialAudio: true, audioCaptions: false };
+const SETTINGS = { bloom: 1.6, fps: 144, shake: 1.4, quality: 'high', blur: true, vig: 1, inkPalette: 'ink', music: 0.7, sfx: 1, aim: true, aimMigrated: true, vibrate: true, autoSkin: true, backgroundPlay: false, stats: true, aiTraining: true, lang: 'zh', colorblind: 'none', reducedFlash: false, highContrastHitbox: false, uiScale: 'normal', spatialAudio: true, audioCaptions: false };
+const INK_PALETTE_RGB = { vermilion: '230,72,58', jade: '56,196,158', gold: '238,196,96' };
 const A11Y_TEAM_PALETTES = {
 none: [
 { hex: '#46d3ea', rgb: '70,211,234', shape: 'circle' },
@@ -40002,13 +40012,14 @@ const tr = f.trail; if (tr.length < 2) return;
 if (f.look.fx && M.mode !== 'mayhem') return skinTrail(f, tr);
 ctx.save(); ctx.globalCompositeOperation = 'lighter';
 const mul = M.mode === 'mayhem' ? 2.4 : 1.15;
+const trailRgb = (typeof INK_PALETTE_RGB !== 'undefined' && SETTINGS && INK_PALETTE_RGB[SETTINGS.inkPalette]) || f.look.slash;
 for (let i = 1; i < tr.length; i++) {
 const a = tr[i - 1], b = tr[i], al = Math.max(0, b.life);
 if (a.h && b.h) {
-ctx.fillStyle = `rgba(${f.look.slash},${Math.min(0.42, 0.22 * al * mul)})`;
+ctx.fillStyle = `rgba(${trailRgb},${Math.min(0.42, 0.22 * al * mul)})`;
 ctx.beginPath(); ctx.moveTo(a.h[0], a.h[1]); ctx.lineTo(a.t[0], a.t[1]); ctx.lineTo(b.t[0], b.t[1]); ctx.lineTo(b.h[0], b.h[1]); ctx.closePath(); ctx.fill();
 }
-ctx.fillStyle = `rgba(${f.look.slash},${Math.min(1, 0.58 * al * mul)})`;
+ctx.fillStyle = `rgba(${trailRgb},${Math.min(1, 0.58 * al * mul)})`;
 ctx.beginPath(); ctx.moveTo(a.b[0], a.b[1]); ctx.lineTo(a.t[0], a.t[1]); ctx.lineTo(b.t[0], b.t[1]); ctx.lineTo(b.b[0], b.b[1]); ctx.closePath(); ctx.fill();
 ctx.strokeStyle = M.mode === 'mayhem' ? `rgba(255,220,90,${0.96 * al})` : `rgba(255,255,255,${0.9 * al})`;
 ctx.lineWidth = (2.6 * al + 0.6) * (M.mode === 'mayhem' ? 2.5 : 1.15);
@@ -42785,6 +42796,7 @@ const SETTING_ROWS = [
 { group: '显示与性能', k: 'fps', name: '帧率上限', opts: [[144, '144'], [120, '120'], [60, '60'], [30, '30']] },
 { group: '显示与性能', k: 'quality', name: '画质', opts: [['high', '极高画质（原生全像素）'], ['mid', '中'], ['low', '低']] },
 { group: '显示与性能', k: 'blur', name: '背景虚化', opts: [[true, '开'], [false, '关闭']] },
+{ group: '显示与性能', k: 'inkPalette', name: '墨迹色彩', opts: [['ink', '松烟原墨'], ['vermilion', '朱砂赤墨'], ['jade', '青玉碧墨'], ['gold', '鎏金御墨']] },
 { group: '显示与性能', k: 'shake', name: '画面震动', range: [0, 2, 0.1] },
 { group: '显示与性能', k: 'vig', name: '暗角', range: [0, 1.5, 0.1] },
 { group: '无障碍与显示', k: 'colorblind', name: '色觉辅助', opts: [['none', '关闭'], ['protan', '红色盲'], ['deutan', '绿色盲'], ['tritan', '蓝色盲']] },
@@ -53251,26 +53263,56 @@ say(`夺旗争锋 · ${sz}v${sz}`, 1.4);
 }
 const gauntletOn = () => M.mode === 'gauntlet';
 const GAUNTLET_BEST_KEY = 'renying-gauntlet-best';
+const GAUNTLET_BLESSINGS = [
+{ id: 'vital', name: '回春内息' },
+{ id: 'qi', name: '凝气聚锋' },
+{ id: 'iron', name: '金刚护体' },
+{ id: 'fury', name: '破军战意' }
+];
 function gauntletBest() { try { return +localStorage.getItem(GAUNTLET_BEST_KEY) || 0; } catch (e) { return 0; } }
 function gauntletRoundInit() {
-M.gauntlet = { wave: 1, kills: 0, score: 0, nextT: 0 };
+M.gauntlet = {
+wave: 1,
+kills: 0,
+score: 0,
+nextT: 0,
+perfectWaves: 0,
+waveStartHp: A ? A.maxHp : 1000,
+hpBonusPct: 0,
+scoreBonusPct: 0,
+lastBlessing: ''
+};
 M.timer = 999;
 }
 function gauntletNextWave() {
 const G = M.gauntlet;
 if (!G) return;
+const blessing = GAUNTLET_BLESSINGS[(G.wave - 1) % GAUNTLET_BLESSINGS.length];
+G.lastBlessing = blessing.id;
 G.wave++;
+const isBossWave = G.wave % 3 === 0;
 const nextHero = Math.floor(grnd() * CHARS.length);
 B.setChar(nextHero);
-const scale = 1 + (G.wave - 1) * 0.12;
+const scale = (1 + (G.wave - 1) * 0.12) * (isBossWave ? 1.15 : 1);
 B.reset(clamp(A.x + (A.x > STAGE_W / 2 ? -420 : 420), WALL + 80, STAGE_W - WALL - 80));
 B.maxHp = Math.round(B.maxHp * scale);
 B.hp = B.lagHp = B.maxHp;
-B.ctrl = new AICtrl(G.wave >= 7 ? 'god' : G.wave >= 4 ? 'hard' : 'normal');
-A.hp = Math.min(A.maxHp, A.hp + Math.round(A.maxHp * 0.35));
-A.meter = Math.min(100, (A.meter || 0) + 30);
+B.ctrl = new AICtrl(G.wave >= 6 ? 'god' : (isBossWave || G.wave >= 4) ? 'hard' : 'normal');
+if (blessing.id === 'iron' && G.hpBonusPct < 40) {
+G.hpBonusPct = Math.min(40, G.hpBonusPct + 8);
+const inc = Math.round(A.maxHp * 0.08);
+A.maxHp += inc;
+A.hp = Math.min(A.maxHp, A.hp + inc);
+}
+if (blessing.id === 'fury') G.scoreBonusPct = Math.min(50, G.scoreBonusPct + 10);
+const healRatio = blessing.id === 'vital' ? 0.45 : 0.35;
+const meterGain = blessing.id === 'qi' ? 50 : 30;
+A.hp = Math.min(A.maxHp, A.hp + Math.round(A.maxHp * healRatio));
+A.meter = Math.min(100, (A.meter || 0) + meterGain);
+G.waveStartHp = A.hp;
 if (!RESIM) {
-say(`无尽试炼 · 第 ${G.wave} 波`, 1.15, 'big', B.look.name);
+const title = isBossWave ? `宗师强敌 · 第 ${G.wave} 波` : `无尽试炼 · 第 ${G.wave} 波`;
+say(title, 1.25, 'big', `${B.look.name} · ${cvT(blessing.name)}`);
 SFX.gong();
 }
 }
@@ -53287,9 +53329,20 @@ return;
 if (B.hp <= 0) {
 if (G.nextT <= 0) {
 G.kills++;
-G.score += 100 * G.wave;
+const isBossWave = G.wave % 3 === 0;
+const isPerfect = A.hp >= (G.waveStartHp || A.maxHp);
+const basePts = (isBossWave ? 200 : 100) * G.wave;
+const bonusPts = isPerfect ? 150 * G.wave : 0;
+const gained = Math.round((basePts + bonusPts) * (1 + (G.scoreBonusPct || 0) / 100));
+G.score += gained;
+if (isPerfect) {
+G.perfectWaves++;
+A.meter = Math.min(100, (A.meter || 0) + 15);
+}
 G.nextT = 1.4;
-if (!RESIM) addP({ type: 'text', text: `破敌！+${100 * G.wave}`, x: B.x, y: B.y - 110, life: 0.9, max: 0.9, rgb: '255,220,115' });
+if (!RESIM) {
+addP({ type: 'text', text: isPerfect ? `无伤破波 +${gained}` : `破敌！+${gained}`, x: B.x, y: B.y - 110, life: 0.95, max: 0.95, rgb: isPerfect ? '255,235,140' : '255,220,115' });
+}
 } else {
 G.nextT -= STEP;
 if (G.nextT <= 0) gauntletNextWave();

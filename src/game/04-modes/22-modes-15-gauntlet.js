@@ -1,30 +1,62 @@
 // ======================= 无尽试炼：逐波递增车轮生存战 =======================
-// 单人迎战源源不断的强敌波次，每破一波自动回血、提升真气并强化属性，冲击最高波次纪录。
+// 单人迎战源源不断的强敌波次，每 3 波遭遇宗师强敌，每破一波获赐武道祝福，无伤破波另有加成。
 const gauntletOn = () => M.mode === 'gauntlet';
 const GAUNTLET_BEST_KEY = 'renying-gauntlet-best';
+const GAUNTLET_BLESSINGS = [
+  { id: 'vital', name: '回春内息' },
+  { id: 'qi', name: '凝气聚锋' },
+  { id: 'iron', name: '金刚护体' },
+  { id: 'fury', name: '破军战意' }
+];
 
 function gauntletBest() { try { return +localStorage.getItem(GAUNTLET_BEST_KEY) || 0; } catch (e) { return 0; } }
 
 function gauntletRoundInit() {
-  M.gauntlet = { wave: 1, kills: 0, score: 0, nextT: 0 };
+  M.gauntlet = {
+    wave: 1,
+    kills: 0,
+    score: 0,
+    nextT: 0,
+    perfectWaves: 0,
+    waveStartHp: A ? A.maxHp : 1000,
+    hpBonusPct: 0,
+    scoreBonusPct: 0,
+    lastBlessing: ''
+  };
   M.timer = 999;
 }
 
 function gauntletNextWave() {
   const G = M.gauntlet;
   if (!G) return;
+  const blessing = GAUNTLET_BLESSINGS[(G.wave - 1) % GAUNTLET_BLESSINGS.length];
+  G.lastBlessing = blessing.id;
   G.wave++;
+  const isBossWave = G.wave % 3 === 0;
   const nextHero = Math.floor(grnd() * CHARS.length);
   B.setChar(nextHero);
-  const scale = 1 + (G.wave - 1) * 0.12;
+  const scale = (1 + (G.wave - 1) * 0.12) * (isBossWave ? 1.15 : 1);
   B.reset(clamp(A.x + (A.x > STAGE_W / 2 ? -420 : 420), WALL + 80, STAGE_W - WALL - 80));
   B.maxHp = Math.round(B.maxHp * scale);
   B.hp = B.lagHp = B.maxHp;
-  B.ctrl = new AICtrl(G.wave >= 7 ? 'god' : G.wave >= 4 ? 'hard' : 'normal');
-  A.hp = Math.min(A.maxHp, A.hp + Math.round(A.maxHp * 0.35));
-  A.meter = Math.min(100, (A.meter || 0) + 30);
+  B.ctrl = new AICtrl(G.wave >= 6 ? 'god' : (isBossWave || G.wave >= 4) ? 'hard' : 'normal');
+
+  if (blessing.id === 'iron' && G.hpBonusPct < 40) {
+    G.hpBonusPct = Math.min(40, G.hpBonusPct + 8);
+    const inc = Math.round(A.maxHp * 0.08);
+    A.maxHp += inc;
+    A.hp = Math.min(A.maxHp, A.hp + inc);
+  }
+  if (blessing.id === 'fury') G.scoreBonusPct = Math.min(50, G.scoreBonusPct + 10);
+  const healRatio = blessing.id === 'vital' ? 0.45 : 0.35;
+  const meterGain = blessing.id === 'qi' ? 50 : 30;
+  A.hp = Math.min(A.maxHp, A.hp + Math.round(A.maxHp * healRatio));
+  A.meter = Math.min(100, (A.meter || 0) + meterGain);
+  G.waveStartHp = A.hp;
+
   if (!RESIM) {
-    say(`无尽试炼 · 第 ${G.wave} 波`, 1.15, 'big', B.look.name);
+    const title = isBossWave ? `宗师强敌 · 第 ${G.wave} 波` : `无尽试炼 · 第 ${G.wave} 波`;
+    say(title, 1.25, 'big', `${B.look.name} · ${cvT(blessing.name)}`);
     SFX.gong();
   }
 }
@@ -42,9 +74,20 @@ function gauntletMatch() {
   if (B.hp <= 0) {
     if (G.nextT <= 0) {
       G.kills++;
-      G.score += 100 * G.wave;
+      const isBossWave = G.wave % 3 === 0;
+      const isPerfect = A.hp >= (G.waveStartHp || A.maxHp);
+      const basePts = (isBossWave ? 200 : 100) * G.wave;
+      const bonusPts = isPerfect ? 150 * G.wave : 0;
+      const gained = Math.round((basePts + bonusPts) * (1 + (G.scoreBonusPct || 0) / 100));
+      G.score += gained;
+      if (isPerfect) {
+        G.perfectWaves++;
+        A.meter = Math.min(100, (A.meter || 0) + 15);
+      }
       G.nextT = 1.4;
-      if (!RESIM) addP({ type: 'text', text: `破敌！+${100 * G.wave}`, x: B.x, y: B.y - 110, life: 0.9, max: 0.9, rgb: '255,220,115' });
+      if (!RESIM) {
+        addP({ type: 'text', text: isPerfect ? `无伤破波 +${gained}` : `破敌！+${gained}`, x: B.x, y: B.y - 110, life: 0.95, max: 0.95, rgb: isPerfect ? '255,235,140' : '255,220,115' });
+      }
     } else {
       G.nextT -= STEP;
       if (G.nextT <= 0) gauntletNextWave();

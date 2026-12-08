@@ -133,4 +133,14 @@ Object.assign(UI_COPY_EN, {
   "分派任务": "Assign Task",
   "战意号令": "Battle Cry",
   "FULL AUTO：一键全自动优化全阵容徽记、皮肤、灵宠、架势、招式并清理重复饰品": "FULL AUTO: one click to optimize emblems, skins, pets, stances and moves for the whole roster, and clear duplicate cosmetics",
+  // 墨迹色彩与无尽试炼赐福
+  "墨迹色彩": "Ink Brush Palette",
+  "松烟原墨": "Pine Soot (Default)",
+  "朱砂赤墨": "Cinnabar Vermilion",
+  "青玉碧墨": "Jade Mist",
+  "鎏金御墨": "Imperial Gold",
+  "回春内息": "Vital Breath",
+  "凝气聚锋": "Qi Surge",
+  "金刚护体": "Iron Guard",
+  "破军战意": "Breaker Momentum",
 });

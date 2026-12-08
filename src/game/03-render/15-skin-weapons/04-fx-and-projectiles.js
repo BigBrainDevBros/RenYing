@@ -3,15 +3,16 @@ function drawTrail(f) {
   if (f.look.fx && M.mode !== 'mayhem') return skinTrail(f, tr);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const mul = M.mode === 'mayhem' ? 2.4 : 1.15;
+  const trailRgb = (typeof INK_PALETTE_RGB !== 'undefined' && SETTINGS && INK_PALETTE_RGB[SETTINGS.inkPalette]) || f.look.slash;
   for (let i = 1; i < tr.length; i++) {
     const a = tr[i - 1], b = tr[i], al = Math.max(0, b.life);
     // 外层气韵柔光带
     if (a.h && b.h) {
-      ctx.fillStyle = `rgba(${f.look.slash},${Math.min(0.42, 0.22 * al * mul)})`;
+      ctx.fillStyle = `rgba(${trailRgb},${Math.min(0.42, 0.22 * al * mul)})`;
       ctx.beginPath(); ctx.moveTo(a.h[0], a.h[1]); ctx.lineTo(a.t[0], a.t[1]); ctx.lineTo(b.t[0], b.t[1]); ctx.lineTo(b.h[0], b.h[1]); ctx.closePath(); ctx.fill();
     }
     // 中层主锋芒缎带
-    ctx.fillStyle = `rgba(${f.look.slash},${Math.min(1, 0.58 * al * mul)})`;
+    ctx.fillStyle = `rgba(${trailRgb},${Math.min(1, 0.58 * al * mul)})`;
     ctx.beginPath(); ctx.moveTo(a.b[0], a.b[1]); ctx.lineTo(a.t[0], a.t[1]); ctx.lineTo(b.t[0], b.t[1]); ctx.lineTo(b.b[0], b.b[1]); ctx.closePath(); ctx.fill();
     // 内锋高亮刃尖线
     ctx.strokeStyle = M.mode === 'mayhem' ? `rgba(255,220,90,${0.96 * al})` : `rgba(255,255,255,${0.9 * al})`;

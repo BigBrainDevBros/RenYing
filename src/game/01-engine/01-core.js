@@ -113,7 +113,8 @@ function stripAttrs(root) { if (root.nodeType !== 1) return; for (const el of [r
    ===================================================================== */
 
 // ======================= 设置（保存在浏览器里） =======================
-const SETTINGS = { bloom: 1.6, fps: 144, shake: 1.4, quality: 'high', blur: true, vig: 1, music: 0.7, sfx: 1, aim: true, aimMigrated: true, vibrate: true, autoSkin: true, backgroundPlay: false, stats: true, aiTraining: true, lang: 'zh', colorblind: 'none', reducedFlash: false, highContrastHitbox: false, uiScale: 'normal', spatialAudio: true, audioCaptions: false };
+const SETTINGS = { bloom: 1.6, fps: 144, shake: 1.4, quality: 'high', blur: true, vig: 1, inkPalette: 'ink', music: 0.7, sfx: 1, aim: true, aimMigrated: true, vibrate: true, autoSkin: true, backgroundPlay: false, stats: true, aiTraining: true, lang: 'zh', colorblind: 'none', reducedFlash: false, highContrastHitbox: false, uiScale: 'normal', spatialAudio: true, audioCaptions: false };
+const INK_PALETTE_RGB = { vermilion: '230,72,58', jade: '56,196,158', gold: '238,196,96' };
 const A11Y_TEAM_PALETTES = {
   none: [
     { hex: '#46d3ea', rgb: '70,211,234', shape: 'circle' },

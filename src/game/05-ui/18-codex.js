@@ -145,6 +145,7 @@ function renderCodex() {
     tile('air', `空中 <small class="type-tag ${aType.type}">${aType.label}</small>`, `${dv(m.a1.dmg)} / ${dv(m.a2.dmg)}`, '空中斩 · 下砸', '', false, 'air'),
     tile(qType.icon || 'skill', `Q · ${qName} <small class="type-tag ${qType.type}">${qType.label}</small>`, sh(S.name)[0], sh(S.name)[1], `${S.cd}s`, false, 'skill'),
     tile(rType.icon || 'ranged', `左键+右键 · ${rName} <small class="type-tag ${rType.type}">${rType.label}</small>`, sh(S2.name)[0], sh(S2.name)[1], `${S2.cd}s`, false, 'ranged'),
+    (typeof FIVE_ARTS_SIG !== 'undefined' && FIVE_ARTS_SIG[c.id]) ? tile('skill', `= · ${FIVE_ARTS_SIG[c.id].name} <small class="type-tag melee">秘传绝式</small>`, '', FIVE_ARTS_SIG[c.id].desc, `${FIVE_ARTS_SIG[c.id].cd}s`, false) : '',
     tile('ult', `E · ${uName} <small class="type-tag ${uType.type}">${uType.label}</small>`, sh(U.name)[0], `${sh(U.name)[1]}<div style="margin-top:4px;font-size:12px;color:#ffe8a3;line-height:1.35;opacity:0.95">${HERO_METER_EXPLAIN[c.id] || ''}</div>`, '气满', true, 'ult'),
     tile('esc', '右键 · 腾空闪', `${c.escCD || BREAK_CD}s`, '解除受制 · 落地前无敌', '', false, 'esc'),
     tile('chronicle', '宿命篇章 · 试炼与秘传', '', `<div style="font-size:12.5px;line-height:1.55;color:var(--dim);word-break:keep-all;overflow-wrap:break-word">${(() => {

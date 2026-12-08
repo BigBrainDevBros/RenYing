@@ -115,6 +115,29 @@ function drawFighter(f) {
     const g = f.ghosts[f.ghosts.length - 1];
     drawBody(g.sk, f, { ghost: g.life * (gt ? 0.46 : 0.4), tint: gt ? rgbMix(gt.c, gt.c2 || gt.c, (g.life * 2.5) % 1) : '' });
   }
+  // 燃元增幅（+）与拆招反制（/）视觉电报（尊重减弱闪光与人群 LOD）
+  if (lod < 2 && f.hp > 0 && ((f.qiSurgeT || 0) > 0 || (f.riposteT || 0) > 0)) {
+    const dimFx = typeof SETTINGS !== 'undefined' && SETTINGS.reducedFlash ? 0.5 : 1;
+    ctx.save();
+    if ((f.qiSurgeT || 0) > 0) {
+      const p = (0.5 + 0.35 * Math.sin(clock * 18)) * dimFx;
+      ctx.strokeStyle = `rgba(255,195,85,${p.toFixed(2)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - 58, 34, 54, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if ((f.riposteT || 0) > 0) {
+      const a1 = f.face === 1 ? -1.15 : Math.PI - 1.15;
+      const a2 = f.face === 1 ? 1.15 : Math.PI + 1.15;
+      ctx.strokeStyle = `rgba(255,235,155,${(0.9 * dimFx).toFixed(2)})`;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.arc(f.x + f.face * 24, f.y - 66, 36, a1, a2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   // 霸体金光 / 影遁增益 / 月镜 / 金刚雷铠
   if (f.armorT > 0 || f.buffT > 0 || f.parryT > 0 || (f.thunderGuardT && f.thunderGuardT > 0)) {
     const rgb = (f.thunderGuardT && f.thunderGuardT > 0) ? '255,230,120' : (f.armorT > 0 ? '255,210,120' : f.parryT > 0 ? '235,225,255' : '190,80,255');

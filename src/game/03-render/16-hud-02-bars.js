@@ -145,6 +145,7 @@ function drawHUD2v2() {
   ctx.fillText(window.I18N ? I18N.t(bTitle) : bTitle, cx, H - 10);
   ctx.restore();
   if (typeof drawSquadTacticalBar === 'function') drawSquadTacticalBar();
+  drawFiveArtsHUD();
 }
 function hudLocalPlayer(f) {
   if (!f) return false;
@@ -268,6 +269,7 @@ function drawHUDRaid() {
   ctx.fillText(Math.ceil(M.timer).toString(), W / 2, topY + Math.round(38 * u));
   ctx.restore();
   if (typeof drawSquadTacticalBar === 'function') drawSquadTacticalBar();
+  drawFiveArtsHUD();
 }
 function drawHUDLargeTeam() {
   const top = Math.max(16, Math.round(H * 0.025)), cx = W / 2;
@@ -314,6 +316,7 @@ function drawHUDLargeTeam() {
   drawLargeMiniMap(top, cx);
   drawLocalCard();
   if (M.cmd) drawCmdPanel();
+  drawFiveArtsHUD();
   ctx.restore();
 }
 // 顶部战场小地图条（一眼定位自己、队友与敌人；四象争锋里每个阵营一种颜色）
@@ -808,4 +811,129 @@ function drawHUD() {
   if (cujuOn()) drawCujuScore(cx, top, bh, gap);
   if (typeof kothOn === 'function' && kothOn()) drawKothScore(cx, top, bh, gap);
   if (typeof bastionOn === 'function' && bastionOn()) drawBastionScore(cx, top, bh, gap);
+  drawFiveArtsHUD();
+}
+
+// 底部五诀战术状态条（= / + / - / * / /）与千机/玄武专属实时遥测
+function drawFiveArtsHUD() {
+  if (typeof hudShow === 'function' && !hudShow('skillBar')) return;
+  if (M.mode === 'demo' || M.watchAi || M.phase === 'end') return;
+  const f = fighterByIdx(localIdx());
+  if (!f || f.hidden || f.dummy || !hudLocalPlayer(f)) return;
+  const kLbl = act => (typeof keyLabel === 'function' && typeof custom1PKeys === 'object' && custom1PKeys[act]) ? keyLabel(custom1PKeys[act]) : '';
+  const sigDef = typeof FIVE_ARTS_SIG === 'object' ? FIVE_ARTS_SIG[f.ch && f.ch.id] : null;
+  const sigRecast = !!(sigDef && sigDef.recast && f.sigRecastT > 0);
+  const ripostePunish = (f.ripostePunishT || 0) > 0;
+  const sigCost = (sigRecast || ripostePunish) ? 0 : ((sigDef && sigDef.cost) || 0);
+  const sigReady = sigRecast || ((f.sigCD || 0) <= 0.05 && (f.meter || 0) >= sigCost);
+  const surgeActive = (f.qiSurgeT || 0) > 0;
+  const surgeReady = !surgeActive && !f.qiSurgeUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.SURGE_COST : 25);
+  const yieldReady = (f.qiYieldCD || 0) <= 0.05 && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.YIELD_COST : 20);
+  const chainLive = !f.chainBreakUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.CHAIN_COST : 30) && f.hitConfirmed && (f.state === 'attack' || f.state === 'skill');
+  const chainReady = !f.chainBreakUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.CHAIN_COST : 30);
+  const riposteActive = (f.riposteT || 0) > 0;
+  const riposteReady = (f.riposteCD || 0) <= 0.05;
+
+  const pills = [
+    {
+      key: kLbl('sigArt') || '=',
+      label: sigRecast ? cvT('蓄势待发') : (ripostePunish ? cvT('拆招追击') : cvT((sigDef && sigDef.name) || '秘传绝式')),
+      cd: sigRecast ? 0 : (f.sigCD || 0),
+      ready: sigReady,
+      active: sigRecast || ripostePunish,
+      rgb: ripostePunish ? '255,240,145' : (sigRecast ? '110,245,255' : (f.look.slash || '233,196,106')),
+    },
+    {
+      key: kLbl('qiSurge') || '+',
+      label: surgeActive ? `${cvT('燃元增幅')} ${f.qiSurgeT.toFixed(1)}s` : cvT('燃元增幅'),
+      cd: 0,
+      ready: surgeReady,
+      active: surgeActive,
+      dim: !!f.qiSurgeUsed && !surgeActive,
+      rgb: '255,195,95',
+    },
+    {
+      key: kLbl('qiYield') || '-',
+      label: cvT('卸力化劲'),
+      cd: f.qiYieldCD || 0,
+      ready: yieldReady,
+      active: false,
+      rgb: '175,215,245',
+    },
+    {
+      key: kLbl('chainBreak') || '*',
+      label: cvT('破势连携'),
+      cd: 0,
+      ready: chainReady,
+      active: chainLive,
+      dim: !!f.chainBreakUsed,
+      rgb: '255,215,120',
+    },
+    {
+      key: kLbl('riposte') || '/',
+      label: cvT('拆招反制'),
+      cd: f.riposteCD || 0,
+      ready: riposteReady,
+      active: riposteActive,
+      rgb: '255,235,150',
+    },
+  ];
+
+  const compact = W < 820;
+  const pw = compact ? 74 : 96, ph = compact ? 24 : 26, gap = 6;
+  const totalW = pills.length * pw + (pills.length - 1) * gap;
+  const startX = Math.round((W - totalW) / 2);
+  const bottomOffset = chaosOn() ? 76 : (is2v2() ? 58 : (isLargeTeam() ? 46 : 32));
+  const y = H - bottomOffset;
+
+  ctx.save();
+  let teleTxt = '', teleRGB = f.look.slash || '233,196,106';
+  if (f.ch && f.ch.id === 'qianji') {
+    const ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
+    if (ball) {
+      const spd = Math.round(ball.kineticSpd || Math.hypot(ball.vx || 0, ball.vy || 0));
+      const tier = ball.speedTier || 1;
+      teleTxt = `${cvT('丸速')} ${spd} px/s · T${tier} · ${cvT('反弹')}×${ball.bounceCount || 0}`;
+      teleRGB = tier >= 4 ? '255,140,95' : (tier >= 3 ? '255,215,105' : '150,230,255');
+    }
+  } else if (f.ch && f.ch.id === 'xuanwu') {
+    const gPct = Math.round(clamp((f.guard !== undefined ? f.guard : f.maxGuard) / Math.max(1, f.maxGuard || 100), 0, 1) * 100);
+    const armorPart = (f.armorT || 0) > 0.05 ? `${cvT('霸体')} ${f.armorT.toFixed(1)}s` : ((f.skillCD || 0) <= 0.05 ? cvT('玄盾就绪') : `Q ${f.skillCD.toFixed(1)}s`);
+    teleTxt = `${cvT('盾势')} ${gPct}% · ${armorPart}`;
+    teleRGB = (f.armorT || 0) > 0.05 ? '255,220,115' : '145,225,205';
+  }
+  if (teleTxt) {
+    ctx.font = `600 11px ${BODY_FONT}`;
+    const tw = ctx.measureText(teleTxt).width + 18;
+    const tx = Math.round((W - tw) / 2), ty = y - 22;
+    ctx.fillStyle = 'rgba(8,10,22,0.78)'; ctx.fillRect(tx, ty, tw, 18);
+    ctx.strokeStyle = `rgba(${teleRGB},0.62)`; ctx.lineWidth = 1; ctx.strokeRect(tx, ty, tw, 18);
+    ctx.fillStyle = `rgb(${teleRGB})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(teleTxt, W / 2, ty + 9);
+  }
+
+  pills.forEach((p, idx) => {
+    const x = startX + idx * (pw + gap);
+    const alpha = p.dim ? 0.42 : (p.ready || p.active ? 0.96 : 0.62);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.active ? `rgba(${p.rgb},0.28)` : 'rgba(8,10,22,0.80)';
+    ctx.fillRect(x, y, pw, ph);
+    ctx.strokeStyle = p.active ? `rgb(${p.rgb})` : (p.ready ? `rgba(${p.rgb},0.65)` : 'rgba(255,255,255,0.2)');
+    ctx.lineWidth = p.active ? 1.8 : 1;
+    ctx.strokeRect(x, y, pw, ph);
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${compact ? 10 : 11}px ${BODY_FONT}`;
+    ctx.fillStyle = p.active ? '#ffffff' : `rgb(${p.rgb})`;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.key, x + 5, y + ph / 2);
+    const keyW = ctx.measureText(p.key).width + 9;
+    ctx.font = `600 ${compact ? 10 : 10.5}px ${BODY_FONT}`;
+    ctx.fillStyle = p.active ? '#ffffff' : (p.ready ? '#efe8d8' : 'rgba(220,220,230,0.68)');
+    const rightTxt = p.cd > 0.05 ? `${p.cd.toFixed(1)}s` : p.label;
+    let clipped = rightTxt;
+    const maxTxtW = pw - keyW - 4;
+    while (clipped.length > 2 && ctx.measureText(clipped).width > maxTxtW) clipped = clipped.slice(0, -1);
+    ctx.fillText(clipped, x + keyW, y + ph / 2);
+  });
+  ctx.restore();
 }

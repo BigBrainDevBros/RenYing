@@ -20,6 +20,9 @@ const FIVE_ARTS = {
   RIPOSTE_TOTAL: 0.30,
   RIPOSTE_STAGGER: 0.37,
   RIPOSTE_METER: 15,
+  RIPOSTE_PUNISH_DUR: 1.5,
+  GB_MOMENTUM_QI: 10,
+  GB_MOMENTUM_YIELD_REFUND: 1.5,
 };
 
 // 秘传绝式（=）与破势连携（*）注册表，由 05-five-arts-heroes.js 填充全部 20 位侠客
@@ -33,6 +36,8 @@ function stepFiveArtsTimers(f, foe) {
   f.qiYieldLockT = Math.max(0, (f.qiYieldLockT || 0) - STEP);
   f.riposteT = Math.max(0, (f.riposteT || 0) - STEP);
   f.riposteCD = Math.max(0, (f.riposteCD || 0) - STEP);
+  f.ripostePunishT = Math.max(0, (f.ripostePunishT || 0) - STEP);
+  f.guardBreakBonusT = Math.max(0, (f.guardBreakBonusT || 0) - STEP);
   if (f.sigRecastT > 0) {
     f.sigRecastT = Math.max(0, f.sigRecastT - STEP);
   }
@@ -135,12 +140,24 @@ function tryRiposte(f, foe, c) {
   return true;
 }
 
+function grantGuardBreakMomentum(f, foe) {
+  if (!f || !foe || !(foe.guardBreakBonusT > 0)) return false;
+  foe.guardBreakBonusT = 0;
+  f.meter = Math.min(100, (f.meter || 0) + FIVE_ARTS.GB_MOMENTUM_QI);
+  f.qiYieldCD = Math.max(0, (f.qiYieldCD || 0) - FIVE_ARTS.GB_MOMENTUM_YIELD_REFUND);
+  if (!RESIM) {
+    addP({ type: 'text', text: '破势回气', x: f.x, y: f.y - 144, life: 0.72, max: 0.72, rgb: '130,235,255' });
+  }
+  return true;
+}
+
 function executeChainBreak(f, foe) {
   const linkFn = FIVE_ARTS_LINKS[f.ch && f.ch.id];
   const ex = consumeQiSurge(f);
   f.meter = Math.max(0, f.meter - FIVE_ARTS.CHAIN_COST);
   f.chainBreakUsed = 1;
   if (foe) foe.fiveArtsPostChain = 1;
+  grantGuardBreakMomentum(f, foe);
   endEscape(f);
   f.move = null;
   f.skill = null;
@@ -177,22 +194,26 @@ function tryChainBreak(f, foe, c) {
 function executeHeroSigArt(f, foe) {
   const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
   const isRecast = !!(def && def.recast && f.sigRecastT > 0);
-  const cost = isRecast ? 0 : ((def && def.cost) || 0);
+  const isRipostePunish = !isRecast && (f.ripostePunishT || 0) > 0;
+  const cost = (isRecast || isRipostePunish) ? 0 : ((def && def.cost) || 0);
   if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
   if ((f.qiYieldLockT || 0) > 0) return false;
   const ex = !isRecast && consumeQiSurge(f);
+  if (isRipostePunish) f.ripostePunishT = 0;
   if (!isRecast) {
     f.meter = Math.max(0, (f.meter || 0) - cost);
-    f.sigCD = ((def && def.cd) || 7.0) * ((BAL[f.ch && f.ch.id] && BAL[f.ch.id].cd) || 1);
+    const baseCD = ((def && def.cd) || 7.0) * ((BAL[f.ch && f.ch.id] && BAL[f.ch.id].cd) || 1);
+    f.sigCD = isRipostePunish ? baseCD * 0.5 : baseCD;
   }
+  grantGuardBreakMomentum(f, foe);
   endEscape(f);
   f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
   if (def && typeof def.run === 'function') {
     def.run(f, foe, { ex, recast: isRecast });
     if (!RESIM) {
-      const label = isRecast && def.recastName ? def.recastName : (ex ? `燃元 · ${def.name}` : def.name);
-      addP({ type: 'text', text: label, x: f.x, y: f.y - 124, life: 0.8, max: 0.8, rgb: ex ? '255,205,95' : (f.look.slash || '233,196,106') });
-      ring(f.x, f.y - 58, ex ? 116 : 92, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 0.34);
+      const label = isRecast && def.recastName ? def.recastName : (isRipostePunish ? `拆招追击 · ${def.name}` : (ex ? `燃元 · ${def.name}` : def.name));
+      addP({ type: 'text', text: label, x: f.x, y: f.y - 124, life: 0.8, max: 0.8, rgb: isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')) });
+      ring(f.x, f.y - 58, (ex || isRipostePunish) ? 116 : 92, isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')), 0.34);
     }
     return true;
   }
@@ -202,7 +223,7 @@ function executeHeroSigArt(f, foe) {
   if (f.move) {
     f.move = { ...f.move, dmg: Math.round((f.move.dmg || 16) * (ex ? 1.25 : 1.08)), big: true, guardBreakMul: ex ? 1.5 : 1.2 };
   }
-  fiveArtsBurstFX(f, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 96, ex ? '燃元 · 秘传绝式' : '秘传绝式');
+  fiveArtsBurstFX(f, isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')), 96, isRipostePunish ? '拆招追击' : (ex ? '燃元 · 秘传绝式' : '秘传绝式'));
   return true;
 }
 
@@ -212,7 +233,8 @@ function trySigArt(f, foe, c) {
   if (!okState) return false;
   const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
   const isRecast = !!(def && def.recast && f.sigRecastT > 0);
-  const cost = isRecast ? 0 : ((def && def.cost) || 0);
+  const isRipostePunish = !isRecast && (f.ripostePunishT || 0) > 0;
+  const cost = (isRecast || isRipostePunish) ? 0 : ((def && def.cost) || 0);
   if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
   if (!c.consume('sigArt')) return false;
   return executeHeroSigArt(f, foe);

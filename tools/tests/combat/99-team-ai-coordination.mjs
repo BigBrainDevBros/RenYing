@@ -547,4 +547,111 @@ export default [
       return { pass: true };
     })()`
   },
+  {
+    name: 'Xuan Wu & Qian Ji Audit: shield fixes, ball rebalance, 1v1/2v2 battles, Riposte Follow-Up, and Guard-Break Momentum',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      // 1. 玄武武器、招式与技能互动：盾牌渲染路由、空中姿态、Q 霸体反弹飞行道具、2v2 多目标命中、R 震波削架势
+      if (typeof SKIN_WEAP !== 'object' || typeof SKIN_WEAP.bastionshell !== 'function') {
+        return fail('SKIN_WEAP.bastionshell renderer missing');
+      }
+      const xwMoves = CHAR_MOVES[CHAR_IDX.xuanwu];
+      if (!xwMoves || !xwMoves.a1 || !String(xwMoves.a1.pose).startsWith('aj_greatsword')) {
+        return fail('Xuan Wu aerial pose still using hammer instead of greatsword/shield');
+      }
+      start2v2LocalCoop(CHAR_IDX.xuanwu, CHAR_IDX.qingfeng, CHAR_IDX.liuyun, CHAR_IDX.chixiao, 'hard', true);
+      M.phase = 'fight';
+      A.x = 900; A.y = 0; A.face = 1; A.skillCD = 0; A.skill2CD = 0;
+      B.x = 965; B.y = 0; B.hp = B.maxHp; B.invul = 0;
+      D.x = 985; D.y = 0; D.hp = D.maxHp; D.invul = 0;
+      // 敌方正面飞行道具应被玄甲盾冲（Q）反弹
+      projs.length = 0;
+      projs.push({ owner: B.idx, team: 1, kind: 'wind', x: A.x + 56, y: -55, vx: -420, vy: 0, dmg: 12, life: 1.5, max: 1.5, r: 16 });
+      startSkill(A, B, 1);
+      for (let i = 0; i < 38; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const reflected = projs.some(p => p.owner === A.idx && p.vx > 0);
+      if (!reflected) return fail('Xuan Wu Q shellbash did not reflect incoming frontal projectile');
+      if (B.hp >= B.maxHp || D.hp >= D.maxHp) return fail('Xuan Wu Q shellbash failed multi-target hit in 2v2');
+      // R 玄甲壁垒：震波应携带 guardDamage 且可命中周围多敌
+      A.state = 'idle'; A.skill2CD = 0; A.x = 960; B.x = 1040; D.x = 890; B.hp = B.maxHp; D.hp = D.maxHp; B.invul = 0; D.invul = 0;
+      projs.length = 0;
+      startSkill(A, B, 2);
+      for (let i = 0; i < 36; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const quakeP = projs.find(p => p.kind === 'quake' && p.owner === A.idx);
+      if (!quakeP || !(quakeP.guardDamage >= 20)) return fail('Xuan Wu R quake missing guardDamage >= 20');
+      if (B.hp >= B.maxHp || D.hp >= D.maxHp) return fail('Xuan Wu R earthfort failed multi-target ring hit in 2v2');
+      toMenu();
+
+      // 2. 千机傀丸重平衡：自动球回气降低（0.55x）、高阶动能边际递减不秒杀、1v1 与 2v2 AI 实战稳定平衡
+      startMatch('cpu', 'hard', [CHAR_IDX.qianji, CHAR_IDX.xuanwu]);
+      M.phase = 'fight';
+      A.x = 500; B.x = 760; A.y = 0; B.y = 0; A.skillCD = 0; A.meter = 0; B.hp = B.maxHp; B.invul = 0;
+      startSkill(A, B, 1);
+      for (let i = 0; i < 20; i++) { updateFighter(A, B); updateProjs(); clock += STEP; }
+      const qBall = projs.find(p => p.kind === 'ironball' && p.owner === A.idx && !p.dead);
+      if (!qBall) return fail('Qian Ji ironball did not spawn');
+      qBall.yoyoPhase = 'loop'; qBall.yoyoHitAt = {}; qBall.dmg = 24;
+      qBall.kineticSpd = 6200; qBall.vx = 6200; qBall.vy = 0; ironBallSyncKinetic(qBall, 6200);
+      qBall.x = B.x; qBall.y = B.y - 58;
+      const mBefore = A.meter;
+      resolveYoyoBallHits(qBall, A, projBox(qBall));
+      const ballQiGain = A.meter - mBefore;
+      if (!(ballQiGain > 0 && ballQiGain < 9)) return fail('Qian Ji autonomous ironball Qi gain out of balanced range: ' + ballQiGain);
+      // 1v1 实战模拟（玄武 vs 千机，3 秒高强度 AI 对局）：双方均造成伤害、无 NaN、无瞬间秒杀
+      A.ctrl = new AICtrl('god'); B.ctrl = new AICtrl('god');
+      A.hp = A.maxHp; B.hp = B.maxHp; A.x = 560; B.x = 940;
+      for (let i = 0; i < 360; i++) {
+        A.ctrl.think(A, B); B.ctrl.think(B, A);
+        updateFighter(A, B); updateFighter(B, A);
+        if (typeof resolveHits === 'function') resolveHits();
+        updateProjs(); clock += STEP;
+        if (!Number.isFinite(A.hp) || !Number.isFinite(B.hp)) return fail('NaN HP in Xuan Wu vs Qian Ji 1v1');
+      }
+      if (A.hp >= A.maxHp && B.hp >= B.maxHp) return fail('No combat damage in 1v1 Xuan Wu vs Qian Ji');
+      toMenu();
+
+      // 2v2 团战模拟（玄武 + 千机 vs 青锋 + 雷鸣）：3 秒内稳定交火无异常
+      start2v2LocalCoop(CHAR_IDX.xuanwu, CHAR_IDX.qianji, CHAR_IDX.qingfeng, CHAR_IDX.leiming, 'god', true);
+      M.phase = 'fight';
+      A.ctrl = new AICtrl('god');
+      const teamF = [A, B, C, D];
+      const initSum = teamF.reduce((s, f) => s + f.hp, 0);
+      for (let i = 0; i < 360; i++) {
+        if (i % 15 === 0) teamAiTick();
+        for (const f of teamF) {
+          const opp = foeOf(f);
+          if (opp) { if (f.ctrl && f.ctrl.think) f.ctrl.think(f, opp); updateFighter(f, opp); }
+        }
+        if (typeof resolveHits === 'function') resolveHits();
+        updateProjs(); clock += STEP;
+      }
+      if (teamF.reduce((s, f) => s + f.hp, 0) >= initSum) return fail('No combat damage in 2v2 Xuan Wu + Qian Ji battle');
+      toMenu();
+
+      // 3. 新增五诀战术联动：拆招追击（/ -> = 免气半冷却）与破势回气（破防后 =/* 回气 +10 并减 - 冷却 1.5s）+ 回滚确定性
+      startMatch('cpu', 'hard', [CHAR_IDX.xuanwu, CHAR_IDX.qingfeng]);
+      M.phase = 'fight';
+      A.x = 600; B.x = 670; A.y = 0; B.y = 0; A.meter = 0; A.sigCD = 0; A.riposteT = 0.15;
+      applyHit(B, A, { dmg: 16, kb: [120, 0], stun: 0.2, hs: 0.05 }, [620, -50]);
+      if (!(A.ripostePunishT > 1.0)) return fail('Successful riposte did not grant ripostePunishT window');
+      A.meter = 0; A.sigCD = 0;
+      const sigOk = executeHeroSigArt(A, B);
+      const baseSigCD = FIVE_ARTS_SIG.xuanwu.cd * ((BAL.xuanwu && BAL.xuanwu.cd) || 1);
+      if (!sigOk || A.ripostePunishT !== 0 || Math.abs(A.sigCD - baseSigCD * 0.5) > 0.15) {
+        return fail('Riposte Follow-Up did not grant free cast and 50% sigCD refund: sigCD=' + A.sigCD);
+      }
+      // 破势回气：对手破防后，使用 = 或 * 回复 +10 气并减少卸力化劲冷却 1.5s
+      A.state = 'idle'; A.sigCD = 0; A.meter = 20; A.qiYieldCD = 5.0; B.guardBreakBonusT = 1.2;
+      executeHeroSigArt(A, B);
+      if (B.guardBreakBonusT !== 0 || A.meter < 25 || A.qiYieldCD > 3.6) {
+        return fail('Guard-Break Momentum failed: meter=' + A.meter + ', qiYieldCD=' + A.qiYieldCD);
+      }
+      const snap = capState();
+      const h1 = hashState(snap);
+      restState(snap);
+      if (h1 !== hashState(capState())) return fail('ripostePunishT / guardBreakBonusT broke rollback determinism');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
 ];

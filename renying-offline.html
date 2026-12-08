@@ -15345,6 +15345,13 @@ Object.assign(UI_COPY_EN, {
 "镇岳盾震": "Bastion Pulse",
 "身披玄甲霸体持盾向前猛冲，反弹正面飞行道具、撞飞敌军并重创架势。": "Charge forward with armored shield, deflecting enemy projectiles, knocking foes back, and shattering guard.",
 "重盾顿地唤出玄甲壁垒，获得持久霸体与架势回复，并掀起震波挑空近敌。": "Slam the Bastion Shield to raise an armored bulwark, restoring guard and launching nearby foes with a tremor.",
+"拆招追击": "Riposte Follow-Up",
+"破势回气": "Break Momentum",
+"蓄势待发": "Recast Ready",
+"丸速": "Ball",
+"反弹": "Bounces",
+"盾势": "Guard",
+"玄盾就绪": "Shield Ready",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -20683,7 +20690,7 @@ const FK = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'meter', 'state', 't', 'invul', 
 'spiked', 'bounced', 'sp', 'slashN', 'finalDone', 'spFace', 'dashDir', 'lunged', 'hitDone', 'hitConfirmed', 'chargeFull', 'moveName', 'rot', 'breakCD',
 'skillCD', 'skPh', 'armorT', 'armorHits', 'parryT', 'thunderGuardT', 'buffT', 'skill', 'regenLeft', 'sinceHit', 'spN', 'spPose', 'rooted', 'flyT', 'flying', 'skill2CD', 'escInvul', 'escMode', 'escT', 'bbX', 'bbT', 'twinT', 'diveAir', 'diveChained', 'ink', 'notes', 'noteT', 'drunk', 'reflectT', 'hookedT', 'burnT', 'breath', 'slowT', 'defDebuffT', 'swapFreezeT', 'drinkT', 'jailT', 'jailX', 'avaFree', 'avaChain', 'fu', 'fuT', 'skAir', 'clones', 'cloneN', 'swapId', 'shadowMarks', 'shadowMarkT', 'shadowExecTarget', 'shadowExecT',
 'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur',
-'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
+'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'ripostePunishT', 'guardBreakBonusT', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
 function snapF(f) { return FK.map(k => f[k] === undefined ? null : r2(f[k])); }
 const VICTIM = ['hitstun', 'launched', 'knockdown', 'getup', 'held', 'blockstun'];
 function applyF(f, arr, exact) {
@@ -28819,7 +28826,7 @@ badgeLinkT: 0, badgePressureT: 0, badgePressureSkill: 0, badgeRiposteT: 0, badge
 ballGuardBreakT: 0,
 juggle: 0, airRecover: false, comboHits: 0, rot: 0, walkPh: 0, spiked: false, bounced: false, sp: null, snap: false, hitDone: false,
 iaidoCD: 0, grappleCD: 0, acupointT: 0,
-sigCD: 0, qiSurgeT: 0, qiSurgeUsed: 0, qiYieldCD: 0, qiYieldLockT: 0, chainBreakUsed: 0, riposteT: 0, riposteCD: 0, sigRecastT: 0, sigRecastX: 0, sigRecastY: 0, fiveArtsPostChain: 0,
+sigCD: 0, qiSurgeT: 0, qiSurgeUsed: 0, qiYieldCD: 0, qiYieldLockT: 0, chainBreakUsed: 0, riposteT: 0, riposteCD: 0, ripostePunishT: 0, guardBreakBonusT: 0, sigRecastT: 0, sigRecastX: 0, sigRecastY: 0, fiveArtsPostChain: 0,
 breakCD: 0, beaconT: 0, quickGetup: false, quickGetupPhase: false, plat: -1, dropT: 0,
 airCharged: false, feintCD: 0, qiParryCD: 0, qiParryT: 0, petCD: 0, rallyCD: 0, lockIdx: -1, koCount: 0 });   // plat：站在山河异境第几个平台上（-1 是地上或空中）；dropT：刚从平台上落下，这段时间穿过平台
 this.scarf = []; this.trail = []; this.ghosts = [];
@@ -32499,6 +32506,9 @@ RIPOSTE_ACTIVE: 0.17,
 RIPOSTE_TOTAL: 0.30,
 RIPOSTE_STAGGER: 0.37,
 RIPOSTE_METER: 15,
+RIPOSTE_PUNISH_DUR: 1.5,
+GB_MOMENTUM_QI: 10,
+GB_MOMENTUM_YIELD_REFUND: 1.5,
 };
 const FIVE_ARTS_SIG = {};
 const FIVE_ARTS_LINKS = {};
@@ -32509,6 +32519,8 @@ f.qiYieldCD = Math.max(0, (f.qiYieldCD || 0) - STEP);
 f.qiYieldLockT = Math.max(0, (f.qiYieldLockT || 0) - STEP);
 f.riposteT = Math.max(0, (f.riposteT || 0) - STEP);
 f.riposteCD = Math.max(0, (f.riposteCD || 0) - STEP);
+f.ripostePunishT = Math.max(0, (f.ripostePunishT || 0) - STEP);
+f.guardBreakBonusT = Math.max(0, (f.guardBreakBonusT || 0) - STEP);
 if (f.sigRecastT > 0) {
 f.sigRecastT = Math.max(0, f.sigRecastT - STEP);
 }
@@ -32603,12 +32615,23 @@ fiveArtsBurstFX(f, '255,230,150', 92, '拆招架势');
 if (!RESIM && SFX.block) SFX.block();
 return true;
 }
+function grantGuardBreakMomentum(f, foe) {
+if (!f || !foe || !(foe.guardBreakBonusT > 0)) return false;
+foe.guardBreakBonusT = 0;
+f.meter = Math.min(100, (f.meter || 0) + FIVE_ARTS.GB_MOMENTUM_QI);
+f.qiYieldCD = Math.max(0, (f.qiYieldCD || 0) - FIVE_ARTS.GB_MOMENTUM_YIELD_REFUND);
+if (!RESIM) {
+addP({ type: 'text', text: '破势回气', x: f.x, y: f.y - 144, life: 0.72, max: 0.72, rgb: '130,235,255' });
+}
+return true;
+}
 function executeChainBreak(f, foe) {
 const linkFn = FIVE_ARTS_LINKS[f.ch && f.ch.id];
 const ex = consumeQiSurge(f);
 f.meter = Math.max(0, f.meter - FIVE_ARTS.CHAIN_COST);
 f.chainBreakUsed = 1;
 if (foe) foe.fiveArtsPostChain = 1;
+grantGuardBreakMomentum(f, foe);
 endEscape(f);
 f.move = null;
 f.skill = null;
@@ -32643,22 +32666,26 @@ return executeChainBreak(f, foe);
 function executeHeroSigArt(f, foe) {
 const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
 const isRecast = !!(def && def.recast && f.sigRecastT > 0);
-const cost = isRecast ? 0 : ((def && def.cost) || 0);
+const isRipostePunish = !isRecast && (f.ripostePunishT || 0) > 0;
+const cost = (isRecast || isRipostePunish) ? 0 : ((def && def.cost) || 0);
 if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
 if ((f.qiYieldLockT || 0) > 0) return false;
 const ex = !isRecast && consumeQiSurge(f);
+if (isRipostePunish) f.ripostePunishT = 0;
 if (!isRecast) {
 f.meter = Math.max(0, (f.meter || 0) - cost);
-f.sigCD = ((def && def.cd) || 7.0) * ((BAL[f.ch && f.ch.id] && BAL[f.ch.id].cd) || 1);
+const baseCD = ((def && def.cd) || 7.0) * ((BAL[f.ch && f.ch.id] && BAL[f.ch.id].cd) || 1);
+f.sigCD = isRipostePunish ? baseCD * 0.5 : baseCD;
 }
+grantGuardBreakMomentum(f, foe);
 endEscape(f);
 f.face = foe && Math.abs(foe.x - f.x) > 8 ? (foe.x >= f.x ? 1 : -1) : f.face;
 if (def && typeof def.run === 'function') {
 def.run(f, foe, { ex, recast: isRecast });
 if (!RESIM) {
-const label = isRecast && def.recastName ? def.recastName : (ex ? `燃元 · ${def.name}` : def.name);
-addP({ type: 'text', text: label, x: f.x, y: f.y - 124, life: 0.8, max: 0.8, rgb: ex ? '255,205,95' : (f.look.slash || '233,196,106') });
-ring(f.x, f.y - 58, ex ? 116 : 92, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 0.34);
+const label = isRecast && def.recastName ? def.recastName : (isRipostePunish ? `拆招追击 · ${def.name}` : (ex ? `燃元 · ${def.name}` : def.name));
+addP({ type: 'text', text: label, x: f.x, y: f.y - 124, life: 0.8, max: 0.8, rgb: isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')) });
+ring(f.x, f.y - 58, (ex || isRipostePunish) ? 116 : 92, isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')), 0.34);
 }
 return true;
 }
@@ -32667,7 +32694,7 @@ startAttack(f, f.onGround() ? 'hv' : 'a1');
 if (f.move) {
 f.move = { ...f.move, dmg: Math.round((f.move.dmg || 16) * (ex ? 1.25 : 1.08)), big: true, guardBreakMul: ex ? 1.5 : 1.2 };
 }
-fiveArtsBurstFX(f, ex ? '255,205,95' : (f.look.slash || '233,196,106'), 96, ex ? '燃元 · 秘传绝式' : '秘传绝式');
+fiveArtsBurstFX(f, isRipostePunish ? '255,240,145' : (ex ? '255,205,95' : (f.look.slash || '233,196,106')), 96, isRipostePunish ? '拆招追击' : (ex ? '燃元 · 秘传绝式' : '秘传绝式'));
 return true;
 }
 function trySigArt(f, foe, c) {
@@ -32676,7 +32703,8 @@ const okState = ['idle', 'walk', 'air', 'dash'].includes(f.state)
 if (!okState) return false;
 const def = FIVE_ARTS_SIG[f.ch && f.ch.id];
 const isRecast = !!(def && def.recast && f.sigRecastT > 0);
-const cost = isRecast ? 0 : ((def && def.cost) || 0);
+const isRipostePunish = !isRecast && (f.ripostePunishT || 0) > 0;
+const cost = (isRecast || isRipostePunish) ? 0 : ((def && def.cost) || 0);
 if (!isRecast && ((f.sigCD || 0) > 0 || (f.meter || 0) < cost)) return false;
 if (!c.consume('sigArt')) return false;
 return executeHeroSigArt(f, foe);
@@ -33490,6 +33518,7 @@ def.riposteT = 0;
 def.stanceT = 0;
 def.state = 'idle';
 def.invul = Math.max(def.invul || 0, 0.22);
+def.ripostePunishT = typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_PUNISH_DUR : 1.5;
 def.meter = Math.min(100, (def.meter || 0) + (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_METER : 15));
 if (att && att !== def && Math.abs(att.x - def.x) < 280 && Math.abs(att.y - def.y) < 160) {
 att.vx = -fx * 240;
@@ -33606,6 +33635,7 @@ ev.dd += hpBeforeGb - def.hp;
 def.state = 'hitstun'; def.t = 0; def.stun = 0.85; def.rooted = true;
 def.vx = fx * 140;
 def.ballGuardBreakT = Math.max(def.ballGuardBreakT || 0, 0.85);
+def.guardBreakBonusT = Math.max(def.guardBreakBonusT || 0, 1.2);
 if (typeof applyCombatBadgeBlock === 'function') applyCombatBadgeBlock(att, def);
 shake = 18; flashA = 0.4; flashRGB = '255,100,80';
 ring(def.x, def.y - 60, 160, '255,120,80', 0.45);
@@ -33644,6 +33674,7 @@ if (m.guardDeplete && def.guard !== undefined) {
 def.guard = 0;
 def.sinceBlock = 0;
 def.ballGuardBreakT = Math.max(def.ballGuardBreakT || 0, 0.85);
+def.guardBreakBonusT = Math.max(def.guardBreakBonusT || 0, 1.2);
 ev.guardBreak = true;
 } else if (!m.noGuardDrain && !m.cloneEcho && m.guardDamage > 0 && def.guard !== undefined && !(def.dummy && def.ctrl && (def.ctrl.cfg ? def.ctrl.cfg.infGuard : true))) {
 def.guard = Math.max(0, def.guard - m.guardDamage);
@@ -41559,6 +41590,7 @@ if (chaosOn()) drawChaosHUD(cx, H - 48, true);
 ctx.fillText(window.I18N ? I18N.t(bTitle) : bTitle, cx, H - 10);
 ctx.restore();
 if (typeof drawSquadTacticalBar === 'function') drawSquadTacticalBar();
+drawFiveArtsHUD();
 }
 function hudLocalPlayer(f) {
 if (!f) return false;
@@ -41682,6 +41714,7 @@ ctx.font = `bold ${Math.round(24 * u)}px ${TITLE_FONT}`;
 ctx.fillText(Math.ceil(M.timer).toString(), W / 2, topY + Math.round(38 * u));
 ctx.restore();
 if (typeof drawSquadTacticalBar === 'function') drawSquadTacticalBar();
+drawFiveArtsHUD();
 }
 function drawHUDLargeTeam() {
 const top = Math.max(16, Math.round(H * 0.025)), cx = W / 2;
@@ -41726,6 +41759,7 @@ ctx.fillText(`${sz}v${sz}`, cx, top + 30);
 drawLargeMiniMap(top, cx);
 drawLocalCard();
 if (M.cmd) drawCmdPanel();
+drawFiveArtsHUD();
 ctx.restore();
 }
 function drawLargeMiniMap(top, cx) {
@@ -42201,6 +42235,125 @@ if (M.mode === 'train') drawTrainStats(cx, top, bh);
 if (cujuOn()) drawCujuScore(cx, top, bh, gap);
 if (typeof kothOn === 'function' && kothOn()) drawKothScore(cx, top, bh, gap);
 if (typeof bastionOn === 'function' && bastionOn()) drawBastionScore(cx, top, bh, gap);
+drawFiveArtsHUD();
+}
+function drawFiveArtsHUD() {
+if (typeof hudShow === 'function' && !hudShow('skillBar')) return;
+if (M.mode === 'demo' || M.watchAi || M.phase === 'end') return;
+const f = fighterByIdx(localIdx());
+if (!f || f.hidden || f.dummy || !hudLocalPlayer(f)) return;
+const kLbl = act => (typeof keyLabel === 'function' && typeof custom1PKeys === 'object' && custom1PKeys[act]) ? keyLabel(custom1PKeys[act]) : '';
+const sigDef = typeof FIVE_ARTS_SIG === 'object' ? FIVE_ARTS_SIG[f.ch && f.ch.id] : null;
+const sigRecast = !!(sigDef && sigDef.recast && f.sigRecastT > 0);
+const ripostePunish = (f.ripostePunishT || 0) > 0;
+const sigCost = (sigRecast || ripostePunish) ? 0 : ((sigDef && sigDef.cost) || 0);
+const sigReady = sigRecast || ((f.sigCD || 0) <= 0.05 && (f.meter || 0) >= sigCost);
+const surgeActive = (f.qiSurgeT || 0) > 0;
+const surgeReady = !surgeActive && !f.qiSurgeUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.SURGE_COST : 25);
+const yieldReady = (f.qiYieldCD || 0) <= 0.05 && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.YIELD_COST : 20);
+const chainLive = !f.chainBreakUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.CHAIN_COST : 30) && f.hitConfirmed && (f.state === 'attack' || f.state === 'skill');
+const chainReady = !f.chainBreakUsed && (f.meter || 0) >= (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.CHAIN_COST : 30);
+const riposteActive = (f.riposteT || 0) > 0;
+const riposteReady = (f.riposteCD || 0) <= 0.05;
+const pills = [
+{
+key: kLbl('sigArt') || '=',
+label: sigRecast ? cvT('蓄势待发') : (ripostePunish ? cvT('拆招追击') : cvT((sigDef && sigDef.name) || '秘传绝式')),
+cd: sigRecast ? 0 : (f.sigCD || 0),
+ready: sigReady,
+active: sigRecast || ripostePunish,
+rgb: ripostePunish ? '255,240,145' : (sigRecast ? '110,245,255' : (f.look.slash || '233,196,106')),
+},
+{
+key: kLbl('qiSurge') || '+',
+label: surgeActive ? `${cvT('燃元增幅')} ${f.qiSurgeT.toFixed(1)}s` : cvT('燃元增幅'),
+cd: 0,
+ready: surgeReady,
+active: surgeActive,
+dim: !!f.qiSurgeUsed && !surgeActive,
+rgb: '255,195,95',
+},
+{
+key: kLbl('qiYield') || '-',
+label: cvT('卸力化劲'),
+cd: f.qiYieldCD || 0,
+ready: yieldReady,
+active: false,
+rgb: '175,215,245',
+},
+{
+key: kLbl('chainBreak') || '*',
+label: cvT('破势连携'),
+cd: 0,
+ready: chainReady,
+active: chainLive,
+dim: !!f.chainBreakUsed,
+rgb: '255,215,120',
+},
+{
+key: kLbl('riposte') || '/',
+label: cvT('拆招反制'),
+cd: f.riposteCD || 0,
+ready: riposteReady,
+active: riposteActive,
+rgb: '255,235,150',
+},
+];
+const compact = W < 820;
+const pw = compact ? 74 : 96, ph = compact ? 24 : 26, gap = 6;
+const totalW = pills.length * pw + (pills.length - 1) * gap;
+const startX = Math.round((W - totalW) / 2);
+const bottomOffset = chaosOn() ? 76 : (is2v2() ? 58 : (isLargeTeam() ? 46 : 32));
+const y = H - bottomOffset;
+ctx.save();
+let teleTxt = '', teleRGB = f.look.slash || '233,196,106';
+if (f.ch && f.ch.id === 'qianji') {
+const ball = projs.find(p => p.kind === 'ironball' && p.owner === f.idx && !p.dead);
+if (ball) {
+const spd = Math.round(ball.kineticSpd || Math.hypot(ball.vx || 0, ball.vy || 0));
+const tier = ball.speedTier || 1;
+teleTxt = `${cvT('丸速')} ${spd} px/s · T${tier} · ${cvT('反弹')}×${ball.bounceCount || 0}`;
+teleRGB = tier >= 4 ? '255,140,95' : (tier >= 3 ? '255,215,105' : '150,230,255');
+}
+} else if (f.ch && f.ch.id === 'xuanwu') {
+const gPct = Math.round(clamp((f.guard !== undefined ? f.guard : f.maxGuard) / Math.max(1, f.maxGuard || 100), 0, 1) * 100);
+const armorPart = (f.armorT || 0) > 0.05 ? `${cvT('霸体')} ${f.armorT.toFixed(1)}s` : ((f.skillCD || 0) <= 0.05 ? cvT('玄盾就绪') : `Q ${f.skillCD.toFixed(1)}s`);
+teleTxt = `${cvT('盾势')} ${gPct}% · ${armorPart}`;
+teleRGB = (f.armorT || 0) > 0.05 ? '255,220,115' : '145,225,205';
+}
+if (teleTxt) {
+ctx.font = `600 11px ${BODY_FONT}`;
+const tw = ctx.measureText(teleTxt).width + 18;
+const tx = Math.round((W - tw) / 2), ty = y - 22;
+ctx.fillStyle = 'rgba(8,10,22,0.78)'; ctx.fillRect(tx, ty, tw, 18);
+ctx.strokeStyle = `rgba(${teleRGB},0.62)`; ctx.lineWidth = 1; ctx.strokeRect(tx, ty, tw, 18);
+ctx.fillStyle = `rgb(${teleRGB})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ctx.fillText(teleTxt, W / 2, ty + 9);
+}
+pills.forEach((p, idx) => {
+const x = startX + idx * (pw + gap);
+const alpha = p.dim ? 0.42 : (p.ready || p.active ? 0.96 : 0.62);
+ctx.globalAlpha = alpha;
+ctx.fillStyle = p.active ? `rgba(${p.rgb},0.28)` : 'rgba(8,10,22,0.80)';
+ctx.fillRect(x, y, pw, ph);
+ctx.strokeStyle = p.active ? `rgb(${p.rgb})` : (p.ready ? `rgba(${p.rgb},0.65)` : 'rgba(255,255,255,0.2)');
+ctx.lineWidth = p.active ? 1.8 : 1;
+ctx.strokeRect(x, y, pw, ph);
+ctx.textBaseline = 'middle';
+ctx.font = `700 ${compact ? 10 : 11}px ${BODY_FONT}`;
+ctx.fillStyle = p.active ? '#ffffff' : `rgb(${p.rgb})`;
+ctx.textAlign = 'left';
+ctx.fillText(p.key, x + 5, y + ph / 2);
+const keyW = ctx.measureText(p.key).width + 9;
+ctx.font = `600 ${compact ? 10 : 10.5}px ${BODY_FONT}`;
+ctx.fillStyle = p.active ? '#ffffff' : (p.ready ? '#efe8d8' : 'rgba(220,220,230,0.68)');
+const rightTxt = p.cd > 0.05 ? `${p.cd.toFixed(1)}s` : p.label;
+let clipped = rightTxt;
+const maxTxtW = pw - keyW - 4;
+while (clipped.length > 2 && ctx.measureText(clipped).width > maxTxtW) clipped = clipped.slice(0, -1);
+ctx.fillText(clipped, x + keyW, y + ph / 2);
+});
+ctx.restore();
 }
 function drawStats() {
 if (M.mode === 'demo') return;

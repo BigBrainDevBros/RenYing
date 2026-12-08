@@ -67,6 +67,7 @@ function applyHit(att, def, m, pt) {
     def.stanceT = 0;
     def.state = 'idle';
     def.invul = Math.max(def.invul || 0, 0.22);
+    def.ripostePunishT = typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_PUNISH_DUR : 1.5;
     def.meter = Math.min(100, (def.meter || 0) + (typeof FIVE_ARTS !== 'undefined' ? FIVE_ARTS.RIPOSTE_METER : 15));
     if (att && att !== def && Math.abs(att.x - def.x) < 280 && Math.abs(att.y - def.y) < 160) {
       att.vx = -fx * 240;
@@ -193,6 +194,7 @@ function applyHit(att, def, m, pt) {
       def.state = 'hitstun'; def.t = 0; def.stun = 0.85; def.rooted = true;
       def.vx = fx * 140;
       def.ballGuardBreakT = Math.max(def.ballGuardBreakT || 0, 0.85);
+      def.guardBreakBonusT = Math.max(def.guardBreakBonusT || 0, 1.2);
       if (typeof applyCombatBadgeBlock === 'function') applyCombatBadgeBlock(att, def);
       shake = 18; flashA = 0.4; flashRGB = '255,100,80';
       ring(def.x, def.y - 60, 160, '255,120,80', 0.45);
@@ -232,6 +234,7 @@ function applyHit(att, def, m, pt) {
     def.guard = 0;
     def.sinceBlock = 0;
     def.ballGuardBreakT = Math.max(def.ballGuardBreakT || 0, 0.85);
+    def.guardBreakBonusT = Math.max(def.guardBreakBonusT || 0, 1.2);
     ev.guardBreak = true;
   } else if (!m.noGuardDrain && !m.cloneEcho && m.guardDamage > 0 && def.guard !== undefined && !(def.dummy && def.ctrl && (def.ctrl.cfg ? def.ctrl.cfg.infGuard : true))) {
     def.guard = Math.max(0, def.guard - m.guardDamage);

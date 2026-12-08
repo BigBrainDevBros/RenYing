@@ -62,7 +62,10 @@ for (const r of runs) {
       // content comes from the server (their height depends on what the server returned).
       if (k.startsWith('#') || DATA_PANELS.has(panel)) continue;
       const dx = Math.abs(n[0] - b[0]), dy = Math.abs(n[1] - b[1]), dw = Math.abs(n[2] - b[2]), dh = Math.abs(n[3] - b[3]);
-      if (dx > tolX || dw > tolX || dy > tolY || dh > tolY) problems.push(`${panel} ${k}: moved ${b.join(',')} -> ${n.join(',')}`);
+      // A panel taller than the screen scrolls, and its height follows the content (random hero or map text), so only
+      // compare height when both versions fit on the screen.
+      const tall = b[3] > vh || n[3] > vh;
+      if (dx > tolX || dw > tolX || dy > tolY || (!tall && dh > tolY)) problems.push(`${panel} ${k}: moved ${b.join(',')} -> ${n.join(',')}`);
     }
     for (const k of Object.keys(now)) if (!(k in boxes) && k.startsWith('@')) extra.push(`${panel} ${k}: new shell part ${now[k].join(',')}`);
   }

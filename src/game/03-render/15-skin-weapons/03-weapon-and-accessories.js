@@ -4,8 +4,7 @@ function weapon(sk, L, outline, flash, f) {
   const blade = flash ? '#fff' : L.blade;
   const ws = (L.deco && L.deco.weapStyle) || L.weapon;
   ctx.lineCap = 'round';
-  const isRelicWeap = typeof ws === 'string' && ws.startsWith('relic_');
-  if (L.weapon !== 'hammer' && L.weapon !== 'dyelash' && (L.weapon !== 'bastionshell' || isRelicWeap) && (skinWeapon(ws, sk, L, outline, flash, f) ||
+  if (L.weapon !== 'hammer' && L.weapon !== 'dyelash' && (skinWeapon(ws, sk, L, outline, flash, f) ||
       (ws !== L.weapon && skinWeapon(L.weapon, sk, L, outline, flash, f)))) return;
   const guardBar = (w, col = L.metal || '#d9b36a') => { ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(g[0] - px * w, g[1] - py * w); ctx.lineTo(g[0] + px * w, g[1] + py * w); ctx.stroke(); };
   switch (L.weapon) {
@@ -202,26 +201,16 @@ function weapon(sk, L, outline, flash, f) {
       ctx.beginPath(); ctx.arc(hd[0], hd[1], 5.5, 0, 7); ctx.stroke();
       return;
     }
-    case 'bastionshell': {  // 玄武：玄甲重链流星锤
-      const s = flailSim(sk, L, 0);
-      if (!s) return;
-      const pts = s.p, hd = pts[pts.length - 1];
-      if (outline) {
-        ctx.strokeStyle = L.outline; ctx.lineWidth = 5.5;
-        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke(); circle(hd, 11.5); return;
-      }
-      ctx.strokeStyle = flash ? '#fff' : '#58695c'; ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
-      ctx.fillStyle = flash ? '#fff' : '#2d3b32'; circle(hd, 9.2);
-      ctx.strokeStyle = '#8cd48c'; ctx.lineWidth = 2.0;
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.047 + clock * 2;
-        line(hd, [hd[0] + Math.cos(a) * 11, hd[1] + Math.sin(a) * 11]);
-      }
+    case 'bastionshell': {  // 玄武：玄甲重盾兜底绘制（主绘制走 SKIN_WEAP.bastionshell）
+      const cx = g[0] + ux * 18, cy = g[1] + uy * 18;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(uy, ux));
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const rx = Math.cos(a) * 18, ry = Math.sin(a) * 14; i ? ctx.lineTo(rx, ry) : ctx.moveTo(rx, ry); }
+      ctx.closePath();
+      ctx.fillStyle = outline ? L.outline : flash ? '#fff' : '#26443a';
+      ctx.fill();
+      if (!outline && !flash) { ctx.strokeStyle = '#d9b968'; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.restore();
       return;
     }
     default: {  // sword / moonblade

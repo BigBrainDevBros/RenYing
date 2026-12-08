@@ -52,7 +52,7 @@ const WEAPON_POSE_MODS = {
   chimestaff: { l1: ['sf_l1s', 'sf_l1a'], l2: ['jf_l2s', 'jf_l2a'], l3: ['sf_l1s', 'jf_l2a'], hv: ['jf_l2s', 'hva'], a1: ['aj_flute_1s', 'aj_flute_1a'], a2: ['aj_flute_2s', 'aj_flute_2a'] },
   firerake: { l1: ['rk_l1s', 'rk_l1a'], l2: ['rk_l2s', 'rk_l2a'], l3: ['rk_l1s', 'rk_l1a'], l5: ['rk_l2s', 'rk_l2a'], hv: ['rk_l2s', 'ts_slam'], a1: ['aj_spear_1s', 'aj_spear_1a'], a2: ['aj_spear_2s', 'aj_spear_2a'] },
   stargauge: { l1: ['sg_l1s', 'sg_l1a'], l2: ['sg_l2s', 'sg_l2a'], l3: ['sg_l1s', 'sg_l2a'], hv: ['sg_l2s', 'hva'], a1: ['aj_moonblade_1s', 'aj_moonblade_1a'], a2: ['aj_moonblade_2s', 'aj_moonblade_2a'] },
-  bastionshell: { l1: ['bs_l1s', 'bs_l1a'], l2: ['bs_l2s', 'bs_l2a'], l3: ['bs_l1s', 'bs_l1a'], hv: ['bs_l1s', 'ts_slam'], a1: ['aj_hammer_1s', 'aj_hammer_1a'], a2: ['aj_hammer_2s', 'aj_hammer_2a'] },
+  bastionshell: { l1: ['bs_l1s', 'bs_l1a'], l2: ['bs_l2s', 'bs_l2a'], l3: ['bs_l1s', 'bs_l1a'], hv: ['bs_l1s', 'ts_slam'], a1: ['aj_greatsword_1s', 'aj_greatsword_1a'], a2: ['aj_greatsword_2s', 'aj_greatsword_2a'] },
 };
 // 按角色属性生成每个角色自己的招式表
 function buildMoves(ch) {

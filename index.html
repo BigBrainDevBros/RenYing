@@ -15342,6 +15342,8 @@ Object.assign(UI_COPY_EN, {
 "星轨折跃": "Orbit Collapse",
 "翠铃镇魂": "Jade Chime",
 "镇岳盾震": "Bastion Pulse",
+"身披玄甲霸体持盾向前猛冲，反弹正面飞行道具、撞飞敌军并重创架势。": "Charge forward with armored shield, deflecting enemy projectiles, knocking foes back, and shattering guard.",
+"重盾顿地唤出玄甲壁垒，获得持久霸体与架势回复，并掀起震波挑空近敌。": "Slam the Bastion Shield to raise an armored bulwark, restoring guard and launching nearby foes with a tremor.",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -17560,8 +17562,8 @@ post: [['铁山', '好重的镇岳劲！桥那头便是地脉神坛。']] },
 pre: [['', '雷光在石柱间闪烁，雷鸣跃下高台。'], ['雷鸣', '试试我的奔雷拳能不能劈开你的龟甲！'], ['玄武', '雷霆虽烈，难撼玄山！']],
 post: [['雷鸣', '真够结实……里面那个家伙交给你了。']] },
 { place: '玄岳地脉坛', name: '镇山',
-pre: { core: [['', '地脉灵石裂纹密布，煞影自岩浆中升起。'], ['玄武', '以玄武重锤镇压地脉，起！']],
-miners: [['', '工匠尽数脱险，地脉煞影已化作巨躯扑来。'], ['玄武', '人已救出，如今再无顾忌，接锤！']] },
+pre: { core: [['', '地脉灵石裂纹密布，煞影自岩浆中升起。'], ['玄武', '以玄甲重盾镇压地脉，起！']],
+miners: [['', '工匠尽数脱险，地脉煞影已化作巨躯扑来。'], ['玄武', '人已救出，如今再无顾忌，接盾！']] },
 fight: { core: { foe: 'xuanwu', lv: 'impossible', goal: 'ko', foeSc: ['bx_haste', 'bx_armor'] },
 miners: { foe: 'tieshan', lv: 'impossible', goal: 'survive', time: 60, foeSc: ['bx_venom', 'bx_enrage'] } },
 end: { core: { title: '玄岳永固', text: [['', '地脉归稳，玄岳古关重归安宁。'], ['玄武', '山岳长存，玄卫不倒。']] },
@@ -17925,10 +17927,10 @@ jf_l1s: { hip: [-2, -52], neck: [2, -92], hf: [-6, -98], hb: [-24, -74], ff: [14
 jf_l1a: { hip: [10, -50], neck: [20, -90], hf: [48, -82], hb: [-28, -84], ff: [26, 0], fb: [-16, 0], sw: 0.05 },
 jf_l2s: { hip: [0, -54], neck: [4, -94], hf: [26, -106], hb: [-22, -68], ff: [16, -8], fb: [-16, 0], sw: -1.6 },
 jf_l2a: { hip: [10, -48], neck: [22, -88], hf: [52, -62], hb: [-26, -78], ff: [28, 0], fb: [-18, 0], sw: 0.48 },
-bs_l1s: { hip: [-8, -42], neck: [-4, -80], hf: [-14, -118], hb: [-4, -112], ff: [20, 0], fb: [-26, 0], sw: -2.4 },
-bs_l1a: { hip: [16, -34], neck: [36, -66], hf: [56, -24], hb: [28, -32], ff: [42, 0], fb: [-24, 0], sw: 1.15 },
-bs_l2s: { hip: [-6, -44], neck: [-10, -82], hf: [-20, -54], hb: [14, -66], ff: [18, 0], fb: [-26, 0], sw: 2.85 },
-bs_l2a: { hip: [12, -42], neck: [28, -80], hf: [60, -76], hb: [-12, -64], ff: [36, 0], fb: [-20, 0], sw: -0.15 },
+bs_l1s: { hip: [-6, -42], neck: [2, -80], hf: [10, -96], hb: [-6, -86], ff: [20, 0], fb: [-24, 0], sw: -0.95 },
+bs_l1a: { hip: [16, -36], neck: [34, -68], hf: [54, -52], hb: [22, -54], ff: [40, 0], fb: [-22, 0], sw: 0.28 },
+bs_l2s: { hip: [-6, -44], neck: [-4, -82], hf: [6, -64], hb: [14, -70], ff: [18, 0], fb: [-26, 0], sw: -0.35 },
+bs_l2a: { hip: [14, -40], neck: [32, -76], hf: [58, -68], hb: [14, -64], ff: [38, 0], fb: [-20, 0], sw: 0.05 },
 bg_l1s: { hip: [2, -40], neck: [20, -74], hf: [22, -82], hb: [6, -78], ff: [24, 0], fb: [-20, 0], sw: 0.1 },
 bg_l1a: { hip: [16, -38], neck: [36, -74], hf: [64, -76], hb: [4, -72], ff: [40, 0], fb: [-20, 0], sw: 0.0 },
 bg_l2s: { hip: [-4, -36], neck: [10, -70], hf: [12, -46], hb: [-18, -68], ff: [22, 0], fb: [-22, 0], sw: 0.5 },
@@ -18102,7 +18104,7 @@ willowsaber: { l1: ['ib_l1s', 'ib_l1a'], l2: ['ib_l2s', 'ib_l2a'], l3: ['ib_l1s'
 chimestaff: { l1: ['sf_l1s', 'sf_l1a'], l2: ['jf_l2s', 'jf_l2a'], l3: ['sf_l1s', 'jf_l2a'], hv: ['jf_l2s', 'hva'], a1: ['aj_flute_1s', 'aj_flute_1a'], a2: ['aj_flute_2s', 'aj_flute_2a'] },
 firerake: { l1: ['rk_l1s', 'rk_l1a'], l2: ['rk_l2s', 'rk_l2a'], l3: ['rk_l1s', 'rk_l1a'], l5: ['rk_l2s', 'rk_l2a'], hv: ['rk_l2s', 'ts_slam'], a1: ['aj_spear_1s', 'aj_spear_1a'], a2: ['aj_spear_2s', 'aj_spear_2a'] },
 stargauge: { l1: ['sg_l1s', 'sg_l1a'], l2: ['sg_l2s', 'sg_l2a'], l3: ['sg_l1s', 'sg_l2a'], hv: ['sg_l2s', 'hva'], a1: ['aj_moonblade_1s', 'aj_moonblade_1a'], a2: ['aj_moonblade_2s', 'aj_moonblade_2a'] },
-bastionshell: { l1: ['bs_l1s', 'bs_l1a'], l2: ['bs_l2s', 'bs_l2a'], l3: ['bs_l1s', 'bs_l1a'], hv: ['bs_l1s', 'ts_slam'], a1: ['aj_hammer_1s', 'aj_hammer_1a'], a2: ['aj_hammer_2s', 'aj_hammer_2a'] },
+bastionshell: { l1: ['bs_l1s', 'bs_l1a'], l2: ['bs_l2s', 'bs_l2a'], l3: ['bs_l1s', 'bs_l1a'], hv: ['bs_l1s', 'ts_slam'], a1: ['aj_greatsword_1s', 'aj_greatsword_1a'], a2: ['aj_greatsword_2s', 'aj_greatsword_2a'] },
 };
 function buildMoves(ch) {
 const out = {}, st = ch.stat;
@@ -19045,27 +19047,33 @@ pose: f => f.skPh === 0 ? ['yx_play', 26] : ['yx_push', 52],
 ai: (me, foe, d) => d < 220 },
 });
 Object.assign(SKILLS, {
-shellbash: { name: '玄甲冲撞', cd: 6, nofric: true, desc: '身披玄甲霸体持锤向前猛冲，强行撞飞正面敌军并重创架势。',
-start(f) { f.vx = 0; f.armorT = 0.36; f.armorHits = 2; },
+shellbash: { name: '玄甲冲撞', cd: 6, nofric: true, desc: '身披玄甲霸体持盾向前猛冲，反弹正面飞行道具、撞飞敌军并重创架势。',
+start(f) { f.vx = 0; f.armorT = 0.42; f.armorHits = 2; f.hitTargets = []; },
 update(f, foe) {
-if (f.skPh === 0 && f.t >= 0.1) { f.skPh = 1; f.t = 0; f.vx = 1080 * f.face; f.hitDone = false; SFX.dash(); }
+if (f.skPh === 0 && f.t >= 0.1) { f.skPh = 1; f.t = 0; f.vx = 1080 * f.face; f.hitDone = false; f.hitTargets = []; SFX.dash(); }
 if (f.skPh === 1) {
-strike(f, foe, { box: [-18, -112, 98, 0], dmg: 54, kb: [380, -240], stun: 0.5, hs: 0.12, knock: true, guardDamage: 34 });
+for (const p of projs) {
+if (p && !p.dead && !p.ult && !p.groundOnly && p.owner !== f.idx && Math.abs(p.x - (f.x + f.face * 48)) < 64 && Math.abs(p.y - (f.y - 58)) < 76) {
+p.owner = f.idx; p.vx = f.face * Math.max(680, Math.abs(p.vx || 680) * 1.1); p.hitAt = {};
+if (!RESIM) { ring(p.x, p.y, 48, '140,212,140', 0.22); SFX.block(); }
+}
+}
+strike(f, foe, { box: [-16, -112, 108, 0], dmg: 54, kb: [380, -240], stun: 0.5, hs: 0.12, knock: true, guardDamage: 34 });
 if (f.t >= 0.24) { f.skPh = 2; f.t = 0; f.vx *= 0.2; }
 }
 if (f.skPh === 2 && f.t >= 0.25) toNeutral(f);
 },
-pose: f => f.skPh === 0 ? ['ts_shoulder', 26] : f.skPh === 1 ? ['dash', 52] : ['idle', 14],
+pose: f => f.skPh === 0 ? ['ts_shoulder', 26] : f.skPh === 1 ? ['bs_l2a', 52] : ['idle', 14],
 ai: (me, foe, d) => d > 95 && d < 310 },
-earthfort: { name: '镇岳壁垒', cd: 7, desc: '重锤顿地唤出玄甲壁垒，获得持久霸体与架势回复，并掀起震波挑空近敌。',
-start(f) { f.vx = 0; f.armorT = 0.8; f.armorHits = 2; },
+earthfort: { name: '镇岳壁垒', cd: 7, desc: '重盾顿地唤出玄甲壁垒，获得持久霸体与架势回复，并掀起震波挑空近敌。',
+start(f) { f.vx = 0; f.armorT = 0.82; f.armorHits = 2; f.hitTargets = []; },
 update(f, foe) {
 if (f.skPh === 0 && f.t >= 0.16) {
-f.skPh = 1; f.t = 0; SFX.thud(); shake = Math.max(shake, 10);
+f.skPh = 1; f.t = 0; f.hitDone = false; f.hitTargets = []; SFX.thud(); shake = Math.max(shake, 10);
 f.guard = Math.min(f.maxGuard || 100, (f.guard || 0) + 35);
 if (!RESIM) ring(f.x, f.y - 8, 155, '140,212,140', 0.44);
-strike(f, foe, { box: [-135, -115, 135, 10], dmg: 52, kb: [260, -580], stun: 0.52, hs: 0.13, launch: true, guardDamage: 36 });
-spawnProj(f, { kind: 'quake', x: f.x + f.face * 72, y: f.y - 12, groundY: f.y, vx: f.face * 540, w: 68, h: 48, life: 0.45, dmg: 26, kb: [160, -340], stun: 0.36, hs: 0.06, groundOnly: true });
+strike(f, foe, { box: [-140, -118, 140, 12], dmg: 52, kb: [260, -580], stun: 0.52, hs: 0.13, launch: true, guardDamage: 36 });
+spawnProj(f, { kind: 'quake', x: f.x + f.face * 72, y: f.y - 12, groundY: f.y, vx: f.face * 540, w: 68, h: 48, life: 0.45, dmg: 26, kb: [160, -340], stun: 0.36, hs: 0.06, guardDamage: 22, groundOnly: true });
 }
 if (f.skPh === 1 && f.t >= 0.32) toNeutral(f);
 },
@@ -19793,7 +19801,7 @@ f.spPose = 'ts_slam';
 if (!RESIM) { shake = Math.max(shake, 16 + f.spN * 4); ring(f.x, f.y - 24, rad, '110,205,255', 0.42); dust(f.x, f.y, 16); if (typeof debrisBurst === 'function') debrisBurst(f.x, f.y, 10, '110,205,255'); SFX.thud(); }
 let hitIdx = 0;
 for (const tf of isMulti() ? foesOf(f) : [foe]) {
-if (!tf || tf.hp <= 0 || invulVs(tf, f) || Math.abs(tf.x - f.x) > rad || Math.abs(tf.y - f.y) > 120) continue;
+if (!tf || tf.hp <= 0 || invulVs(tf, f) || Math.abs(tf.x - f.x) > rad || Math.abs(tf.y - f.y) > 135) continue;
 const last = f.spN === 2;
 const sc = typeof multiTargetScale === 'function' ? multiTargetScale(hitIdx++) : 1;
 applyHit(f, tf, { dmg: Math.max(1, Math.round((last ? 68 : 38) * sc)), kb: [last ? 420 : 180, last ? -640 : -220], stun: last ? 0.65 : 0.35, hs: hitIdx === 1 ? (last ? 0.16 : 0.07) : 0.03, launch: last, unblockable: last, ult: true, noScale: true, big: last && hitIdx === 1, dir: tf.x >= f.x ? 1 : -1 }, [tf.x, tf.y - 50]);
@@ -37022,7 +37030,7 @@ ctx.arc(f.x, f.y - 60, 45 + 5 * Math.sin(clock * 25), 0, Math.PI * 2); ctx.strok
 }
 }
 if (f.rooted && f.state === 'hitstun') { ctx.fillStyle = 'rgba(10,10,16,0.75)'; ctx.beginPath(); ctx.ellipse(f.x, 0, 36, 8, 0, 0, Math.PI * 2); ctx.fill(); }
-if (f.look.weapon === 'hammer' || f.look.weapon === 'dyelash' || f.look.weapon === 'bastionshell') {   // 链锤/绞带/玄甲链锤：告诉物理模拟锤子现在该干什么
+if (f.look.weapon === 'hammer' || f.look.weapon === 'dyelash') {   // 链锤/绞带：告诉物理模拟锤子现在该干什么
 const L = f.look, hk = projs.find(p => p.owner === f.idx && (p.kind === 'hook' || p.kind === 'net') && !p.dead);
 if (hk && hk.kind === 'hook') { L.flMode = 'out'; L.flTo = [hk.x, hk.y]; }
 else if (hk) { const drop = hk.delay > 0 ? hk.delay / 0.25 : 0; L.flMode = 'ult'; L.flTo = [hk.x, hk.y + 45 - drop * 320 - 40]; }
@@ -37558,7 +37566,7 @@ const TIER_TXT = { cla: ['灵犀', '235,120,255'], cov: ['赤霄', '255,120,110'
 function skinBladeSeg(sk, f, L) {
 const w = L.weapon;
 if (w === 'fists' || w === 'gourd' || w === 'blazegauntlet') return null;
-if (w === 'hammer' || w === 'dyelash' || w === 'bastionshell') { const s = FLAIL.get(f); if (!s) return null; const n = s.p.length; return [s.p[n - 3], s.p[n - 1]]; }
+if (w === 'hammer' || w === 'dyelash') { const s = FLAIL.get(f); if (!s) return null; const n = s.p.length; return [s.p[n - 3], s.p[n - 1]]; }
 if (w === 'flute' || w === 'brush' || w === 'spiritflute' || w === 'soulbrush' || w === 'vermilionbrush') return [sk.hilt, sk.tip];
 if (w === 'fan' || w === 'jadefan' || w === 'chimefan') { const dx = sk.tip[0] - sk.guard[0], dy = sk.tip[1] - sk.guard[1], d = Math.hypot(dx, dy) || 1; return [[sk.guard[0] + dx / d * 12, sk.guard[1] + dy / d * 12], [sk.guard[0] + dx / d * 31, sk.guard[1] + dy / d * 31]]; }
 return [sk.guard, sk.tip];
@@ -40489,8 +40497,7 @@ const dx = t[0] - g[0], dy = t[1] - g[1], dl = Math.hypot(dx, dy) || 1, ux = dx 
 const blade = flash ? '#fff' : L.blade;
 const ws = (L.deco && L.deco.weapStyle) || L.weapon;
 ctx.lineCap = 'round';
-const isRelicWeap = typeof ws === 'string' && ws.startsWith('relic_');
-if (L.weapon !== 'hammer' && L.weapon !== 'dyelash' && (L.weapon !== 'bastionshell' || isRelicWeap) && (skinWeapon(ws, sk, L, outline, flash, f) ||
+if (L.weapon !== 'hammer' && L.weapon !== 'dyelash' && (skinWeapon(ws, sk, L, outline, flash, f) ||
 (ws !== L.weapon && skinWeapon(L.weapon, sk, L, outline, flash, f)))) return;
 const guardBar = (w, col = L.metal || '#d9b36a') => { ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(g[0] - px * w, g[1] - py * w); ctx.lineTo(g[0] + px * w, g[1] + py * w); ctx.stroke(); };
 switch (L.weapon) {
@@ -40687,26 +40694,16 @@ ctx.strokeStyle = '#fce7cc'; ctx.lineWidth = 1.6;
 ctx.beginPath(); ctx.arc(hd[0], hd[1], 5.5, 0, 7); ctx.stroke();
 return;
 }
-case 'bastionshell': {  // 玄武：玄甲重链流星锤
-const s = flailSim(sk, L, 0);
-if (!s) return;
-const pts = s.p, hd = pts[pts.length - 1];
-if (outline) {
-ctx.strokeStyle = L.outline; ctx.lineWidth = 5.5;
-ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-ctx.stroke(); circle(hd, 11.5); return;
-}
-ctx.strokeStyle = flash ? '#fff' : '#58695c'; ctx.lineWidth = 3.0;
-ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-ctx.stroke();
-ctx.fillStyle = flash ? '#fff' : '#2d3b32'; circle(hd, 9.2);
-ctx.strokeStyle = '#8cd48c'; ctx.lineWidth = 2.0;
-for (let k = 0; k < 6; k++) {
-const a = k * 1.047 + clock * 2;
-line(hd, [hd[0] + Math.cos(a) * 11, hd[1] + Math.sin(a) * 11]);
-}
+case 'bastionshell': {  // 玄武：玄甲重盾兜底绘制（主绘制走 SKIN_WEAP.bastionshell）
+const cx = g[0] + ux * 18, cy = g[1] + uy * 18;
+ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(uy, ux));
+ctx.beginPath();
+for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const rx = Math.cos(a) * 18, ry = Math.sin(a) * 14; i ? ctx.lineTo(rx, ry) : ctx.moveTo(rx, ry); }
+ctx.closePath();
+ctx.fillStyle = outline ? L.outline : flash ? '#fff' : '#26443a';
+ctx.fill();
+if (!outline && !flash) { ctx.strokeStyle = '#d9b968'; ctx.lineWidth = 2; ctx.stroke(); }
+ctx.restore();
 return;
 }
 default: {  // sword / moonblade

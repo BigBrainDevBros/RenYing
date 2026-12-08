@@ -142,7 +142,7 @@ const PROBE = `(() => {
       gridSpan: Math.round(gr.width), panelContent: Math.round(bpw.width - 40) };
   }
   // 版面指纹：给 tools/audits/screen-snapshot-audit.mjs 用。记下页面主面板、页面骨架各块和所有带 id 的可见元素的位置大小（取整到 4px），
-  // 和仓库里的基线比，元素消失、挪位或尺寸大变就报出来。
+  // 和仓库里的基线比：带 id 的元素只查还在不在，主面板、骨架和顶栏还查位置大小。
   const r4 = v => Math.round(v / 4) * 4;
   const shown = el => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
     const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2; };

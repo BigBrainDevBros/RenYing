@@ -54,7 +54,7 @@
 
 ## 截图回归
 
-`tools/audits/ui-audit.mjs` 给每一页记一份版面指纹（主面板、骨架各块、顶栏分组和所有带 id 的可见元素的位置大小）。`tools/audits/screen-snapshot-audit.mjs` 把它和 `tools/audits/screen-snapshots.json` 比，CI 里在 1440×900 中英文和 390×844 中文三档上跑。
+`tools/audits/ui-audit.mjs` 给每一页记一份版面指纹（主面板、骨架各块、顶栏分组和所有带 id 的可见元素的位置大小）。`tools/audits/screen-snapshot-audit.mjs` 把它和 `tools/audits/screen-snapshots.json` 比，CI 里在 1440×900 中英文和 390×844 中文三档上跑。带 id 的元素只查还在不在（它们的宽度跟着字体走，不同机器不一样）；主面板、骨架各块和顶栏分组还要查位置大小，内容来自服务器的页面（天魔、社区、排行等）除外。
 
 ```bash
 node tools/audits/ui-audit.mjs ci-ui-1440 1440 900

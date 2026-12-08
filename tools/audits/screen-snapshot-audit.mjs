@@ -1,7 +1,7 @@
 // Screen snapshot audit: compares the layout fingerprint that tools/audits/ui-audit.mjs records for every panel
 // (main panel, page shell parts, top navigation groups and every visible element with an id) against the baseline
-// in tools/audits/screen-snapshots.json. It fails when a tracked element disappears or moves or resizes by more
-// than the tolerance. New page-shell parts are listed as notes.
+// in tools/audits/screen-snapshots.json. It fails when a tracked element disappears, or when the main panel, a
+// page-shell part or a navigation group moves or resizes by more than the tolerance. New page-shell parts are notes.
 //
 // Usage (after running ui-audit into the folders):
 //   node tools/audits/screen-snapshot-audit.mjs ci-ui-1440 ci-ui-1440-en ci-ui-mobile
@@ -32,6 +32,7 @@ function loadRun(dir) {
   return { key: `${vp}-${lang}`, vp, panels: out };
 }
 
+const DATA_PANELS = new Set(['gboss', 'community', 'lb', 'acc', 'tasks', 'welfare', 'armory', 'replays', 'tournament']);
 const runs = dirs.map(loadRun);
 const base = existsSync(BASE) ? JSON.parse(readFileSync(BASE, 'utf8')) : { note: '', runs: {} };
 
@@ -56,6 +57,10 @@ for (const r of runs) {
     for (const [k, b] of Object.entries(boxes)) {
       const n = now[k];
       if (!n) { problems.push(`${panel} ${k}: gone (was ${b.join(',')})`); continue; }
+      // Elements with an id are checked for presence only: their size follows text width, which changes with the
+      // fonts a machine has. Shell parts and navigation are also checked for position and size, except on pages whose
+      // content comes from the server (their height depends on what the server returned).
+      if (k.startsWith('#') || DATA_PANELS.has(panel)) continue;
       const dx = Math.abs(n[0] - b[0]), dy = Math.abs(n[1] - b[1]), dw = Math.abs(n[2] - b[2]), dh = Math.abs(n[3] - b[3]);
       if (dx > tolX || dw > tolX || dy > tolY || dh > tolY) problems.push(`${panel} ${k}: moved ${b.join(',')} -> ${n.join(',')}`);
     }

@@ -15615,6 +15615,14 @@ Object.assign(UI_COPY_EN, {
 "反弹": "Bounces",
 "盾势": "Guard",
 "玄盾就绪": "Shield Ready",
+"居高临下": "High-Ground Strike",
+"绝境回光": "Martial Resolve",
+"AI 态势": "AI Intent",
+"压制": "Press",
+"拉扯": "Kite",
+"撤退": "Retreat",
+"势差": "Power",
+"威胁": "Threat",
 });
 Object.assign(UI_COPY_EN, {
 "剑意": "Sword Intent",
@@ -20953,7 +20961,7 @@ const FK = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'meter', 'state', 't', 'invul', 
 'spiked', 'bounced', 'sp', 'slashN', 'finalDone', 'spFace', 'dashDir', 'lunged', 'hitDone', 'hitConfirmed', 'chargeFull', 'moveName', 'rot', 'breakCD',
 'skillCD', 'skPh', 'armorT', 'armorHits', 'parryT', 'thunderGuardT', 'buffT', 'skill', 'regenLeft', 'sinceHit', 'spN', 'spPose', 'rooted', 'flyT', 'flying', 'skill2CD', 'escInvul', 'escMode', 'escT', 'bbX', 'bbT', 'twinT', 'diveAir', 'diveChained', 'ink', 'notes', 'noteT', 'drunk', 'reflectT', 'hookedT', 'burnT', 'breath', 'slowT', 'defDebuffT', 'swapFreezeT', 'drinkT', 'jailT', 'jailX', 'avaFree', 'avaChain', 'fu', 'fuT', 'skAir', 'clones', 'cloneN', 'swapId', 'shadowMarks', 'shadowMarkT', 'shadowExecTarget', 'shadowExecT',
 'badgeLinkT', 'badgePressureT', 'badgePressureSkill', 'badgeRiposteT', 'badgeBreakT', 'badgeAirSkillT', 'badgeExitT', 'badgeAirUsed', 'badgeAirSkillUsed', 'ballGuardBreakT', 'quickGetup', 'quickGetupPhase', 'knockdownDur',
-'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'ripostePunishT', 'guardBreakBonusT', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
+'sigCD', 'qiSurgeT', 'qiSurgeUsed', 'qiYieldCD', 'qiYieldLockT', 'chainBreakUsed', 'riposteT', 'riposteCD', 'ripostePunishT', 'guardBreakBonusT', 'resolveUsed', 'sigRecastT', 'sigRecastX', 'sigRecastY', 'fiveArtsPostChain'];
 function snapF(f) { return FK.map(k => f[k] === undefined ? null : r2(f[k])); }
 const VICTIM = ['hitstun', 'launched', 'knockdown', 'getup', 'held', 'blockstun'];
 function applyF(f, arr, exact) {
@@ -29089,7 +29097,7 @@ badgeLinkT: 0, badgePressureT: 0, badgePressureSkill: 0, badgeRiposteT: 0, badge
 ballGuardBreakT: 0,
 juggle: 0, airRecover: false, comboHits: 0, rot: 0, walkPh: 0, spiked: false, bounced: false, sp: null, snap: false, hitDone: false,
 iaidoCD: 0, grappleCD: 0, acupointT: 0,
-sigCD: 0, qiSurgeT: 0, qiSurgeUsed: 0, qiYieldCD: 0, qiYieldLockT: 0, chainBreakUsed: 0, riposteT: 0, riposteCD: 0, ripostePunishT: 0, guardBreakBonusT: 0, sigRecastT: 0, sigRecastX: 0, sigRecastY: 0, fiveArtsPostChain: 0,
+sigCD: 0, qiSurgeT: 0, qiSurgeUsed: 0, qiYieldCD: 0, qiYieldLockT: 0, chainBreakUsed: 0, riposteT: 0, riposteCD: 0, ripostePunishT: 0, guardBreakBonusT: 0, resolveUsed: 0, sigRecastT: 0, sigRecastX: 0, sigRecastY: 0, fiveArtsPostChain: 0,
 breakCD: 0, beaconT: 0, quickGetup: false, quickGetupPhase: false, plat: -1, dropT: 0,
 airCharged: false, feintCD: 0, qiParryCD: 0, qiParryT: 0, petCD: 0, rallyCD: 0, lockIdx: -1, koCount: 0 });   // plat：站在山河异境第几个平台上（-1 是地上或空中）；dropT：刚从平台上落下，这段时间穿过平台
 this.scarf = []; this.trail = []; this.ghosts = [];
@@ -34019,6 +34027,15 @@ if (vBonus >= 0.12 && !isClient()) {
 addP({ type: 'text', text: '迎锋破阵', x: pt[0], y: pt[1] - 48, life: 0.55, max: 0.55, rgb: '255,230,130' });
 }
 }
+if (att.y <= def.y - 52) {
+dmg *= 1.12;
+if (def.guard !== undefined && !(def.dummy && def.ctrl && (def.ctrl.cfg ? def.ctrl.cfg.infGuard : true))) {
+def.guard = Math.max(0, def.guard - 6);
+}
+if (!RESIM) {
+addP({ type: 'text', text: '居高临下', x: pt[0], y: pt[1] - 64, life: 0.62, max: 0.62, rgb: '150,235,255' });
+}
+}
 }
 if (att.buffT > 0 && !m.isProj) { dmg *= 1.5; att.buffT = 0; ev.big = true; }
 if (att.ch.passive === 'drunk') dmg *= 1 + (att.drunk || 0) * 0.005;
@@ -34091,6 +34108,19 @@ dmg = scPre.dmg; m = scPre.m;
 {
 if (m.exact) dmg = m.dmg;
 def.hp = Math.max(m.hold ? 1 : 0, def.hp - dmg);
+if (!def.dummy && !def.resolveUsed && def.hp > 0 && def.hp <= def.maxHp * 0.25 && M.phase === 'fight') {
+def.resolveUsed = 1;
+if (def.guard !== undefined) {
+def.guard = Math.min(def.maxGuard || 100, def.guard + Math.round((def.maxGuard || 100) * 0.35));
+}
+def.breakCD = Math.max(0, (def.breakCD || 0) - 1.5);
+def.qiYieldCD = Math.max(0, (def.qiYieldCD || 0) - 1.5);
+def.meter = Math.min(100, (def.meter || 0) + 12);
+if (!RESIM) {
+ring(def.x, def.y - 56, 132, '255,215,120', 0.42);
+addP({ type: 'text', text: '绝境回光', x: def.x, y: def.y - 134, life: 0.9, max: 0.9, rgb: '255,225,130' });
+}
+}
 if (chaosNow('vamp') && att.hp > 0 && !m.chip) {
 const leech = Math.round(dmg * chaosNow('vamp').val);
 if (leech > 0) {
@@ -42616,6 +42646,23 @@ const maxTxtW = pw - keyW - 4;
 while (clipped.length > 2 && ctx.measureText(clipped).width > maxTxtW) clipped = clipped.slice(0, -1);
 ctx.fillText(clipped, x + keyW, y + ph / 2);
 });
+if (M.mode === 'train' && typeof B !== 'undefined' && B && !B.dummy && B.ctrl && B.ctrl.brain && B.ctrl.brain.sit) {
+const sit = B.ctrl.brain.sit;
+const pNames = { press: '压制', kite: '拉扯', defend: '防守', retreat: '撤退', support: '援护' };
+const pRGB = { press: '255,140,115', kite: '130,225,255', defend: '255,225,130', retreat: '190,195,225', support: '130,240,185' };
+const rgb = pRGB[sit.posture] || '233,196,106';
+const dPct = Math.round((sit.powerDelta || 0) * 100);
+const tPct = Math.round((sit.threat || 0) * 100);
+const aiTxt = `${cvT('AI 态势')}: ${cvT(pNames[sit.posture] || '压制')} · ${cvT('势差')} ${dPct >= 0 ? '+' : ''}${dPct}% · ${cvT('威胁')} ${tPct}%`;
+ctx.globalAlpha = 0.92;
+ctx.font = `600 11px ${BODY_FONT}`;
+const aw = ctx.measureText(aiTxt).width + 18;
+const ax = W - aw - 16, ay = Math.max(122, Math.round(H * 0.19));
+ctx.fillStyle = 'rgba(8,10,22,0.80)'; ctx.fillRect(ax, ay, aw, 20);
+ctx.strokeStyle = `rgba(${rgb},0.65)`; ctx.lineWidth = 1; ctx.strokeRect(ax, ay, aw, 20);
+ctx.fillStyle = `rgb(${rgb})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ctx.fillText(aiTxt, ax + aw / 2, ay + 10);
+}
 ctx.restore();
 }
 function drawStats() {

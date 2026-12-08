@@ -137,4 +137,13 @@ Object.assign(UI_COPY_EN, {
   "反弹": "Bounces",
   "盾势": "Guard",
   "玄盾就绪": "Shield Ready",
+  // 战斗深度机制与训练场 AI 态势遥测
+  "居高临下": "High-Ground Strike",
+  "绝境回光": "Martial Resolve",
+  "AI 态势": "AI Intent",
+  "压制": "Press",
+  "拉扯": "Kite",
+  "撤退": "Retreat",
+  "势差": "Power",
+  "威胁": "Threat",
 });

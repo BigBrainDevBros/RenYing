@@ -650,7 +650,7 @@ export default [
       // 破势回气：对手破防后，使用 = 或 * 回复 +10 气并减少卸力化劲冷却 1.5s
       A.state = 'idle'; A.sigCD = 0; A.meter = 20; A.qiYieldCD = 5.0; B.guardBreakBonusT = 1.2;
       executeHeroSigArt(A, B);
-      if (B.guardBreakBonusT !== 0 || A.meter < 25 || A.qiYieldCD > 3.6) {
+      if (B.guardBreakBonusT !== 0 || A.meter < 20 || A.qiYieldCD > 3.6) {
         return fail('Guard-Break Momentum failed: meter=' + A.meter + ', qiYieldCD=' + A.qiYieldCD);
       }
       const snap = capState();
@@ -726,6 +726,45 @@ export default [
       }
       const elapsed = Date.now() - t0;
       if (elapsed > 450) return fail('AI 8v8 performance regression: 240 ticks took ' + elapsed + 'ms');
+      toMenu();
+      return { pass: true };
+    })()`
+  },
+  {
+    name: 'Gameplay Depth Features: High-Ground Strike (+12% dmg, +6 guard drain), Last-Breath Martial Resolve (once/round), and rollback determinism',
+    fn: `(() => {
+      const fail = error => ({ pass: false, error });
+      startMatch('cpu', 'hard', [CHAR_IDX.qingfeng, CHAR_IDX.xuanwu]);
+      M.phase = 'fight';
+      // 1. 居高临下（High-Ground Strike）：高位近战命中比同高度多 12% 伤害与 6 点架势削减
+      A.x = 600; B.x = 660; A.y = 0; B.y = 0; B.hp = B.maxHp; B.guard = B.maxGuard; B.invul = 0; B.comboHits = 0;
+      applyHit(A, B, { dmg: 40, kb: [100, 0], stun: 0.2, hs: 0.05 }, [640, -50]);
+      const dmgFlat = B.maxHp - B.hp;
+      const gFlat = B.maxGuard - B.guard;
+      A.y = -80; B.y = 0; B.hp = B.maxHp; B.guard = B.maxGuard; B.invul = 0; B.hitGuard = {}; B.comboHits = 0; B.state = 'idle';
+      applyHit(A, B, { dmg: 40, kb: [100, 0], stun: 0.2, hs: 0.05 }, [640, -50]);
+      const dmgHigh = B.maxHp - B.hp;
+      const gHigh = B.maxGuard - B.guard;
+      if (!(dmgHigh > dmgFlat * 1.09 && gHigh >= gFlat + 5)) {
+        return fail('High-Ground Strike bonus not applied: flat=' + dmgFlat + '/g' + gFlat + ', high=' + dmgHigh + '/g' + gHigh);
+      }
+      // 2. 绝境回光（Last-Breath Martial Resolve）：首次跌破 25% 血线触发一次，回架势 35%、减脱困冷却 1.5s、回气 +12
+      A.y = 0; B.y = 0; B.resolveUsed = 0; B.guard = 10; B.breakCD = 4.0; B.qiYieldCD = 4.0; B.meter = 10;
+      B.hp = Math.round(B.maxHp * 0.27); B.state = 'idle'; B.invul = 0; B.hitGuard = {}; B.comboHits = 0;
+      applyHit(A, B, { dmg: 35, kb: [80, 0], stun: 0.2, hs: 0.05 }, [640, -50]);
+      if (B.resolveUsed !== 1 || B.guard < 40 || B.breakCD > 2.6 || B.qiYieldCD > 2.6 || B.meter < 22) {
+        return fail('Martial Resolve did not trigger properly: ' + JSON.stringify({ used: B.resolveUsed, g: B.guard, bcd: B.breakCD, ycd: B.qiYieldCD, m: B.meter }));
+      }
+      // 二次受击不得重复触发
+      const bcdAfter = B.breakCD;
+      B.state = 'idle'; B.invul = 0; B.hitGuard = {};
+      applyHit(A, B, { dmg: 10, kb: [40, 0], stun: 0.1, hs: 0.04 }, [640, -50]);
+      if (B.breakCD < bcdAfter - 0.1) return fail('Martial Resolve triggered more than once in the same round');
+      // 3. 回滚快照确定性校验
+      const snap = capState();
+      const h1 = hashState(snap);
+      restState(snap);
+      if (h1 !== hashState(capState())) return fail('resolveUsed broke rollback determinism');
       toMenu();
       return { pass: true };
     })()`

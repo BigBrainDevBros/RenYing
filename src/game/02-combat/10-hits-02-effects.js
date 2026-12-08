@@ -319,6 +319,16 @@ function applyHit(att, def, m, pt) {
         addP({ type: 'text', text: '迎锋破阵', x: pt[0], y: pt[1] - 48, life: 0.55, max: 0.55, rgb: '255,230,130' });
       }
     }
+    // 居高临下（High-Ground Strike）：高台或空中自上而下命中低位对手，伤害 +12% 且额外削减 6 点架势
+    if (att.y <= def.y - 52) {
+      dmg *= 1.12;
+      if (def.guard !== undefined && !(def.dummy && def.ctrl && (def.ctrl.cfg ? def.ctrl.cfg.infGuard : true))) {
+        def.guard = Math.max(0, def.guard - 6);
+      }
+      if (!RESIM) {
+        addP({ type: 'text', text: '居高临下', x: pt[0], y: pt[1] - 64, life: 0.62, max: 0.62, rgb: '150,235,255' });
+      }
+    }
   }
   if (att.buffT > 0 && !m.isProj) { dmg *= 1.5; att.buffT = 0; ev.big = true; }
   if (att.ch.passive === 'drunk') dmg *= 1 + (att.drunk || 0) * 0.005;
@@ -395,6 +405,20 @@ function applyHit(att, def, m, pt) {
   {
     if (m.exact) dmg = m.dmg;
     def.hp = Math.max(m.hold ? 1 : 0, def.hp - dmg);
+    // 绝境回光（Last-Breath Martial Resolve）：每回合限 1 次，跌入 25% 血线以下时恢复 35% 架势、缩短脱困冷却 1.5s 并回气 12
+    if (!def.dummy && !def.resolveUsed && def.hp > 0 && def.hp <= def.maxHp * 0.25 && M.phase === 'fight') {
+      def.resolveUsed = 1;
+      if (def.guard !== undefined) {
+        def.guard = Math.min(def.maxGuard || 100, def.guard + Math.round((def.maxGuard || 100) * 0.35));
+      }
+      def.breakCD = Math.max(0, (def.breakCD || 0) - 1.5);
+      def.qiYieldCD = Math.max(0, (def.qiYieldCD || 0) - 1.5);
+      def.meter = Math.min(100, (def.meter || 0) + 12);
+      if (!RESIM) {
+        ring(def.x, def.y - 56, 132, '255,215,120', 0.42);
+        addP({ type: 'text', text: '绝境回光', x: def.x, y: def.y - 134, life: 0.9, max: 0.9, rgb: '255,225,130' });
+      }
+    }
     if (chaosNow('vamp') && att.hp > 0 && !m.chip) {
       const leech = Math.round(dmg * chaosNow('vamp').val);
       if (leech > 0) {

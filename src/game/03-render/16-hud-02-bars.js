@@ -935,5 +935,23 @@ function drawFiveArtsHUD() {
     while (clipped.length > 2 && ctx.measureText(clipped).width > maxTxtW) clipped = clipped.slice(0, -1);
     ctx.fillText(clipped, x + keyW, y + ph / 2);
   });
+  // 训练场 AI 实战对练：右上角实时展示对手 AI 的态势推演与战术姿态
+  if (M.mode === 'train' && typeof B !== 'undefined' && B && !B.dummy && B.ctrl && B.ctrl.brain && B.ctrl.brain.sit) {
+    const sit = B.ctrl.brain.sit;
+    const pNames = { press: '压制', kite: '拉扯', defend: '防守', retreat: '撤退', support: '援护' };
+    const pRGB = { press: '255,140,115', kite: '130,225,255', defend: '255,225,130', retreat: '190,195,225', support: '130,240,185' };
+    const rgb = pRGB[sit.posture] || '233,196,106';
+    const dPct = Math.round((sit.powerDelta || 0) * 100);
+    const tPct = Math.round((sit.threat || 0) * 100);
+    const aiTxt = `${cvT('AI 态势')}: ${cvT(pNames[sit.posture] || '压制')} · ${cvT('势差')} ${dPct >= 0 ? '+' : ''}${dPct}% · ${cvT('威胁')} ${tPct}%`;
+    ctx.globalAlpha = 0.92;
+    ctx.font = `600 11px ${BODY_FONT}`;
+    const aw = ctx.measureText(aiTxt).width + 18;
+    const ax = W - aw - 16, ay = Math.max(122, Math.round(H * 0.19));
+    ctx.fillStyle = 'rgba(8,10,22,0.80)'; ctx.fillRect(ax, ay, aw, 20);
+    ctx.strokeStyle = `rgba(${rgb},0.65)`; ctx.lineWidth = 1; ctx.strokeRect(ax, ay, aw, 20);
+    ctx.fillStyle = `rgb(${rgb})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(aiTxt, ax + aw / 2, ay + 10);
+  }
   ctx.restore();
 }
